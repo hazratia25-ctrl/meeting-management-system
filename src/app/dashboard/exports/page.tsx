@@ -1,5 +1,7 @@
 "use client";
 
+import { useAlertMessages } from "@/components/system-alerts";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -30,8 +32,7 @@ export default function ExportsPage() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [status, setStatus] = useState("all");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const { setError, setMessage } = useAlertMessages();
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -151,8 +152,8 @@ export default function ExportsPage() {
         <div className="print:hidden"><button onClick={() => router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← داشبورد</button>
           <h1 className="mt-5 text-2xl font-black">گزارش‌گیری و خروجی اطلاعات</h1>
           <p className="mt-2 text-sm leading-7 text-[#818169]">این بخش صرفاً در اختیار مدیرکل است. تمام خروجی‌ها در سابقه سامانه ثبت می‌شوند.</p>
-          {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
-          {message && <p role="status" className="mt-4 rounded-xl bg-[#EEEFE3] p-4 text-sm text-[#17794F]">{message}</p>}
+          
+          
           <section className="mt-6 grid gap-4 rounded-2xl border border-[#1A3537]/10 bg-white p-5 sm:grid-cols-2">
             <label className="text-sm font-bold">بازه زمانی گزارش<div className="mt-2"><DateRangePicker value={dateRange} onChange={(range) => { setDateRange(range); setPreviewOpen(false); }} /></div></label>
             <label className="text-sm font-bold">وضعیت جلسه<select value={status} onChange={(event) => { setStatus(event.target.value); setPreviewOpen(false); }} className="mt-2 w-full rounded-xl border bg-white px-3 py-3 font-normal"><option value="all">همه وضعیت‌ها</option>{Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
