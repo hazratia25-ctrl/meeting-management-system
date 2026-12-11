@@ -105,18 +105,6 @@ export default function ActionManagementPage() {
     }
     setBusy(null); return;
     }
-    const { error: assignError } = await supabase.rpc("reassign_action", {
-      p_action_id: created.id, p_new_assignee_id: assigneeId, p_reason: reason.trim(),
-    });
-    if (assignError) {
-      setError("اقدام ایجاد شد، اما تخصیص مسئول انجام نشد. شناسه اقدام: " + created.id + "؛ علت: " + assignError.message);
-    } else {
-      setMessage("اقدام ایجاد و به کارشناس پیگیری ارجاع شد.");
-      setTitle(""); setDescription(""); setDueAt(""); setReason("");
-      await load();
-    }
-    setBusy(null);
-  }
 
   async function downloadAttachment(attachment: Attachment) {
     const { data, error: signedError } = await createClient().storage.from("meeting-files").createSignedUrl(attachment.object_path, 60);
