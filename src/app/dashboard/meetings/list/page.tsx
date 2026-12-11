@@ -1,7 +1,112 @@
 "use client";
-import {useEffect,useState} from "react";
-import {useRouter} from "next/navigation";
-import {createClient} from "@/lib/supabase/client";
-type Meeting={id:string;meeting_date:string;start_time:string;subject:string;status:string;description:string|null};
-const labels:Record<string,string>={pending_approval:"در انتظار تأیید",returned_for_revision:"نیازمند اصلاح",scheduled:"برنامه‌ریزی‌شده",in_progress:"در حال برگزاری",completed:"برگزارشده",cancelled:"لغوشده",postponed:"به تعویق افتاده",rejected:"ردشده"};
-export default function MeetingListPage(){const router=useRouter();const [rows,setRows]=useState<Meeting[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [filter,setFilter]=useState("all");useEffect(()=>{const supabase=createClient();let alive=true;(async()=>{const {data:{user}}=await supabase.auth.getUser();if(!user){router.replace("/login");return;}const {data,error:e}=await supabase.from("meetings").select("id,meeting_date,start_time,subject,status,description").order("meeting_date",{ascending:false}).limit(100);if(!alive)return;if(e)setError("دریافت فهرست جلسات ممکن نشد.");setRows((data||[]) as Meeting[]);setLoading(false)})();return()=>{alive=false}},[router]);const visible=filter==="all"?rows:rows.filter(m=>m.status===filter);return <main className="min-h-screen px-5 py-8"><div className="mx-auto max-w-6xl"><button onClick={()=>router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← داشبورد</button><div className="mt-5 flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-black">فهرست جلسات</h1><button onClick={()=>router.push("/dashboard/meetings")} className="rounded-xl bg-[#17794F] px-4 py-3 text-sm font-bold text-white">ثبت درخواست جلسه +</button></div><div className="mt-5 flex flex-wrap gap-2"><button onClick={()=>setFilter("all")} className={`rounded-full px-4 py-2 text-xs font-bold ${filter==="all"?"bg-[#1A3537] text-white":"bg-[#EEEFE3] text-[#1A3537]"}`}>همه جلسات</button>{Object.entries(labels).map(([key,label])=><button key={key} onClick={()=>setFilter(key)} className={`rounded-full px-4 py-2 text-xs font-bold ${filter===key?"bg-[#1A3537] text-white":"bg-[#EEEFE3] text-[#1A3537]"}`}>{label}</button>)}</div>{error&&<p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}{loading?<p className="py-12 text-center text-sm text-[#818169]">در حال بارگذاری…</p>:visible.length===0?<p className="mt-6 rounded-2xl border border-dashed p-10 text-center text-sm text-[#818169]">جلسه‌ای با این وضعیت برای نمایش وجود ندارد.</p>:<div className="mt-6 space-y-3">{visible.map(m=><article key={m.id} role="button" tabIndex={0} onClick={()=>router.push(`/dashboard/meetings/${m.id}`)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();router.push(`/dashboard/meetings/${m.id}`)}}} className="flex cursor-pointer flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#1A3537]/10 bg-white p-5 transition hover:border-[#17794F]/40 hover:shadow-sm"><div><h2 className="font-black">{m.subject}</h2><p className="mt-2 text-xs text-[#818169]">{new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"long",timeZone:"UTC"}).format(new Date(m.meeting_date+"T12:00:00"))} · {m.start_time.slice(0,5)}</p></div><div className="flex items-center gap-3"><span className="rounded-full bg-[#EEEFE3] px-3 py-2 text-xs font-bold text-[#17794F]">{labels[m.status]||m.status}</span><span className="text-sm text-[#17794F]">جزئیات ←</span></div></article>)}</div>}</div></main>}
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { DataTable, type Column } from "@/components/ui/data-table";
+import { Combobox } from "@/components/ui/combobox";
+
+type Meeting = { id: string; meeting_date: string; start_time: string; subject: string; status: string; description: string | null };
+type MeetingTableRow = Meeting & Record<string, unknown>;
+const labels: Record<string, string> = {
+  pending_approval: "در انتظار تأیید",
+  returned_for_revision: "نیازمند اصلاح",
+  scheduled: "برنامه‌ریزی‌شده",
+  in_progress: "در حال برگزاری",
+  completed: "برگزارشده",
+  cancelled: "لغوشده",
+  postponed: "به تعویق افتاده",
+  rejected: "ردشده",
+};
+
+export default function MeetingListPage() {
+  const router = useRouter();
+  const [rows, setRows] = useState<Meeting[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState("all");
+
+  useEffect(() => {
+    const supabase = createClient();
+    let alive = true;
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { router.replace("/login"); return; }
+      const { data, error: loadError } = await supabase
+        .from("meetings")
+        .select("id,meeting_date,start_time,subject,status,description")
+        .order("meeting_date", { ascending: false })
+        .order("start_time", { ascending: false })
+        .limit(500);
+      if (!alive) return;
+      if (loadError) setError("دریافت فهرست جلسات ممکن نشد.");
+      setRows((data || []) as Meeting[]);
+      setLoading(false);
+    })();
+    return () => { alive = false; };
+  }, [router]);
+
+  const options = useMemo(() => ["همه جلسات", ...Object.values(labels)], []);
+  const selectedOption = filter === "all" ? "همه جلسات" : labels[filter] || "همه جلسات";
+  const visible = useMemo(() => filter === "all" ? rows : rows.filter((meeting) => meeting.status === filter), [rows, filter]);
+
+  const columns: Column<MeetingTableRow>[] = [
+    {
+      key: "subject",
+      header: "موضوع جلسه",
+      sortable: true,
+      cell: (meeting) => <span className="font-bold text-[#1A3537]">{meeting.subject}</span>,
+    },
+    {
+      key: "meeting_date",
+      header: "تاریخ برگزاری",
+      sortable: true,
+      cell: (meeting) => new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(meeting.meeting_date + "T12:00:00Z")),
+    },
+    {
+      key: "start_time",
+      header: "ساعت",
+      sortable: true,
+      cell: (meeting) => <span dir="ltr" className="inline-block tabular-nums">{meeting.start_time.slice(0, 5).replace(/\\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}</span>,
+    },
+    {
+      key: "status",
+      header: "وضعیت",
+      cell: (meeting) => <span className="inline-flex rounded-full bg-[#EEEFE3] px-3 py-1.5 text-xs font-bold text-[#17794F]">{labels[meeting.status] || meeting.status}</span>,
+    },
+  ];
+
+  return (
+    <main className="min-h-screen bg-white px-5 py-8">
+      <div className="mx-auto max-w-6xl">
+        <button onClick={() => router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← داشبورد</button>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <div><h1 className="text-2xl font-black">فهرست جلسات</h1><p className="mt-2 text-sm text-[#68756D]">جست‌وجو، مرتب‌سازی و فیلتر جلسات بر اساس وضعیت</p></div>
+          <button onClick={() => router.push("/dashboard/meetings")} className="rounded-xl bg-[#17794F] px-4 py-3 text-sm font-bold text-white">ثبت درخواست جلسه +</button>
+        </div>
+        <section className="mt-6 rounded-2xl border border-[#1A3537]/10 bg-white p-4 sm:p-5">
+          <div className="mb-4 grid gap-2 sm:max-w-sm">
+            <label className="text-xs font-bold text-[#68756D]">فیلتر وضعیت جلسه</label>
+            <Combobox options={options} value={selectedOption} onChange={(label) => {
+              const next = Object.entries(labels).find(([, value]) => value === label)?.[0] || "all";
+              setFilter(label === "همه جلسات" ? "all" : next);
+            }} strict placeholder="انتخاب وضعیت جلسه…" />
+          </div>
+          {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          <DataTable
+            rows={visible as MeetingTableRow[]}
+            columns={columns}
+            rowKey={(meeting) => meeting.id}
+            searchKeys={["subject", "meeting_date", "status"]}
+            searchPlaceholder="جست‌وجو در موضوع، تاریخ یا وضعیت…"
+            pageSize={10}
+            loading={loading}
+            emptyTitle="جلسه‌ای پیدا نشد"
+            emptyDescription="عبارت جست‌وجو یا فیلتر وضعیت را تغییر دهید."
+            onRowClick={(meeting) => router.push(`/dashboard/meetings/${meeting.id}`)}
+          />
+        </section>
+      </div>
+    </main>
+  );
+}
