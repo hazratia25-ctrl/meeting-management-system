@@ -30,6 +30,8 @@ jobs:
           deno check supabase/functions/bale-webhook/index.ts
           deno check supabase/functions/register-bale-webhook/index.ts
           deno check supabase/functions/change-username/index.ts
+      - name: XLSX workbook smoke test
+        run: npm run test:xlsx
       - name: ESLint
         run: npm run lint
       - name: TypeScript
