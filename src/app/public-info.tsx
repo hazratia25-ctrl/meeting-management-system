@@ -90,9 +90,10 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
     let alive = true;
     let firstLoad = true;
     let requestInFlight = false;
+    let refreshPending = false;
 
     const load = async () => {
-      if (requestInFlight) return;
+      if (requestInFlight) { refreshPending = true; return; }
       requestInFlight = true;
       try {
         if (section !== "contacts") {
@@ -116,6 +117,7 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
         if (alive && firstLoad) setLoading(false);
         firstLoad = false;
         requestInFlight = false;
+        if (refreshPending && alive) { refreshPending = false; void load(); }
       }
     };
 
