@@ -49,13 +49,23 @@ Deno.serve(async (req: Request) => {
 
     const match = incoming.match(/(?:^|\s)(\d{6})(?:$|\s)/);
     if (match) {
+      const chatHash = await sha256(chat);
+      const { data: allowed, error: rateError } = await admin.rpc("allow_bale_webhook_attempt", { p_chat_hash: chatHash });
+      if (rateError || allowed !== true) {
+        await send(chat, "تعداد تلاش‌ها بیش از حد مجاز است. لطفاً ده دقیقه دیگر دوباره اقدام کنید.");
+        return new Response("ok", { status: 200, headers: corsHeaders });
+      }
       const code = match[1];
       const hash = await codeHashPlaceholder(code);
       const { data: linked, error } = await admin.rpc("complete_bale_link", {
         p_code_hash: hash, p_chat_id: chat,
       });
-      if (!error && linked === true) await send(chat, "اتصال حساب شما به ربات بله با موفقیت انجام شد. از این پس اعلان‌های سامانه در همین گفتگو ارسال می‌شوند.");
-      else await send(chat, "کد معتبر نیست، منقضی شده یا قبلاً استفاده شده است. از داخل پروفایل سامانه کد تازه دریافت کنید.");
+      if (!error && linked === true) {
+        await admin.rpc("reset_bale_webhook_attempts", { p_chat_hash: chatHash });
+        await send(chat, "اتصال حساب شما به ربات بله با موفقیت انجام شد. از این پس اعلان‌های سامانه در همین گفتگو ارسال می‌شوند.");
+      } else {
+        await send(chat, "کد معتبر نیست، منقضی شده یا قبلاً استفاده شده است. از داخل پروفایل سامانه کد تازه دریافت کنید.");
+      }
       return new Response("ok", { status: 200, headers: corsHeaders });
     }
 
