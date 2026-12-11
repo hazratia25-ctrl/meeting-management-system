@@ -51,7 +51,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       ]);
       if (!alive) return;
       if (!roles?.[0]?.role) {
-        router.replace("/dashboard");
         setReady(true);
         return;
       }
@@ -68,10 +67,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     router.refresh();
   }
 
-  const visibleItems = navItems.filter((item) => !item.roles || (role && item.roles.includes(role)));
+  const visibleItems = navItems.filter((item) => role && (!item.roles || item.roles.includes(role)));
   const activeRole = role ? roleLabels[role] : "در حال بررسی";
 
   if (!ready) return <div className="flex min-h-screen items-center justify-center bg-[#FFFAF0] text-sm text-[#818169]">در حال آماده‌سازی فضای کاربری…</div>;
+  if (!role) return <div className="flex min-h-screen items-center justify-center bg-[#FFFAF0] p-5"><div className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-lg"><h1 className="text-xl font-black text-[#1A3537]">درخواست عضویت در انتظار تأیید است</h1><p className="mt-3 text-sm leading-7 text-[#818169]">پس از بررسی درخواست و تعیین نقش توسط مدیرکل، دسترسی به بخش‌های سامانه فعال خواهد شد.</p><button onClick={logout} className="mt-6 rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white">خروج از حساب</button></div></div>;
 
   return (
     <div className="min-h-screen bg-[#FFFAF0] text-[#1A3537]" dir="rtl">
