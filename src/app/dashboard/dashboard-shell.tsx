@@ -89,7 +89,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <p className="truncate text-sm font-bold">{userName}</p>
           <p className="mt-1 text-[11px] text-[#C8D6C9]">{activeRole}</p>
         </div>
-        <nav aria-label="منوی اصلی" className="mt-4 flex-1 space-y-1 overflow-y-auto px-2.5 pb-4">
+        <nav aria-label="منوی اصلی" className="hide-scrollbar mt-4 flex-1 space-y-1 overflow-y-auto px-2.5 pb-4">
           {Array.from(new Set(visibleItems.map((item) => item.section))).map((section) => (
             <section key={section} className="mb-3">
               <p className="px-3 pb-1.5 pt-2 text-[10px] font-bold text-white/40">{section}</p>
