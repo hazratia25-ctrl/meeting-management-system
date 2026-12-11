@@ -5,10 +5,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
-
-const LIVE_TABLES = ["public_contacts", "profiles", "user_roles"] as const;
 import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonRow } from "@/components/ui/skeleton";
+
+const LIVE_TABLES = ["public_contacts", "profiles", "user_roles"] as const;
 
 type Expert = {
   id: string;
