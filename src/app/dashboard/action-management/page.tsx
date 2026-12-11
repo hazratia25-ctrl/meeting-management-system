@@ -81,7 +81,7 @@ export default function ActionManagementPage() {
     if (!user) { router.replace("/login"); return; }
     const { data: created, error: createError } = await supabase.from("actions").insert({
       meeting_id: meetingId, title: title.trim(), description: description.trim(),
-      due_at: dueAt ? new Date(dueAt).toISOString() : null, priority, status: "assigned", created_by: user.id,
+      due_at: dueAt ? new Date(dueAt + ":00+03:30").toISOString() : null, priority, status: "assigned", created_by: user.id,
     }).select("id").single();
     if (createError || !created) {
       setError("ثبت اقدام انجام نشد. " + (createError?.message || ""));
