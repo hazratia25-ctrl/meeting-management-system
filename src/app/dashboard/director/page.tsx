@@ -1,5 +1,7 @@
 "use client";
 
+import { useAlertMessages } from "@/components/system-alerts";
+
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -28,8 +30,7 @@ export default function DirectorDashboardPage() {
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const { setError, setMessage } = useAlertMessages();
 
   const loadRequests = useCallback(async () => {
     setError("");
@@ -84,8 +85,8 @@ export default function DirectorDashboardPage() {
         <div className="rounded-2xl bg-[#EEEFE3] p-5"><p className="text-xs text-[#818169]">در انتظار بررسی</p><p className="mt-2 text-3xl font-black text-[#17794F]">{pending.length}</p></div>
         <div className="col-span-2 rounded-2xl bg-[#FFFAF0] p-5 sm:col-span-1"><p className="text-xs text-[#818169]">نقش‌های قابل واگذاری</p><p className="mt-2 text-sm font-bold">کارشناس مسئول و کارشناس پیگیری</p></div>
       </div>
-      {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm leading-7 text-red-700">{error}</p>}
-      {message && <p role="status" className="mt-5 rounded-xl bg-[#EEEFE3] p-4 text-sm text-[#17794F]">{message}</p>}
+      
+      
       <section className="mt-8">
         <div className="flex items-center justify-between"><h2 className="text-lg font-black">درخواست‌های در انتظار</h2><button onClick={() => {setLoading(true);void loadRequests();}} className="text-sm font-bold text-[#17794F]">به‌روزرسانی</button></div>
         {loading ? <p className="py-12 text-center text-sm text-[#818169]">در حال دریافت اطلاعات…</p> : pending.length === 0 ? <div className="mt-4 rounded-2xl border border-dashed border-[#1A3537]/20 p-10 text-center text-sm text-[#818169]">در حال حاضر درخواست جدیدی برای بررسی وجود ندارد.</div> : <div className="mt-4 space-y-4">
