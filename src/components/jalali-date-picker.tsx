@@ -10,12 +10,13 @@ const jalali = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { year: "numeric", 
 
 function keyOf(date: Date) { return date.toISOString().slice(0, 10); }
 function fromKey(value: string) { return new Date(value + "T12:00:00Z"); }
+function numericPart(value: string | undefined) { return Number((value || "").replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))); }
 function parts(date: Date) {
   const values = jalali.formatToParts(date);
   return {
-    year: Number(values.find((part) => part.type === "year")?.value),
-    month: Number(values.find((part) => part.type === "month")?.value),
-    day: Number(values.find((part) => part.type === "day")?.value),
+    year: numericPart(values.find((part) => part.type === "year")?.value),
+    month: numericPart(values.find((part) => part.type === "month")?.value),
+    day: numericPart(values.find((part) => part.type === "day")?.value),
   };
 }
 function startOfMonth(date: Date) {
