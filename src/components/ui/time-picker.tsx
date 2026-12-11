@@ -124,7 +124,7 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
   const hours = Array.from({ length: 24 }, (_, i) => pad(i));
   const minutes = Array.from({ length: Math.ceil(60 / step) }, (_, i) => pad(i * step));
   const segClass = "w-7 bg-transparent text-center text-sm tabular-nums outline-none placeholder:text-muted-foreground/50 disabled:cursor-not-allowed";
-  const optionClass = "flex h-8 w-full cursor-pointer items-center justify-center rounded-md text-sm tabular-nums transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-30 aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:font-semibold";
+  const optionClass = "flex h-9 w-full cursor-pointer items-center justify-center rounded-lg text-sm tabular-nums transition-colors hover:bg-[#F36241]/10 hover:text-[#C34D32] disabled:cursor-not-allowed disabled:opacity-30 aria-selected:bg-[#F36241] aria-selected:text-white aria-selected:font-bold";
 
   return (
     <div ref={root} className={cn("relative", className)}>
@@ -206,9 +206,9 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
         role="dialog"
         aria-label="انتخاب ساعت"
         dir="ltr"
-        className="fixed z-50 w-40 rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-[0_20px_50px_-20px_oklch(0_0_0/80%)] animate-fade-up [animation-duration:180ms]"
+        className="fixed z-50 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-[#1A3537]/15 bg-white p-3 text-[#1A3537] shadow-[0_18px_48px_-18px_rgba(26,53,55,.28)] animate-fade-up [animation-duration:180ms]"
       >
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-3">
             {(
               [
                 ["h", "ساعت", hours, hourCol],
@@ -216,8 +216,8 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
               ] as const
             ).map(([kind, label, items, ref]) => (
               <div key={kind}>
-                <p className="mb-1 text-center text-[11px] text-muted-foreground">{label}</p>
-                <div ref={ref} role="listbox" aria-label={label} className="max-h-48 space-y-0.5 overflow-y-auto pe-0.5 [scrollbar-width:thin]">
+                <p className="mb-2 rounded-lg bg-[#F3F5F1] py-1.5 text-center text-xs font-bold text-[#1A3537]">{label}</p>
+                <div ref={ref} role="listbox" aria-label={label} className="max-h-56 space-y-1 overflow-y-auto px-0.5 [scrollbar-width:thin]">
                   {items.map((it) => {
                     const candidate = kind === "h" ? `${it}:${seg.m || "00"}` : `${seg.h || "00"}:${it}`;
                     const selected = kind === "h" ? seg.h === it : seg.m === it;
@@ -242,20 +242,22 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
               </div>
             ))}
           </div>
-          <div className="mt-2 flex items-center justify-between border-t border-border pt-2" dir="rtl">
+          <div className="mt-3 flex items-center justify-between border-t border-[#1A3537]/10 pt-3" dir="rtl">
             <button
               type="button"
               onClick={() => {
-                const now = new Date();
-                const m = Math.round(now.getMinutes() / step) * step;
-                setSegments(pad((now.getHours() + Math.floor(m / 60)) % 24), pad(m % 60));
+                const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+                const hour = Number(parts.find((part) => part.type === "hour")?.value || 0);
+                const minute = Number(parts.find((part) => part.type === "minute")?.value || 0);
+                const m = Math.round(minute / step) * step;
+                setSegments(pad((hour + Math.floor(m / 60)) % 24), pad(m % 60));
                 setOpen(false);
               }}
-              className="cursor-pointer rounded-md px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold text-[#17794F] transition-colors hover:bg-[#EEEFE3]"
             >
               الان
             </button>
-            <button type="button" onClick={() => setOpen(false)} className="cursor-pointer rounded-md px-2 py-1 text-[11px] font-medium transition-colors hover:bg-accent">
+            <button type="button" onClick={() => setOpen(false)} className="cursor-pointer rounded-lg bg-[#F36241] px-4 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#D94F32]">
               تأیید
             </button>
           </div>
