@@ -44,22 +44,33 @@ export default function ExportsPage() {
       setLoading(false);
       return;
     }
-    const { data: meetings, error: meetingError } = await supabase.from("meetings")
-      .select("id,meeting_date,start_time,subject,description,status,cancellation_reason,postponement_reason")
-      .order("meeting_date", { ascending: false }).limit(1000);
-    if (meetingError) { setError("دریافت جلسات برای گزارش‌گیری ممکن نشد."); setLoading(false); return; }
-    const ids = (meetings || []).map((meeting) => meeting.id);
-    let guests: Guest[] = [];
-    let actions: Action[] = [];
-    if (ids.length) {
-      const [{ data: guestData }, { data: actionData }] = await Promise.all([
-        supabase.from("meeting_guests").select("meeting_id,guest_name,organization,position").in("meeting_id", ids),
-        supabase.from("actions").select("meeting_id,title,description,due_at,priority,status").in("meeting_id", ids),
-      ]);
-      guests = (guestData || []) as Guest[];
-      actions = (actionData || []) as Action[];
+    const meetingRows: Meeting[] = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data, error: meetingError } = await supabase.from("meetings")
+        .select("id,meeting_date,start_time,subject,description,status,cancellation_reason,postponement_reason")
+        .order("meeting_date", { ascending: false }).range(offset, offset + 499);
+      if (meetingError) { setError("دریافت کامل جلسات برای گزارش‌گیری ممکن نشد."); setLoading(false); return; }
+      const page = (data || []) as Meeting[];
+      meetingRows.push(...page);
+      if (page.length < 500) break;
     }
-    const result = ((meetings || []) as Meeting[]).map((meeting) => ({
+    const ids = meetingRows.map((meeting) => meeting.id);
+    const guests: Guest[] = [];
+    const actions: Action[] = [];
+    for (let index = 0; index < ids.length; index += 100) {
+      const batch = ids.slice(index, index + 100);
+      for (let offset = 0; ; offset += 500) {
+        const [{ data: guestData, error: guestError }, { data: actionData, error: actionError }] = await Promise.all([
+          supabase.from("meeting_guests").select("meeting_id,guest_name,organization,position").in("meeting_id", batch).range(offset, offset + 499),
+          supabase.from("actions").select("meeting_id,title,description,due_at,priority,status").in("meeting_id", batch).range(offset, offset + 499),
+        ]);
+        if (guestError || actionError) { setError("دریافت مهمانان یا اقدامات مرتبط برای گزارش‌گیری ممکن نشد."); setLoading(false); return; }
+        guests.push(...((guestData || []) as Guest[]));
+        actions.push(...((actionData || []) as Action[]));
+        if ((guestData?.length ?? 0) < 500 && (actionData?.length ?? 0) < 500) break;
+      }
+    }
+    const result = meetingRows.map((meeting) => ({
       ...meeting,
       guests: guests.filter((guest) => guest.meeting_id === meeting.id).map((guest) => [guest.guest_name, guest.organization, guest.position].filter(Boolean).join("، ")).join(" | "),
       actions: actions.filter((action) => action.meeting_id === meeting.id).map((action) => [action.title, statusLabels[action.status] || action.status, priorityLabels[action.priority] || action.priority, action.due_at ? new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeZone: "Asia/Tehran" }).format(new Date(action.due_at)) : "بدون مهلت", action.description].join(" — ")).join(" | "),
