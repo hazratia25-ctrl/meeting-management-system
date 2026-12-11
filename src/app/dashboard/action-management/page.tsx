@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import JalaliDatePicker from "@/components/jalali-date-picker";
 
 type Meeting = { id: string; subject: string; meeting_date: string };
 type Expert = { user_id: string; full_name: string };
@@ -25,7 +26,8 @@ export default function ActionManagementPage() {
   const [meetingId, setMeetingId] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [dueAt, setDueAt] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [dueTime, setDueTime] = useState("");
   const [priority, setPriority] = useState("normal");
   const [assigneeId, setAssigneeId] = useState("");
   const [reason, setReason] = useState("");
@@ -88,7 +90,7 @@ export default function ActionManagementPage() {
       p_meeting_id: meetingId,
       p_title: title.trim(),
       p_description: description.trim(),
-      p_due_at: dueAt ? new Date(dueAt + ":00+03:30").toISOString() : null,
+      p_due_at: dueDate && dueTime ? new Date(`${dueDate}T${dueTime}:00+03:30`).toISOString() : null,
       p_priority: priority,
       p_assignee_id: assigneeId,
       p_reason: reason.trim(),
@@ -97,7 +99,7 @@ export default function ActionManagementPage() {
       setError("ثبت و تخصیص اقدام انجام نشد: " + (createError?.message || "پاسخ معتبری از پایگاه داده دریافت نشد."));
     } else {
       setMessage("اقدام به‌صورت یکپارچه ایجاد و به کارشناس پیگیری ارجاع شد؛ اعلان نیز ثبت شد.");
-      setTitle(""); setDescription(""); setDueAt(""); setReason("");
+      setTitle(""); setDescription(""); setDueDate(""); setDueTime(""); setReason("");
       await load();
     }
     setBusy(null); return;
@@ -151,7 +153,7 @@ export default function ActionManagementPage() {
             <label className="block text-sm font-bold">جلسه مرتبط
               <select required value={meetingId} onChange={(e) => setMeetingId(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 bg-white px-4 py-3 font-normal">
                 <option value="">انتخاب جلسه</option>
-                {meetings.map((item) => <option key={item.id} value={item.id}>{item.subject} — {new Intl.DateTimeFormat("fa-IR").format(new Date(item.meeting_date + "T12:00:00"))}</option>)}
+                {meetings.map((item) => <option key={item.id} value={item.id}>{item.subject} — {new Intl.DateTimeFormat("fa-IR-u-ca-persian").format(new Date(item.meeting_date + "T12:00:00"))}</option>)}
               </select>
             </label>
             <label className="block text-sm font-bold">عنوان اقدام
@@ -161,9 +163,7 @@ export default function ActionManagementPage() {
               <textarea required rows={4} value={description} onChange={(e) => setDescription(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" />
             </label>
             <div className="grid gap-5 sm:grid-cols-3">
-              <label className="block text-sm font-bold">مهلت انجام
-                <input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-3 py-3 font-normal" />
-              </label>
+              <div className="block text-sm font-bold">مهلت انجام<div className="mt-2"><JalaliDatePicker value={dueDate} onChange={setDueDate} /></div><label className="mt-3 block text-xs font-normal">ساعت تحویل<input type="time" value={dueTime} onChange={(e) => setDueTime(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-3 py-3" /></label></div>
               <label className="block text-sm font-bold">اولویت
                 <select value={priority} onChange={(e) => setPriority(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 bg-white px-3 py-3 font-normal">
                   <option value="urgent">فوری</option><option value="high">بالا</option><option value="normal">عادی</option><option value="low">پایین</option>
