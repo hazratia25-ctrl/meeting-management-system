@@ -208,11 +208,3 @@ a { color: inherit; text-decoration: none; }
 }
 
 
-/* Homepage: Persian marker-style animated text highlights */
-.vf-highlight { position: relative; display: inline-block; isolation: isolate; white-space: normal; }
-.vf-highlight svg { position: absolute; z-index: -1; right: 0; bottom: -.045em; width: 100%; height: .27em; overflow: visible; pointer-events: none; }
-.vf-highlight path { fill: none; stroke: var(--vf-highlight-color); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 110; stroke-dashoffset: 110; animation: vf-highlight-draw 950ms cubic-bezier(.22,.75,.25,1) var(--vf-highlight-delay, 100ms) forwards; opacity: .92; }
-.vf-highlight-coral { --vf-highlight-color: #F36241; }
-.vf-highlight-amber { --vf-highlight-color: #D6A33A; }
-@keyframes vf-highlight-draw { to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { .vf-highlight path { animation: none; stroke-dashoffset: 0; } }
