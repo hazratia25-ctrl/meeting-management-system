@@ -224,7 +224,7 @@ export function DayNumber({ info, outside, selected, size = "md", className }: D
         className={cn(
           "relative flex items-center justify-center rounded-full tabular-nums",
           size === "sm" ? "size-6 text-[11px]" : "size-7 text-sm",
-          selected ? "bg-primary font-bold text-primary-foreground" : info.isToday ? "font-bold ring-2 ring-inset ring-foreground/70" : "",
+          selected ? "bg-[#F36241] font-bold text-white shadow-sm" : info.isToday ? "font-bold ring-2 ring-inset ring-[#F36241]" : "",
           !selected && off && "text-destructive",
         )}
       >
