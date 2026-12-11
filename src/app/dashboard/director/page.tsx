@@ -24,7 +24,7 @@ const statusLabels: Record<string, string> = { pending: "در انتظار بر�
 export default function DirectorDashboardPage() {
   const router = useRouter();
   const [requests, setRequests] = useState<RequestView[]>([]);
-  const [role, setRole] = useState("followup_expert");
+  const [rolesByRequest, setRolesByRequest] = useState<Record<string, string>>({});
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,7 +64,7 @@ export default function DirectorDashboardPage() {
     const { error: rpcError } = await createClient().rpc("decide_user_request", {
       p_request_id: requestId,
       p_decision: decision,
-      p_role: decision === "approved" ? role : null,
+      p_role: decision === "approved" ? (rolesByRequest[requestId] || "followup_expert") : null,
       p_reason: reason || null,
     });
     if (rpcError) setError(rpcError.message || "ثبت تصمیم انجام نشد.");
@@ -93,7 +93,7 @@ export default function DirectorDashboardPage() {
             <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-black">{item.profile?.full_name || "کاربر بدون پروفایل"}</h3><p className="mt-1 text-xs text-[#818169]" dir="ltr">@{item.profile?.username || "unknown"}</p></div><span className="rounded-full bg-[#EEEFE3] px-3 py-1.5 text-xs font-bold text-[#17794F]">{statusLabels[item.status] || item.status}</span></div>
             <p className="mt-3 text-xs text-[#818169]">زمان درخواست: {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(item.requested_at))}</p>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-bold">نقش پیشنهادی<select value={role} onChange={(e) => setRole(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 bg-white px-3 py-3 font-normal"><option value="followup_expert">کارشناس پیگیری</option><option value="responsible_expert">کارشناس مسئول</option></select></label>
+              <label className="text-sm font-bold">نقش پیشنهادی<select value={rolesByRequest[item.id] || "followup_expert"} onChange={(e) => setRolesByRequest((current) => ({ ...current, [item.id]: e.target.value }))} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 bg-white px-3 py-3 font-normal"><option value="followup_expert">کارشناس پیگیری</option><option value="responsible_expert">کارشناس مسئول</option></select></label>
               <label className="text-sm font-bold">دلیل رد (در صورت رد درخواست)<input value={reasons[item.id] || ""} onChange={(e) => setReasons((current) => ({...current, [item.id]: e.target.value}))} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-3 py-3 font-normal" placeholder="برای رد درخواست الزامی است" /></label>
             </div>
             <div className="mt-5 flex flex-wrap gap-3"><button disabled={busyId === item.id} onClick={() => void decide(item.id, "approved")} className="rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{busyId === item.id ? "در حال ثبت…" : "تأیید و تخصیص نقش"}</button><button disabled={busyId === item.id} onClick={() => void decide(item.id, "rejected")} className="rounded-xl border border-[#F36241]/40 px-5 py-3 text-sm font-bold text-[#C34D32] disabled:opacity-50">رد درخواست</button></div>
