@@ -40,9 +40,9 @@ jobs:
           deno-version: v2.x
       - name: Typecheck Supabase Edge Functions
         run: |
-          deno check --node-modules-dir=auto supabase/functions/username-auth/index.ts
-          deno check --node-modules-dir=auto supabase/functions/send-bale-notifications/index.ts
-          deno check --node-modules-dir=auto supabase/functions/bale-account/index.ts
-          deno check --node-modules-dir=auto supabase/functions/bale-webhook/index.ts
-          deno check --node-modules-dir=auto supabase/functions/register-bale-webhook/index.ts
-          deno check --node-modules-dir=auto supabase/functions/change-username/index.ts
+          deno check --minimum-dependency-age=0 --node-modules-dir=auto supabase/functions/username-auth/index.ts
+          deno check --minimum-dependency-age=0 --node-modules-dir=auto supabase/functions/send-bale-notifications/index.ts
+          deno check --minimum-dependency-age=0 --node-modules-dir=auto supabase/functions/bale-account/index.ts
+          deno check --minimum-dependency-age=0 --node-modules-dir=auto supabase/functions/bale-webhook/index.ts
+          deno check --minimum-dependency-age=0 --node-modules-dir=auto supabase/functions/register-bale-webhook/index.ts
+          deno check --minimum-dependency-age=0 --node-modules-dir=auto supabase/functions/change-username/index.ts
