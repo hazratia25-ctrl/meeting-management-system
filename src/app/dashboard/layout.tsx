@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Activity, Bell, CalendarDays, ClipboardCheck, ClipboardList, FileBarChart2,
   History, LayoutDashboard, LogOut, MessageCircle, Settings2, ShieldCheck,
-  UserCircle2, Users, X, Menu,
+  UserCircle2, Users, Menu,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
