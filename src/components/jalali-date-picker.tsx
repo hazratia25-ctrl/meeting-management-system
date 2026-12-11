@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarProvider } from "@/components/calendar/calendar-core";
 import { MonthView } from "@/components/calendar/month-view";
 import { OccasionsList } from "@/components/calendar/occasions-list";
@@ -13,7 +13,6 @@ function parseDate(value: string) {
 }
 
 export default function JalaliDatePicker({ value, onChange, required }: Props) {
-  const selectedDate = useMemo(() => parseDate(value), [value]);
   const [visibleMonth, setVisibleMonth] = useState(() => parseDate(value));
   useEffect(() => {
     if (value) setVisibleMonth(parseDate(value));
