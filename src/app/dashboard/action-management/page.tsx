@@ -84,13 +84,23 @@ export default function ActionManagementPage() {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace("/login"); return; }
-    const { data: created, error: createError } = await supabase.from("actions").insert({
-      meeting_id: meetingId, title: title.trim(), description: description.trim(),
-      due_at: dueAt ? new Date(dueAt + ":00+03:30").toISOString() : null, priority, status: "assigned", created_by: user.id,
-    }).select("id").single();
-    if (createError || !created) {
-      setError("ثبت اقدام انجام نشد. " + (createError?.message || ""));
-      setBusy(null); return;
+    const { data: createdId, error: createError } = await supabase.rpc("create_action_and_assign", {
+      p_meeting_id: meetingId,
+      p_title: title.trim(),
+      p_description: description.trim(),
+      p_due_at: dueAt ? new Date(dueAt + ":00+03:30").toISOString() : null,
+      p_priority: priority,
+      p_assignee_id: assigneeId,
+      p_reason: reason.trim(),
+    });
+    if (createError || !createdId) {
+      setError("ثبت و تخصیص اقدام انجام نشد: " + (createError?.message || "پاسخ معتبری از پایگاه داده دریافت نشد."));
+    } else {
+      setMessage("اقدام به‌صورت یکپارچه ایجاد و به کارشناس پیگیری ارجاع شد؛ اعلان نیز ثبت شد.");
+      setTitle(""); setDescription(""); setDueAt(""); setReason("");
+      await load();
+    }
+    setBusy(null); return;
     }
     const { error: assignError } = await supabase.rpc("reassign_action", {
       p_action_id: created.id, p_new_assignee_id: assigneeId, p_reason: reason.trim(),
