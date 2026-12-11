@@ -10,6 +10,11 @@ import { dayKey } from "@/lib/calendar-utils";
 type Schedule = { id: string; schedule_date: string; program_name: string; program_time: string; status: string };
 type Contact = { id: string; display_name: string; avatar_path: string | null; phone: string | null; internal_extension: string | null; eitaa_id: string | null };
 
+const persianNumber = new Intl.NumberFormat("fa-IR");
+
+function monthStart(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
 function dateFromKey(value: string) {
   return new Date(value + "T12:00:00Z");
 }
