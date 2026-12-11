@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import JalaliDatePicker from "@/components/jalali-date-picker";
 
 type Meeting = { id: string; meeting_date: string; start_time: string; subject: string; description: string | null; status: string; cancellation_reason: string | null; postponement_reason: string | null };
 type Guest = { meeting_id: string; guest_name: string; organization: string | null; position: string | null };
@@ -115,8 +116,8 @@ export default function ExportsPage() {
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
           {message && <p role="status" className="mt-4 rounded-xl bg-[#EEEFE3] p-4 text-sm text-[#17794F]">{message}</p>}
           <section className="mt-6 grid gap-4 rounded-2xl border border-[#1A3537]/10 bg-white p-5 sm:grid-cols-3">
-            <label className="text-sm font-bold">از تاریخ<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="mt-2 w-full rounded-xl border px-3 py-2 font-normal" /></label>
-            <label className="text-sm font-bold">تا تاریخ<input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="mt-2 w-full rounded-xl border px-3 py-2 font-normal" /></label>
+            <div className="text-sm font-bold">از تاریخ<div className="mt-2"><JalaliDatePicker value={from} onChange={setFrom} /></div></div>
+            <div className="text-sm font-bold">تا تاریخ<div className="mt-2"><JalaliDatePicker value={to} onChange={setTo} /></div></div>
             <label className="text-sm font-bold">وضعیت جلسه<select value={status} onChange={(event) => setStatus(event.target.value)} className="mt-2 w-full rounded-xl border bg-white px-3 py-2 font-normal"><option value="all">همه وضعیت‌ها</option>{Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-3"><span className="text-sm text-[#818169]">{new Intl.NumberFormat("fa-IR").format(filtered.length)} جلسه در نتایج</span><button disabled={busy || loading} onClick={() => void exportCsv()} className="rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">دریافت CSV (سازگار با Excel)</button><button disabled={busy || loading} onClick={() => void exportPdf()} className="rounded-xl border border-[#17794F]/30 px-5 py-3 text-sm font-bold text-[#17794F] disabled:opacity-50">چاپ / ذخیره PDF</button></div>
           </section>
