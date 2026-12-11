@@ -18,18 +18,38 @@ export default function MeetingDetailsPage(){
  const params=useParams<{id:string}>();const router=useRouter();
  const [meeting,setMeeting]=useState<Meeting|null>(null);const [guests,setGuests]=useState<Guest[]>([]);const [actions,setActions]=useState<Action[]>([]);
  const [loading,setLoading]=useState(true);const {setError,setMessage:setNotice}=useAlertMessages();const [canManage,setCanManage]=useState(false);const [operation,setOperation]=useState<"cancel"|"postpone">("postpone");const [newDate,setNewDate]=useState("");const [newTime,setNewTime]=useState("");const [reason,setReason]=useState("");const [busy,setBusy]=useState(false);const [editing,setEditing]=useState(false);const [editSubject,setEditSubject]=useState("");const [editDate,setEditDate]=useState("");const [editTime,setEditTime]=useState("");const [editDescription,setEditDescription]=useState("");const [editGuests,setEditGuests]=useState<string[]>([]);
- useEffect(()=>{let alive=true;const supabase=createClient();(async()=>{
-  const {data:{user}}=await supabase.auth.getUser();if(!user){router.replace("/login");return;}const {data:roles}=await supabase.from("user_roles").select("role").eq("user_id",user.id).eq("is_active",true);if(roles?.some(r=>["director_general","responsible_expert"].includes(r.role)))setCanManage(true);
-  const {data:m,error:me}=await supabase.from("meetings").select("id,meeting_date,start_time,subject,description,status,created_by,created_at").eq("id",params.id).maybeSingle();
-  if(!alive)return;if(me||!m){setError("جلسه یافت نشد یا دسترسی مشاهده آن برای حساب شما مجاز نیست.");setLoading(false);return;}
-  setMeeting(m as Meeting);
-  const [g,a]=await Promise.all([
-   supabase.from("meeting_guests").select("id,guest_name").eq("meeting_id",params.id),
-   supabase.from("actions").select("id,title,description,due_at,priority,status").eq("meeting_id",params.id).order("due_at",{ascending:true,nullsFirst:false})
-  ]);
-  if(!alive)return;if(!g.error)setGuests((g.data||[]) as Guest[]);if(!a.error)setActions((a.data||[]) as Action[]);
-  setLoading(false);
- })();return()=>{alive=false}},[params.id,router]);
+ useEffect(()=>{
+  let alive=true;
+  const supabase=createClient();
+  const refresh=async()=>{
+   const {data:m,error:me}=await supabase.from("meetings").select("id,meeting_date,start_time,subject,description,status,created_by,created_at").eq("id",params.id).maybeSingle();
+   if(!alive)return;
+   if(me||!m){setError("جلسه یافت نشد یا دسترسی مشاهده آن برای حساب شما مجاز نیست.");setLoading(false);return;}
+   setMeeting(m as Meeting);
+   const [g,a]=await Promise.all([
+    supabase.from("meeting_guests").select("id,guest_name").eq("meeting_id",params.id),
+    supabase.from("actions").select("id,title,description,due_at,priority,status").eq("meeting_id",params.id).order("due_at",{ascending:true,nullsFirst:false})
+   ]);
+   if(!alive)return;
+   if(!g.error)setGuests((g.data||[]) as Guest[]);
+   if(!a.error)setActions((a.data||[]) as Action[]);
+   setLoading(false);
+  };
+  const channel=supabase.channel("meeting-detail:"+params.id)
+   .on("postgres_changes",{event:"*",schema:"public",table:"meetings",filter:"id=eq."+params.id},()=>void refresh())
+   .on("postgres_changes",{event:"*",schema:"public",table:"meeting_guests",filter:"meeting_id=eq."+params.id},()=>void refresh())
+   .on("postgres_changes",{event:"*",schema:"public",table:"actions",filter:"meeting_id=eq."+params.id},()=>void refresh())
+   .on("postgres_changes",{event:"*",schema:"public",table:"meeting_status_history",filter:"meeting_id=eq."+params.id},()=>void refresh())
+   .subscribe();
+  (async()=>{
+   const {data:{user}}=await supabase.auth.getUser();
+   if(!user){router.replace("/login");return;}
+   const {data:roles}=await supabase.from("user_roles").select("role").eq("user_id",user.id).eq("is_active",true);
+   if(roles?.some(r=>["director_general","responsible_expert"].includes(r.role)))setCanManage(true);
+   await refresh();
+  })();
+  return()=>{alive=false;void supabase.removeChannel(channel)};
+ },[params.id,router,setError]);
  function startEditing(){if(!meeting)return;setEditSubject(meeting.subject);setEditDate(meeting.meeting_date);setEditTime(meeting.start_time.slice(0,5));setEditDescription(meeting.description||"");setEditGuests(guests.map(g=>g.guest_name));setEditing(true);setError("");setNotice("");}
  async function saveMeetingDetails(){if(!meeting)return;if(!editDate||!editTime||!editSubject.trim()){setError("تاریخ، ساعت و موضوع جلسه الزامی است.");return;}setBusy(true);setError("");setNotice("");const {error:e}=await createClient().rpc("update_meeting_details",{p_meeting_id:meeting.id,p_meeting_date:editDate,p_start_time:editTime,p_subject:editSubject.trim(),p_description:editDescription.trim()||null,p_guest_names:editGuests.map(x=>x.trim()).filter(Boolean)});if(e){setError(e.message||"ویرایش جزئیات جلسه انجام نشد.");setBusy(false);return;}const supabase=createClient();const [{data:m},{data:g}]=await Promise.all([supabase.from("meetings").select("id,meeting_date,start_time,subject,description,status,created_by,created_at").eq("id",meeting.id).maybeSingle(),supabase.from("meeting_guests").select("id,guest_name").eq("meeting_id",meeting.id)]);if(m)setMeeting(m as Meeting);setGuests((g||[]) as Guest[]);setEditing(false);setNotice("جزئیات جلسه و فهرست مهمانان به‌روزرسانی شد؛ سوابق تغییر و اعلان‌های مرتبط ثبت شدند.");setBusy(false);}
  async function submitMeetingOperation(){if(!meeting)return;if(!reason.trim()){setError("ثبت دلیل عملیات الزامی است.");return;}if(operation==="postpone"&&(!newDate||!newTime)){setError("تاریخ و ساعت جدید را وارد کنید.");return;}setBusy(true);setError("");setNotice("");const {error:e}=await createClient().rpc("manage_meeting_schedule",{p_meeting_id:meeting.id,p_operation:operation,p_new_date:operation==="postpone"?newDate:null,p_new_time:operation==="postpone"?newTime:null,p_reason:reason.trim()});if(e)setError(e.message);else{setNotice(operation==="cancel"?"جلسه لغو شد و اعلان برای کاربران مرتبط ثبت شد.":"زمان جلسه تغییر کرد و اعلان برای کاربران مرتبط ثبت شد.");setReason("");const {data:m}=await createClient().from("meetings").select("id,meeting_date,start_time,subject,description,status,created_by,created_at").eq("id",meeting.id).maybeSingle();if(m)setMeeting(m as Meeting);}setBusy(false)}
