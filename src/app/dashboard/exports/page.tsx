@@ -1,0 +1,132 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+
+type Meeting = { id: string; meeting_date: string; start_time: string; subject: string; description: string | null; status: string; cancellation_reason: string | null; postponement_reason: string | null };
+type Guest = { meeting_id: string; guest_name: string; organization: string | null; position: string | null };
+type Action = { meeting_id: string; title: string; description: string; due_at: string | null; priority: string; status: string };
+type ExportRow = Meeting & { guests: string; actions: string };
+
+const statusLabels: Record<string, string> = {
+  pending_approval: "در انتظار تأیید", returned_for_revision: "برگشت برای اصلاح", scheduled: "برنامه‌ریزی‌شده",
+  in_progress: "در حال برگزاری", completed: "برگزارشده", cancelled: "لغوشده", postponed: "به تعویق افتاده", rejected: "ردشده",
+};
+const priorityLabels: Record<string, string> = { urgent: "فوری", high: "بالا", normal: "عادی", low: "پایین" };
+
+function csvCell(value: unknown) {
+  const text = String(value ?? "");
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+export default function ExportsPage() {
+  const router = useRouter();
+  const [rows, setRows] = useState<ExportRow[]>([]);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [status, setStatus] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { router.replace("/login"); return; }
+    const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id).eq("is_active", true);
+    if (!roles?.some((item) => item.role === "director_general")) {
+      setError("گزارش‌گیری و خروجی اطلاعات فقط برای مدیرکل مجاز است.");
+      setLoading(false);
+      return;
+    }
+    const { data: meetings, error: meetingError } = await supabase.from("meetings")
+      .select("id,meeting_date,start_time,subject,description,status,cancellation_reason,postponement_reason")
+      .order("meeting_date", { ascending: false }).limit(1000);
+    if (meetingError) { setError("دریافت جلسات برای گزارش‌گیری ممکن نشد."); setLoading(false); return; }
+    const ids = (meetings || []).map((meeting) => meeting.id);
+    let guests: Guest[] = [];
+    let actions: Action[] = [];
+    if (ids.length) {
+      const [{ data: guestData }, { data: actionData }] = await Promise.all([
+        supabase.from("meeting_guests").select("meeting_id,guest_name,organization,position").in("meeting_id", ids),
+        supabase.from("actions").select("meeting_id,title,description,due_at,priority,status").in("meeting_id", ids),
+      ]);
+      guests = (guestData || []) as Guest[];
+      actions = (actionData || []) as Action[];
+    }
+    const result = ((meetings || []) as Meeting[]).map((meeting) => ({
+      ...meeting,
+      guests: guests.filter((guest) => guest.meeting_id === meeting.id).map((guest) => [guest.guest_name, guest.organization, guest.position].filter(Boolean).join("، ")).join(" | "),
+      actions: actions.filter((action) => action.meeting_id === meeting.id).map((action) => `${action.title} [${statusLabels[action.status] || action.status}؛ ${priorityLabels[action.priority] || action.priority}]`).join(" | "),
+    }));
+    setRows(result);
+    setLoading(false);
+  }, [router]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const filtered = useMemo(() => rows.filter((row) =>
+    (!from || row.meeting_date >= from) && (!to || row.meeting_date <= to) && (status === "all" || row.status === status),
+  ), [rows, from, to, status]);
+
+  async function logExport(format: "csv" | "pdf") {
+    const { data: { user } } = await createClient().auth.getUser();
+    if (!user) { router.replace("/login"); return false; }
+    const { error: logError } = await createClient().from("export_logs").insert({
+      exported_by: user.id, export_format: format, filters: { from: from || null, to: to || null, status }, row_count: filtered.length,
+    });
+    if (logError) { setError("ثبت سابقه خروجی ممکن نشد؛ برای حفظ ثبت رویداد، خروجی انجام نشد."); return false; }
+    return true;
+  }
+
+  async function exportCsv() {
+    setBusy(true); setError(""); setMessage("");
+    if (!await logExport("csv")) { setBusy(false); return; }
+    const headers = ["تاریخ", "ساعت", "موضوع جلسه", "وضعیت", "مهمانان", "توضیحات", "دلیل لغو", "دلیل تعویق", "اقدامات و مصوبات"];
+    const lines = filtered.map((row) => [
+      row.meeting_date, row.start_time, row.subject, statusLabels[row.status] || row.status,
+      row.guests, row.description || "", row.cancellation_reason || "", row.postponement_reason || "", row.actions,
+    ].map(csvCell).join(","));
+    const blob = new Blob(["\uFEFF", headers.map(csvCell).join(","), "\r\n", lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = `meetings-export-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+    setMessage("خروجی CSV سازگار با Excel تهیه و سابقه آن ثبت شد.");
+    setBusy(false);
+  }
+
+  async function exportPdf() {
+    setBusy(true); setError(""); setMessage("");
+    if (!await logExport("pdf")) { setBusy(false); return; }
+    setMessage("پنجره چاپ باز می‌شود؛ مقصد را «ذخیره به‌صورت PDF» انتخاب کنید.");
+    setBusy(false);
+    window.print();
+  }
+
+  return (
+    <main className="min-h-screen bg-[#FFFAF0] px-5 py-8 sm:px-8">
+      <div className="mx-auto max-w-6xl">
+        <div className="print:hidden"><button onClick={() => router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← داشبورد</button>
+          <h1 className="mt-5 text-2xl font-black">گزارش‌گیری و خروجی اطلاعات</h1>
+          <p className="mt-2 text-sm leading-7 text-[#818169]">این بخش صرفاً در اختیار مدیرکل است. تمام خروجی‌ها در سابقه سامانه ثبت می‌شوند.</p>
+          {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+          {message && <p role="status" className="mt-4 rounded-xl bg-[#EEEFE3] p-4 text-sm text-[#17794F]">{message}</p>}
+          <section className="mt-6 grid gap-4 rounded-2xl border border-[#1A3537]/10 bg-white p-5 sm:grid-cols-3">
+            <label className="text-sm font-bold">از تاریخ<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="mt-2 w-full rounded-xl border px-3 py-2 font-normal" /></label>
+            <label className="text-sm font-bold">تا تاریخ<input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="mt-2 w-full rounded-xl border px-3 py-2 font-normal" /></label>
+            <label className="text-sm font-bold">وضعیت جلسه<select value={status} onChange={(event) => setStatus(event.target.value)} className="mt-2 w-full rounded-xl border bg-white px-3 py-2 font-normal"><option value="all">همه وضعیت‌ها</option>{Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-3"><span className="text-sm text-[#818169]">{new Intl.NumberFormat("fa-IR").format(filtered.length)} جلسه در نتایج</span><button disabled={busy || loading} onClick={() => void exportCsv()} className="rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">دریافت CSV (سازگار با Excel)</button><button disabled={busy || loading} onClick={() => void exportPdf()} className="rounded-xl border border-[#17794F]/30 px-5 py-3 text-sm font-bold text-[#17794F] disabled:opacity-50">چاپ / ذخیره PDF</button></div>
+          </section>
+        </div>
+        <section className="mt-8 print:mt-0">
+          <h2 className="mb-4 text-lg font-black">فهرست جلسات</h2>
+          {loading ? <p className="py-12 text-center text-sm text-[#818169]">در حال بارگذاری…</p> : filtered.length === 0 ? <p className="rounded-xl border border-dashed p-8 text-center text-sm text-[#818169]">جلسه‌ای با این فیلترها یافت نشد.</p> :
+            <div className="overflow-x-auto rounded-2xl border border-[#1A3537]/10 bg-white"><table className="w-full min-w-[850px] text-right text-xs"><thead className="bg-[#EEEFE3]"><tr>{["تاریخ","ساعت","موضوع","وضعیت","مهمانان","اقدامات"].map((item) => <th key={item} className="p-3 font-black">{item}</th>)}</tr></thead><tbody>{filtered.map((row) => <tr key={row.id} className="border-t border-[#1A3537]/10"><td className="p-3">{new Intl.DateTimeFormat("fa-IR-u-ca-persian").format(new Date(row.meeting_date + "T12:00:00"))}</td><td className="p-3" dir="ltr">{row.start_time.slice(0, 5)}</td><td className="p-3 font-bold">{row.subject}</td><td className="p-3">{statusLabels[row.status] || row.status}</td><td className="max-w-56 p-3 whitespace-normal">{row.guests || "—"}</td><td className="max-w-64 p-3 whitespace-normal">{row.actions || "—"}</td></tr>)}</tbody></table></div>}
+        </section>
+      </div>
+    </main>
+  );
+}
