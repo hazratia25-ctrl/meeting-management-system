@@ -25,23 +25,27 @@ Deno.serve(async (req: Request) => {
     if (error || authorized !== true) return Response.json({ error: "unauthorized" }, { status: 401, headers: corsHeaders });
 
     const body = await req.json().catch(() => ({}));
-    const webhookSecret = typeof body?.webhook_secret === "string" ? body.webhook_secret : "";
-    if (!/^[0-9a-f]{96}$/.test(webhookSecret)) return Response.json({ error: "invalid_webhook_secret" }, { status: 400, headers: corsHeaders });
-    const webhookHash = await sha256(webhookSecret);
-    const { data: validWebhookSecret } = await admin.rpc("validate_bale_webhook_secret", { p_secret_hash: webhookHash });
-    if (validWebhookSecret !== true) return Response.json({ error: "invalid_webhook_secret" }, { status: 400, headers: corsHeaders });
-
-    const webhookUrl = `${url}/functions/v1/bale-webhook?key=${webhookSecret}`;
-    const response = await fetch(`https://tapi.bale.ai/bot${botToken}/setWebhook`, {
+    const method = body?.action === "status" ? "getWebhookInfo" : "setWebhook";
+    let payload: Record<string, unknown> | undefined;
+    if (method === "setWebhook") {
+      const webhookSecret = typeof body?.webhook_secret === "string" ? body.webhook_secret : "";
+      if (!/^[0-9a-f]{96}$/.test(webhookSecret)) return Response.json({ error: "invalid_webhook_secret" }, { status: 400, headers: corsHeaders });
+      const webhookHash = await sha256(webhookSecret);
+      const { data: validWebhookSecret } = await admin.rpc("validate_bale_webhook_secret", { p_secret_hash: webhookHash });
+      if (validWebhookSecret !== true) return Response.json({ error: "invalid_webhook_secret" }, { status: 400, headers: corsHeaders });
+      payload = { url: `${url}/functions/v1/bale-webhook?key=${webhookSecret}` };
+    }
+    const response = await fetch(`https://tapi.bale.ai/bot${botToken}/${method}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: webhookUrl }), signal: AbortSignal.timeout(15000),
+      ...(payload ? { body: JSON.stringify(payload) } : {}),
+      signal: AbortSignal.timeout(15000),
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok || result?.ok === false || result?.result === false) {
-      console.error("Bale webhook registration rejected", { status: response.status });
-      return Response.json({ error: "webhook_registration_failed" }, { status: 502, headers: corsHeaders });
+    if (!response.ok || result?.ok === false || (method === "setWebhook" && result?.result === false)) {
+      console.error("Bale webhook API rejected request", { status: response.status, method });
+      return Response.json({ error: "webhook_api_failed" }, { status: 502, headers: corsHeaders });
     }
-    return Response.json({ ok: true, webhook_registered: true }, { headers: corsHeaders });
+    return Response.json({ ok: true, webhook_registered: method === "setWebhook", webhook_info: method === "getWebhookInfo" ? result?.result : undefined }, { headers: corsHeaders });
   } catch (error) {
     console.error("register-bale-webhook failure", error instanceof Error ? error.message : "unknown");
     return Response.json({ error: "registration_failed" }, { status: 500, headers: corsHeaders });
