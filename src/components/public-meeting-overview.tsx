@@ -33,11 +33,13 @@ function StatCard({ label, value, note, accent = "green" }: { label: string; val
 export default function PublicMeetingOverview() {
   const [stats, setStats] = useState<OverviewStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
   const { setError } = useAlertMessages();
 
   const refresh = useCallback(async () => {
     const { data, error: requestError } = await createClient().rpc("get_public_meeting_overview");
     if (requestError || !data || typeof data !== "object") {
+      setHasError(true);
       setError("دریافت آمار زنده سامانه ممکن نشد. برای جلوگیری از نمایش اعداد ساختگی، آمار در دسترس نیست.");
       setLoading(false);
       return;
@@ -53,9 +55,10 @@ export default function PublicMeetingOverview() {
       completedActions: Number(value.completedActions ?? 0),
       overdueActions: Number(value.overdueActions ?? 0),
     });
+    setHasError(false);
     setError("");
     setLoading(false);
-  }, []);
+  }, [setError]);
 
   useEffect(() => {
     void refresh();
@@ -85,9 +88,9 @@ export default function PublicMeetingOverview() {
             <h2 className="mt-2 text-2xl font-black sm:text-3xl">نمای کلی مدیریت جلسات</h2>
             <p className="mt-3 max-w-2xl text-sm leading-8 text-[#6B7280]">نمایی از وضعیت واقعی جلسات و اقدامات ثبت‌شده؛ آمار هر دقیقه و هنگام بازگشت به صفحه به‌روزرسانی می‌شود.</p>
           </div>
-          <div className={`flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-bold ${error ? "border-red-200 bg-red-50 text-red-700" : "border-[#17794F]/15 bg-white text-[#17794F]"}`}>
-            <span className={`h-2 w-2 rounded-full ${error ? "bg-red-500" : "bg-[#17794F]"}`}/>
-            {error ? "اتصال آمار برقرار نیست" : loading ? "در حال دریافت آمار" : "متصل به داده‌های سامانه"}
+          <div className={`flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-bold ${hasError ? "border-red-200 bg-red-50 text-red-700" : "border-[#17794F]/15 bg-white text-[#17794F]"}`}>
+            <span className={`h-2 w-2 rounded-full ${hasError ? "bg-red-500" : "bg-[#17794F]"}`}/>
+            {hasError ? "اتصال آمار برقرار نیست" : loading ? "در حال دریافت آمار" : "متصل به داده‌های سامانه"}
           </div>
         </div>
 
