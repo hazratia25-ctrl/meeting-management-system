@@ -39,7 +39,9 @@ jobs:
             variable: "--font-vazirmatn",
           });
 
-          export const metadata: Metadata = {
+          export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
             title: "سامانه سامان‌دهی و مدیریت جلسات",
             description: "سامانه یکپارچه ثبت، برنامه‌ریزی و پیگیری جلسات و مصوبات",
           };
@@ -90,10 +92,6 @@ jobs:
           }
           EOF
           fi
-      - name: Initialize FarsiUI registry
-        run: npx --yes farsiui@latest init
-      - name: Install FarsiUI file upload component
-        run: npx --yes farsiui@latest add file-upload
       - name: Install icon dependency if the registry did not add it
         run: npm install lucide-react
       - name: Commit installed registry files
