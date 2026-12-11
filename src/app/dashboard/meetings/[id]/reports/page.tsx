@@ -2,9 +2,12 @@
 
 import { useAlertMessages } from "@/components/system-alerts";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
+
+const LIVE_TABLES = ["actions", "action_reports"] as const;
 
 type ActionRow = { id: string; title: string };
 type ReportRow = {
@@ -30,47 +33,46 @@ export default function MeetingReportsPage() {
   const [loading, setLoading] = useState(true);
   const { setError } = useAlertMessages();
 
-  useEffect(() => {
-    let alive = true;
+  const load = useCallback(async () => {
     const supabase = createClient();
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { router.replace("/login"); return; }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { router.replace("/login"); return; }
 
-      const { data: actionData, error: actionError } = await supabase
-        .from("actions")
-        .select("id,title")
-        .eq("meeting_id", params.id);
+    const { data: actionData, error: actionError } = await supabase
+      .from("actions")
+      .select("id,title")
+      .eq("meeting_id", params.id);
 
-      if (!alive) return;
-      if (actionError) {
-        setError("دریافت اقدامات جلسه ممکن نشد؛ سطح دسترسی حساب را بررسی کنید.");
-        setLoading(false);
-        return;
-      }
-
-      const actionRows = (actionData || []) as ActionRow[];
-      setActions(actionRows);
-      if (actionRows.length) {
-        const { data: reportData, error: reportError } = await supabase
-          .from("action_reports")
-          .select("id,action_id,report_text,progress_percent,review_status,submitted_by,created_at")
-          .in("action_id", actionRows.map((item) => item.id))
-          .order("created_at", { ascending: false });
-
-        if (!alive) return;
-        if (reportError) {
-          setError("دریافت گزارش‌های پیشرفت ممکن نشد؛ سطح دسترسی حساب را بررسی کنید.");
-        } else {
-          setReports((reportData || []) as ReportRow[]);
-        }
-      }
+    if (actionError) {
+      setError("دریافت اقدامات جلسه ممکن نشد؛ سطح دسترسی حساب را بررسی کنید.");
       setLoading(false);
-    })();
-    return () => { alive = false; };
-  }, [params.id, router]);
+      return;
+    }
 
-  const dateLabel = (value: string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+    const actionRows = (actionData || []) as ActionRow[];
+    setActions(actionRows);
+    if (actionRows.length) {
+      const { data: reportData, error: reportError } = await supabase
+        .from("action_reports")
+        .select("id,action_id,report_text,progress_percent,review_status,submitted_by,created_at")
+        .in("action_id", actionRows.map((item) => item.id))
+        .order("created_at", { ascending: false });
+
+      if (reportError) {
+        setError("دریافت گزارش‌های پیشرفت ممکن نشد؛ سطح دسترسی حساب را بررسی کنید.");
+      } else {
+        setReports((reportData || []) as ReportRow[]);
+      }
+    } else {
+      setReports([]);
+    }
+    setLoading(false);
+  }, [params.id, router, setError]);
+
+  useEffect(() => { void load(); }, [load]);
+  useRealtimeRefresh(LIVE_TABLES, load);
+
+    const dateLabel = (value: string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
     dateStyle: "full", timeStyle: "short", timeZone: "Asia/Tehran",
   }).format(new Date(value));
 
