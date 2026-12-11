@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function PendingPage(){return <main className="flex min-h-screen items-center justify-center px-5"><section className="max-w-lg rounded-3xl border bg-white p-9 text-center"><h1 className="text-2xl font-black">درخواست شما ثبت شد</h1><p className="mt-4 text-sm leading-8 text-[#6B7280]">حساب کاربری پس از بررسی و تأیید مدیرکل فعال خواهد شد.</p><Link href="/" className="mt-7 inline-flex rounded-xl bg-[#17794F] px-6 py-3 text-sm font-bold text-white">بازگشت به صفحه اصلی</Link></section></main>}
