@@ -2,11 +2,14 @@
 
 import { useAlertMessages } from "@/components/system-alerts";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Combobox } from "@/components/ui/combobox";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
+
+const LIVE_TABLES = ["meetings", "meeting_guests", "meeting_status_history"] as const;
 
 type Meeting = { id: string; meeting_date: string; start_time: string; subject: string; status: string; description: string | null };
 type MeetingTableRow = Meeting & { status_label: string; meeting_date_label: string };
@@ -28,37 +31,34 @@ export default function MeetingListPage() {
   const { setError } = useAlertMessages();
   const [filter, setFilter] = useState("all");
 
-  useEffect(() => {
+  const load = useCallback(async () => {
     const supabase = createClient();
-    let alive = true;
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { router.replace("/login"); return; }
-      const allRows: Meeting[] = [];
-      for (let offset = 0; ; offset += 500) {
-        const { data, error: loadError } = await supabase
-          .from("meetings")
-          .select("id,meeting_date,start_time,subject,status,description")
-          .order("meeting_date", { ascending: false })
-          .order("start_time", { ascending: false })
-          .range(offset, offset + 499);
-        if (!alive) return;
-        if (loadError) {
-          setError("دریافت فهرست کامل جلسات ممکن نشد.");
-          break;
-        }
-        const page = (data || []) as Meeting[];
-        allRows.push(...page);
-        if (page.length < 500) break;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { router.replace("/login"); return; }
+    const allRows: Meeting[] = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data, error: loadError } = await supabase
+        .from("meetings")
+        .select("id,meeting_date,start_time,subject,status,description")
+        .order("meeting_date", { ascending: false })
+        .order("start_time", { ascending: false })
+        .range(offset, offset + 499);
+      if (loadError) {
+        setError("دریافت فهرست کامل جلسات ممکن نشد.");
+        break;
       }
-      if (!alive) return;
-      setRows(allRows);
-      setLoading(false);
-    })();
-    return () => { alive = false; };
-  }, [router]);
+      const page = (data || []) as Meeting[];
+      allRows.push(...page);
+      if (page.length < 500) break;
+    }
+    setRows(allRows);
+    setLoading(false);
+  }, [router, setError]);
 
-  const options = useMemo(() => ["همه جلسات", ...Object.values(labels)], []);
+  useEffect(() => { void load(); }, [load]);
+  useRealtimeRefresh(LIVE_TABLES, load);
+
+    const options = useMemo(() => ["همه جلسات", ...Object.values(labels)], []);
   const selectedOption = filter === "all" ? "همه جلسات" : labels[filter] || "همه جلسات";
   const visible = useMemo(() => filter === "all" ? rows : rows.filter((meeting) => meeting.status === filter), [rows, filter]);
 
