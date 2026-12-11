@@ -8,6 +8,7 @@ import { TimePicker } from "@/components/ui/time-picker";
 import { Timeline } from "@/components/ui/timeline";
 import { KanbanBoard } from "@/components/kanban-board";
 import { GanttChart } from "@/components/gantt-chart";
+import { zonedDate } from "@/lib/calendar-utils";
 
 type Meeting = { id: string; subject: string; meeting_date: string };
 type Expert = { user_id: string; full_name: string };
@@ -95,7 +96,7 @@ export default function ActionManagementPage() {
       p_meeting_id: meetingId,
       p_title: title.trim(),
       p_description: description.trim(),
-      p_due_at: dueDate && dueTime ? new Date(`${dueDate}T${dueTime}:00+03:30`).toISOString() : null,
+      p_due_at: dueDate && dueTime ? (() => { const [year, month, day] = dueDate.split("-").map(Number); const [hour, minute] = dueTime.split(":").map(Number); return zonedDate(year, month, day, hour, minute, "Asia/Tehran").toISOString(); })() : null,
       p_priority: priority,
       p_assignee_id: assigneeId,
       p_reason: reason.trim(),
