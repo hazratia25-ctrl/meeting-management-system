@@ -1,5 +1,7 @@
 "use client";
 
+import { useAlertMessages } from "@/components/system-alerts";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -17,7 +19,7 @@ export default function AuditPage() {
   const [operation, setOperation] = useState("all");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { setError } = useAlertMessages();
 
   const load = useCallback(async () => {
     const supabase = createClient();
@@ -54,7 +56,7 @@ export default function AuditPage() {
         <button onClick={() => router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← داشبورد</button>
         <h1 className="mt-5 text-2xl font-black">سوابق نظارتی و تاریخچه تغییرات</h1>
         <p className="mt-2 text-sm leading-7 text-[#818169]">ثبت رویدادهای مهم سامانه شامل عامل، نوع عملیات، زمان و داده‌های قبل و بعد؛ این سوابق فقط برای مدیرکل قابل مشاهده‌اند.</p>
-        {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+        
         <section className="mt-6 grid gap-3 rounded-2xl border border-[#1A3537]/10 bg-white p-5 sm:grid-cols-3">
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="جست‌وجوی کاربر، شناسه یا دلیل…" className="rounded-xl border px-3 py-2 text-sm" />
           <select value={entity} onChange={(event) => setEntity(event.target.value)} className="rounded-xl border bg-white px-3 py-2 text-sm"><option value="all">همه موجودیت‌ها</option>{entities.map((item) => <option key={item} value={item}>{item}</option>)}</select>
