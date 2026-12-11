@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import JalaliDatePicker from "@/components/jalali-date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SkeletonRow } from "@/components/ui/skeleton";
 
 type Schedule = { id: string; schedule_date: string; program_name: string; program_time: string; status: string; is_published: boolean };
 type Expert = { id: string; full_name: string; avatar_path: string | null; phone: string | null; internal_extension: string | null; eitaa_id: string | null; public_contact_approved: boolean };
@@ -20,16 +22,22 @@ export default function PublicInfoAdmin() {
   const [time, setTime] = useState("");
   const [status, setStatus] = useState("برنامه‌ریزی‌شده");
   const [busy, setBusy] = useState(false);
+  const [busyRow, setBusyRow] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace("/login"); return; }
-    const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id).eq("is_active", true);
+    const { data: roles, error: roleCheckError } = await supabase.from("user_roles").select("role").eq("user_id", user.id).eq("is_active", true);
+    if (roleCheckError) { setError("بررسی سطح دسترسی انجام نشد."); setLoading(false); return; }
     if (!roles?.some((role) => role.role === "director_general")) {
       setError("مدیریت اطلاعات عمومی فقط در اختیار مدیرکل است.");
+      setLoading(false);
       return;
     }
     const [{ data: scheduleData, error: scheduleError }, { data: roleRows, error: roleError }, { data: contacts, error: contactsError }] = await Promise.all([
@@ -39,28 +47,31 @@ export default function PublicInfoAdmin() {
     ]);
     if (scheduleError || roleError || contactsError) {
       setError("دریافت اطلاعات عمومی ممکن نشد؛ دسترسی‌ها و ارتباط پایگاه داده را بررسی کنید.");
+      setLoading(false);
       return;
     }
     const ids = (roleRows || []).map((row) => row.user_id);
     const { data: profiles, error: profilesError } = ids.length
       ? await supabase.from("profiles").select("id,full_name,avatar_path,phone,internal_extension,eitaa_id,public_contact_approved").in("id", ids).eq("is_active", true).order("full_name")
       : { data: [], error: null };
-    if (profilesError) { setError("دریافت پروفایل کارشناسان پیگیری ممکن نشد."); return; }
+    if (profilesError) { setError("دریافت پروفایل کارشناسان پیگیری ممکن نشد."); setLoading(false); return; }
     setRows((scheduleData || []) as Schedule[]);
     setExperts((profiles || []) as Expert[]);
     setPublishedContacts((contacts || []) as PublicContact[]);
+    setLoading(false);
   }, [router]);
 
   useEffect(() => { void load(); }, [load]);
 
   async function addSchedule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!name.trim()) { setError("نام برنامه را وارد کنید."); return; }
     if (!date) { setError("لطفاً تاریخ برنامه را در تقویم شمسی انتخاب کنید."); return; }
     if (!time) { setError("لطفاً ساعت برنامه را انتخاب کنید."); return; }
     setBusy(true); setError(""); setMessage("");
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { router.replace("/login"); return; }
+    if (!user) { router.replace("/login"); setBusy(false); return; }
     const { error: insertError } = await supabase.from("public_schedules").insert({
       schedule_date: date, program_name: name.trim(), program_time: time, status, is_published: true, created_by: user.id,
     });
@@ -70,12 +81,22 @@ export default function PublicInfoAdmin() {
   }
 
   async function toggleSchedule(row: Schedule) {
+    setBusyRow(row.id); setError(""); setMessage("");
     const { error: updateError } = await createClient().from("public_schedules").update({ is_published: !row.is_published }).eq("id", row.id);
-    if (updateError) setError("تغییر وضعیت انتشار برنامه انجام نشد."); else await load();
+    if (updateError) setError("تغییر وضعیت انتشار برنامه انجام نشد: " + updateError.message);
+    else {
+      setRows((current) => current.map((item) => item.id === row.id ? { ...item, is_published: !row.is_published } : item));
+      setMessage(row.is_published ? "انتشار برنامه متوقف شد." : "برنامه در صفحه عمومی منتشر شد.");
+    }
+    setBusyRow(null);
   }
   async function removeSchedule(id: string) {
+    if (!window.confirm("این برنامه از فهرست برنامه‌های عمومی حذف شود؟")) return;
+    setBusyRow(id); setError(""); setMessage("");
     const { error: deleteError } = await createClient().from("public_schedules").delete().eq("id", id);
-    if (deleteError) setError("حذف برنامه انجام نشد."); else await load();
+    if (deleteError) setError("حذف برنامه انجام نشد: " + deleteError.message);
+    else { setRows((current) => current.filter((item) => item.id !== id)); setMessage("برنامه حذف شد."); }
+    setBusyRow(null);
   }
 
   async function toggleContact(expert: Expert) {
@@ -119,9 +140,9 @@ export default function PublicInfoAdmin() {
             <button disabled={busy} className="rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white disabled:opacity-50 sm:col-span-2">{busy ? "در حال ثبت…" : "افزودن به تقویم عمومی"}</button>
           </form>
           <div className="mt-4 space-y-3">
-            {rows.map((row) => <article key={row.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-white p-4">
+            {loading ? <div className="space-y-3"><SkeletonRow shimmer /><SkeletonRow shimmer /></div> : rows.length === 0 ? <EmptyState title="برنامه‌ای ثبت نشده است" description="برای نمایش برنامه در تقویم عمومی، فرم بالا را تکمیل کنید." /> : rows.map((row) => <article key={row.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-white p-4">
               <div><h3 className="font-bold">{row.program_name}</h3><p className="mt-1 text-xs text-[#818169]">{new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(row.schedule_date + "T12:00:00Z"))} · {row.program_time.slice(0, 5)} · {row.status}</p></div>
-              <div className="flex gap-2"><button onClick={() => void toggleSchedule(row)} className="rounded-lg border px-3 py-2 text-xs font-bold">{row.is_published ? "عدم انتشار" : "انتشار"}</button><button onClick={() => void removeSchedule(row.id)} className="rounded-lg border border-[#F36241]/30 px-3 py-2 text-xs text-[#C34D32]">حذف</button></div>
+              <div className="flex gap-2"><button disabled={busyRow === row.id} onClick={() => void toggleSchedule(row)} className="rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-50">{row.is_published ? "عدم انتشار" : "انتشار"}</button><button disabled={busyRow === row.id} onClick={() => void removeSchedule(row.id)} className="rounded-lg border border-[#F36241]/30 px-3 py-2 text-xs text-[#C34D32] disabled:opacity-50">حذف</button></div>
             </article>)}
           </div>
         </section>
@@ -130,7 +151,7 @@ export default function PublicInfoAdmin() {
           <h2 className="text-lg font-black">اطلاعات تماس کارشناسان پیگیری</h2>
           <p className="mt-2 text-sm leading-7 text-[#818169]">فقط کارشناسانی که در پروفایل خود رضایت انتشار را فعال کرده‌اند قابل انتشار هستند. لغو رضایت توسط کارشناس، انتشار را خودکار متوقف می‌کند.</p>
           <div className="mt-4 space-y-3">
-            {experts.map((expert) => {
+            {loading ? <div className="space-y-3"><SkeletonRow shimmer /><SkeletonRow shimmer /></div> : experts.map((expert) => {
               const contact = publishedContacts.find((item) => item.user_id === expert.id);
               const published = Boolean(contact?.is_published);
               return <article key={expert.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-white p-4">
@@ -139,10 +160,10 @@ export default function PublicInfoAdmin() {
                   <p className="mt-1 text-xs text-[#818169]">{expert.phone ? `تلفن: ${expert.phone}` : "بدون تلفن"}{expert.internal_extension ? ` · داخلی: ${expert.internal_extension}` : ""}{expert.eitaa_id ? ` · ایتا: ${expert.eitaa_id}` : ""}</p>
                   <p className={`mt-2 text-xs font-bold ${expert.public_contact_approved ? "text-[#17794F]" : "text-[#C34D32]"}`}>{expert.public_contact_approved ? "رضایت انتشار ثبت شده" : "رضایت انتشار ثبت نشده"}</p>
                 </div>
-                <button disabled={!expert.public_contact_approved} onClick={() => void toggleContact(expert)} className="rounded-xl bg-[#17794F] px-4 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-[#818169]">{published ? "توقف انتشار" : "انتشار اطلاعات تماس"}</button>
+                <button disabled={!expert.public_contact_approved || busyRow === expert.id} onClick={() => void toggleContact(expert)} className="rounded-xl bg-[#17794F] px-4 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-[#818169]">{published ? "توقف انتشار" : "انتشار اطلاعات تماس"}</button>
               </article>;
             })}
-            {experts.length === 0 && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-[#818169]">کارشناس پیگیری فعالی برای نمایش وجود ندارد.</p>}
+            {!loading && experts.length === 0 && <EmptyState title="کارشناس پیگیری فعالی وجود ندارد" description="کارشناسان فعال پس از ثبت اطلاعات پروفایل در این فهرست ظاهر می‌شوند." />}
           </div>
         </section>
       </div>
