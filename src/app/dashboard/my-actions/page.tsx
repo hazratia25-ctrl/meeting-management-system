@@ -88,7 +88,8 @@ export default function MyActionsPage() {
     setBusy(actionId); setError(""); setMessage("");
     const { data: { user } } = await createClient().auth.getUser();
     if (!user) { router.replace("/login"); return; }
-    let attachmentWarning = "";\n    const { error: insertError } = await createClient().from("action_reports").insert({
+    let attachmentWarning = "";
+    const { error: insertError } = await createClient().from("action_reports").insert({
       action_id: actionId, submitted_by: user.id, report_text: value.text.trim(), progress_percent: progress, review_status: "pending",
     });
     if (insertError) setError(insertError.message);
@@ -98,7 +99,7 @@ export default function MyActionsPage() {
         if (supportingFile.size > 25 * 1024 * 1024 || !allowedTypes.has(supportingFile.type)) {
           attachmentWarning = "گزارش ثبت شد، اما فایل انتخاب‌شده از نظر حجم یا قالب مجاز نیست.";
         } else {
-          const safeName = supportingFile.name.replace(/[^\\p{L}\\p{N}._-]+/gu, "_").slice(-120) || "report-file";
+          const safeName = supportingFile.name.replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(-120) || "report-file";
           const path = `actions/${actionId}/${user.id}/${crypto.randomUUID()}-${safeName}`;
           const supabase = createClient();
           const { error: uploadError } = await supabase.storage.from("meeting-files").upload(path, supportingFile, { contentType: supportingFile.type, upsert: false });
@@ -116,7 +117,8 @@ export default function MyActionsPage() {
           }
         }
       }
-      if (attachmentWarning) setError(attachmentWarning);\n      else setMessage("گزارش برای بررسی کارشناس مسئول ارسال شد.");
+      if (attachmentWarning) setError(attachmentWarning);
+      else setMessage("گزارش برای بررسی کارشناس مسئول ارسال شد.");
       setReports((current) => ({ ...current, [actionId]: { text: "", progress: "0" } }));
       setReportFiles((current) => ({ ...current, [actionId]: null }));
       await load();
