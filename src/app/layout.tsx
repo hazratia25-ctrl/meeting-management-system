@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Vazirmatn } from "next/font/google";
 import "./globals.css";
+import { SystemAlertProvider } from "@/components/system-alerts";
 
 const vazirmatn = Vazirmatn({
   subsets: ["arabic"],
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="fa" dir="rtl" className={vazirmatn.variable}>
-      <body>{children}</body>
+      <body><SystemAlertProvider>{children}</SystemAlertProvider></body>
     </html>
   );
 }
