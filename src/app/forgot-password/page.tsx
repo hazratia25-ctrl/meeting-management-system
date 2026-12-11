@@ -1,5 +1,7 @@
 "use client";
 
+import { useAlertMessages } from "@/components/system-alerts";
+
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 
@@ -26,8 +28,7 @@ export default function ForgotPasswordPage() {
   const [confirm, setConfirm] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const { setError, setMessage } = useAlertMessages();
 
   async function requestCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,8 +59,8 @@ export default function ForgotPasswordPage() {
       <p className="mt-8 text-sm font-bold text-[#17794F]">بازیابی حساب</p>
       <h1 className="mt-2 text-2xl font-black text-[#1A3537]">بازیابی رمز عبور</h1>
       <p className="mt-3 text-sm leading-7 text-[#6B7280]">کد یک‌بارمصرف به گفت‌وگوی تأییدشده شما در ربات بله ارسال می‌شود. کد ده دقیقه اعتبار دارد.</p>
-      {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm leading-7 text-red-700">{error}</p>}
-      {message && <p role="status" className="mt-5 rounded-xl bg-[#EEEFE3] p-4 text-sm leading-7 text-[#17794F]">{message}</p>}
+      
+      
       {!sent ? <form onSubmit={requestCode} className="mt-6 space-y-5">
         <label className="block text-sm font-bold">نام کاربری
           <input required minLength={3} maxLength={40} autoComplete="username" value={username} onChange={e=>setUsername(e.target.value.toLowerCase())} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-left font-normal"/>
