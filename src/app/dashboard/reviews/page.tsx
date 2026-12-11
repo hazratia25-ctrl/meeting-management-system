@@ -5,6 +5,9 @@ import { useAlertMessages } from "@/components/system-alerts";
 import {useCallback,useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
+import {useRealtimeRefresh} from "@/hooks/use-realtime-refresh";
+
+const LIVE_TABLES=["meetings","meeting_guests","meeting_reviews"] as const;
 
 type Meeting={id:string;meeting_date:string;start_time:string;subject:string;description:string|null;status:string;created_by:string;created_at:string};
 type Guest={meeting_id:string;guest_name:string;organization:string|null;position:string|null};
@@ -16,6 +19,7 @@ export default function MeetingReviewsPage(){
  if(loadError){setError("دریافت درخواست‌های جلسه با خطا مواجه شد.");setLoading(false);return;}const rows=(data||[]) as Meeting[];setMeetings(rows);const ids=rows.map(x=>x.id);if(ids.length){const {data:g}=await supabase.from("meeting_guests").select("meeting_id,guest_name,organization,position").in("meeting_id",ids);setGuests((g||[]) as Guest[]);}else setGuests([]);setLoading(false);
  },[router]);
  useEffect(()=>{void load()},[load]);
+ useRealtimeRefresh(LIVE_TABLES,load);
  async function decide(id:string,decision:"approved"|"returned"|"rejected"){const reason=reasons[id]?.trim()||"";if(decision!=="approved"&&!reason){setError("برای بازگشت یا رد درخواست، درج دلیل الزامی است.");return;}setBusy(id);setError("");setMessage("");const {error:e}=await createClient().rpc("review_meeting_request",{p_meeting_id:id,p_decision:decision,p_reason:reason||null});if(e)setError(e.message);else{setMessage("تصمیم بررسی ثبت شد.");await load()}setBusy(null)}
  return <main className="min-h-screen px-5 py-8 sm:px-8"><div className="mx-auto max-w-6xl"><button onClick={()=>router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← بازگشت به داشبورد</button><div className="mt-5 flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm font-bold text-[#17794F]">گردش‌کار جلسات</p><h1 className="mt-2 text-2xl font-black">بررسی درخواست‌های جلسه</h1></div><button onClick={()=>{setLoading(true);void load()}} className="rounded-xl border px-4 py-2 text-sm font-bold">به‌روزرسانی</button></div>
  
