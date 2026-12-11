@@ -1,4 +1,5 @@
 name: Install VibeFarsi components
+# Re-run the official registry install and the full verification after UI integration changes.
 
 on:
   push:
