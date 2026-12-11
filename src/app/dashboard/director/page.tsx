@@ -5,6 +5,9 @@ import { useAlertMessages } from "@/components/system-alerts";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
+
+const LIVE_TABLES = ["user_requests", "user_roles", "profiles"] as const;
 
 type RequestRow = {
   id: string;
@@ -57,6 +60,7 @@ export default function DirectorDashboardPage() {
   }, [router]);
 
   useEffect(() => { void loadRequests(); }, [loadRequests]);
+  useRealtimeRefresh(LIVE_TABLES, loadRequests);
 
   async function decide(requestId: string, decision: "approved" | "rejected") {
     const reason = reasons[requestId]?.trim() || "";
