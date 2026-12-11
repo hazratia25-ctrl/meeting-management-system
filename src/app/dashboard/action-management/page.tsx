@@ -111,6 +111,23 @@ export default function ActionManagementPage() {
     setBusy(null); return;
     }
 
+  async function moveAction(actionId: string, newStatus: "assigned" | "in_progress") {
+    setBusy(actionId);
+    setError("");
+    setMessage("");
+    const { error: moveError } = await createClient().rpc("manager_move_action", {
+      p_action_id: actionId,
+      p_new_status: newStatus,
+    });
+    if (moveError) {
+      setError("تغییر وضعیت اقدام انجام نشد: " + moveError.message);
+    } else {
+      setMessage(newStatus === "in_progress" ? "اقدام به وضعیت «در حال انجام» منتقل شد." : "اقدام به وضعیت «ارجاع‌شده» بازگشت.");
+      await load();
+    }
+    setBusy(null);
+  }
+
   async function downloadAttachment(attachment: Attachment) {
     const { data, error: signedError } = await createClient().storage.from("meeting-files").createSignedUrl(attachment.object_path, 60);
     if (signedError || !data?.signedUrl) { setError("دریافت پیوند امن فایل ممکن نشد."); return; }
@@ -183,7 +200,7 @@ export default function ActionManagementPage() {
             <div className="mt-4 grid gap-3 lg:grid-cols-2">
               <details className="rounded-2xl border border-[#1A3537]/10 bg-white p-4">
                 <summary className="cursor-pointer text-sm font-bold text-[#17794F]">نمای کانبان وضعیت اقدامات</summary>
-                <div className="mt-4"><KanbanBoard items={actions.map((item) => ({ id: item.id, title: item.title, description: item.description, status: item.status, priority: item.priority, dueAt: item.due_at, meeting: meetingName(item.meeting_id), assignee: expertName(currentAssignee(item.id) || null) }))} /></div>
+                <div className="mt-4"><KanbanBoard items={actions.map((item) => ({ id: item.id, title: item.title, description: item.description, status: item.status, priority: item.priority, dueAt: item.due_at, meeting: meetingName(item.meeting_id), assignee: expertName(currentAssignee(item.id) || null) }))} onMove={moveAction} /></div>
               </details>
               <details className="rounded-2xl border border-[#1A3537]/10 bg-white p-4">
                 <summary className="cursor-pointer text-sm font-bold text-[#17794F]">نمودار گانت زمان‌بندی و مهلت‌ها</summary>
