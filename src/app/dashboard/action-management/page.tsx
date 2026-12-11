@@ -12,8 +12,9 @@ import { KanbanBoard } from "@/components/kanban-board";
 import { GanttChart } from "@/components/gantt-chart";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 
-const LIVE_TABLES = ["meetings", "actions", "action_assignments", "assignment_history", "file_attachments"] as const;
 import { zonedDate } from "@/lib/calendar-utils";
+
+const LIVE_TABLES = ["meetings", "actions", "action_assignments", "assignment_history", "file_attachments"] as const;
 
 type Meeting = { id: string; subject: string; meeting_date: string };
 type Expert = { user_id: string; full_name: string };
