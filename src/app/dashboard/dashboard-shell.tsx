@@ -1,5 +1,7 @@
 "use client";
 
+import { useAlertMessages } from "@/components/system-alerts";
+
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -43,6 +45,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [ready, setReady] = useState(false);
+  const { setError, setMessage } = useAlertMessages();
   const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
@@ -64,7 +67,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   }, [router, supabase]);
 
   async function logout() {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) { setError(error.message || "خروج از حساب انجام نشد."); return; }
+    setMessage("با موفقیت از سامانه خارج شدید.");
     router.replace("/login");
     router.refresh();
   }
