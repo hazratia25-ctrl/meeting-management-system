@@ -1,0 +1,84 @@
+"use client";
+
+import Link from "next/link";
+import { FormEvent, useState } from "react";
+
+type ApiResult = { ok?: boolean; error?: string; message?: string };
+
+async function callRecovery(payload: Record<string, string>): Promise<ApiResult> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) throw new Error("تنظیمات اتصال سامانه کامل نیست.");
+  const response = await fetch(`${url}/functions/v1/bale-account`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: key },
+    body: JSON.stringify(payload),
+  });
+  const result = await response.json() as ApiResult;
+  if (!response.ok) throw new Error(result.error || "درخواست انجام نشد.");
+  return result;
+}
+
+export default function ForgotPasswordPage() {
+  const [username, setUsername] = useState("");
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  async function requestCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const result = await callRecovery({ action: "request_recovery", username: username.trim().toLowerCase() });
+      setSent(true);
+      setMessage(result.message || "اگر حساب واجد شرایط باشد، کد بازیابی به بله ارسال می‌شود. پوشه پیام‌های ربات را بررسی کنید.");
+    } catch (e) { setError(e instanceof Error ? e.message : "خطای پیش‌بینی‌نشده رخ داد."); }
+    finally { setBusy(false); }
+  }
+
+  async function complete(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (password !== confirm) { setError("تکرار رمز عبور با رمز جدید یکسان نیست."); return; }
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const result = await callRecovery({ action: "complete_recovery", username: username.trim().toLowerCase(), code, new_password: password });
+      setMessage(result.message || "رمز عبور تغییر کرد. اکنون می‌توانید وارد شوید.");
+      setSent(false); setCode(""); setPassword(""); setConfirm("");
+    } catch (e) { setError(e instanceof Error ? e.message : "خطای پیش‌بینی‌نشده رخ داد."); }
+    finally { setBusy(false); }
+  }
+
+  return <main className="flex min-h-screen items-center justify-center px-5 py-12">
+    <section className="w-full max-w-md rounded-3xl border border-[#1A3537]/10 bg-white p-8 shadow-xl shadow-[#1A3537]/5 sm:p-10">
+      <Link href="/login" className="text-sm font-bold text-[#17794F]">← بازگشت به ورود</Link>
+      <p className="mt-8 text-sm font-bold text-[#17794F]">بازیابی حساب</p>
+      <h1 className="mt-2 text-2xl font-black text-[#1A3537]">بازیابی رمز عبور</h1>
+      <p className="mt-3 text-sm leading-7 text-[#6B7280]">کد یک‌بارمصرف به گفت‌وگوی تأییدشده شما در ربات بله ارسال می‌شود. کد ده دقیقه اعتبار دارد.</p>
+      {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm leading-7 text-red-700">{error}</p>}
+      {message && <p role="status" className="mt-5 rounded-xl bg-[#EEEFE3] p-4 text-sm leading-7 text-[#17794F]">{message}</p>}
+      {!sent ? <form onSubmit={requestCode} className="mt-6 space-y-5">
+        <label className="block text-sm font-bold">نام کاربری
+          <input required minLength={3} maxLength={40} autoComplete="username" value={username} onChange={e=>setUsername(e.target.value.toLowerCase())} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-left font-normal"/>
+        </label>
+        <button disabled={busy} className="w-full rounded-xl bg-[#17794F] px-5 py-4 text-sm font-bold text-white disabled:opacity-50">{busy?"در حال ارسال درخواست…":"ارسال کد به ربات بله"}</button>
+      </form> : <form onSubmit={complete} className="mt-6 space-y-5">
+        <label className="block text-sm font-bold">کد شش‌رقمی دریافت‌شده
+          <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-center tracking-[0.5em] font-normal"/>
+        </label>
+        <label className="block text-sm font-bold">رمز جدید شش‌رقمی
+          <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={password} onChange={e=>setPassword(e.target.value.replace(/\D/g,"").slice(0,6))} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-center tracking-[0.5em] font-normal"/>
+        </label>
+        <label className="block text-sm font-bold">تکرار رمز جدید
+          <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={confirm} onChange={e=>setConfirm(e.target.value.replace(/\D/g,"").slice(0,6))} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-center tracking-[0.5em] font-normal"/>
+        </label>
+        <button disabled={busy} className="w-full rounded-xl bg-[#17794F] px-5 py-4 text-sm font-bold text-white disabled:opacity-50">{busy?"در حال تغییر رمز…":"تأیید کد و تغییر رمز"}</button>
+        <button type="button" onClick={()=>{setSent(false);setCode("");setError("");setMessage("");}} className="w-full text-xs font-bold text-[#818169]">درخواست کد تازه</button>
+      </form>}
+      <p className="mt-6 text-xs leading-6 text-[#818169]">برای بازیابی، حساب بله باید پیش‌تر از داخل سامانه به‌صورت تأییدشده متصل شده باشد. پاسخ سامانه وجود یا عدم وجود نام کاربری را افشا نمی‌کند.</p>
+    </section>
+  </main>;
+}
