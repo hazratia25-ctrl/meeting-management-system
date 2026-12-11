@@ -88,7 +88,7 @@ export default function MyActionsPage() {
     setBusy(actionId); setError(""); setMessage("");
     const { data: { user } } = await createClient().auth.getUser();
     if (!user) { router.replace("/login"); return; }
-    const { error: insertError } = await createClient().from("action_reports").insert({
+    let attachmentWarning = "";\n    const { error: insertError } = await createClient().from("action_reports").insert({
       action_id: actionId, submitted_by: user.id, report_text: value.text.trim(), progress_percent: progress, review_status: "pending",
     });
     if (insertError) setError(insertError.message);
@@ -96,14 +96,14 @@ export default function MyActionsPage() {
       const supportingFile = reportFiles[actionId];
       if (supportingFile) {
         if (supportingFile.size > 25 * 1024 * 1024 || !allowedTypes.has(supportingFile.type)) {
-          setError("گزارش ثبت شد، اما فایل انتخاب‌شده از نظر حجم یا قالب مجاز نیست.");
+          attachmentWarning = "گزارش ثبت شد، اما فایل انتخاب‌شده از نظر حجم یا قالب مجاز نیست.";
         } else {
           const safeName = supportingFile.name.replace(/[^\\p{L}\\p{N}._-]+/gu, "_").slice(-120) || "report-file";
           const path = `actions/${actionId}/${user.id}/${crypto.randomUUID()}-${safeName}`;
           const supabase = createClient();
           const { error: uploadError } = await supabase.storage.from("meeting-files").upload(path, supportingFile, { contentType: supportingFile.type, upsert: false });
           if (uploadError) {
-            setError("گزارش ثبت شد، اما بارگذاری فایل پشتیبان انجام نشد: " + uploadError.message);
+            attachmentWarning = "گزارش ثبت شد، اما بارگذاری فایل پشتیبان انجام نشد: " + uploadError.message;
           } else {
             const { error: metadataError } = await supabase.from("file_attachments").insert({
               action_id: actionId, uploaded_by: user.id, bucket_id: "meeting-files", object_path: path,
@@ -111,12 +111,12 @@ export default function MyActionsPage() {
             });
             if (metadataError) {
               await supabase.storage.from("meeting-files").remove([path]);
-              setError("گزارش ثبت شد، اما ثبت مشخصات فایل انجام نشد.");
+              attachmentWarning = "گزارش ثبت شد، اما ثبت مشخصات فایل انجام نشد.";
             }
           }
         }
       }
-      if (!error) setMessage("گزارش برای بررسی کارشناس مسئول ارسال شد.");
+      if (attachmentWarning) setError(attachmentWarning);\n      else setMessage("گزارش برای بررسی کارشناس مسئول ارسال شد.");
       setReports((current) => ({ ...current, [actionId]: { text: "", progress: "0" } }));
       setReportFiles((current) => ({ ...current, [actionId]: null }));
       await load();
