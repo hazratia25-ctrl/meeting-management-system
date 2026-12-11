@@ -91,7 +91,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       "/dashboard/chat",
     ];
     for (const href of priorityRoutes) {
-      if (visibleItems.some((item) => item.href === href)) router.prefetch(href);
+      if (navItems.some((item) => item.href === href && (!item.roles || item.roles.includes(role)))) router.prefetch(href);
     }
   }, [role, router]);
 
