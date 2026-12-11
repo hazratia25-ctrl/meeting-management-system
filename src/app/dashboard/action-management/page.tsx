@@ -6,10 +6,12 @@ import { createClient } from "@/lib/supabase/client";
 import JalaliDatePicker from "@/components/jalali-date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
 import { Timeline } from "@/components/ui/timeline";
+import { KanbanBoard } from "@/components/kanban-board";
+import { GanttChart } from "@/components/gantt-chart";
 
 type Meeting = { id: string; subject: string; meeting_date: string };
 type Expert = { user_id: string; full_name: string };
-type ActionRow = { id: string; meeting_id: string; title: string; description: string; due_at: string | null; priority: string; status: string };
+type ActionRow = { id: string; meeting_id: string; title: string; description: string; created_at: string; due_at: string | null; priority: string; status: string };
 type Assignment = { action_id: string; assignee_id: string; is_current: boolean };
 type History = { id: string; action_id: string; previous_assignee_id: string | null; new_assignee_id: string; reason: string; changed_at: string };
 type Attachment = { id: string; action_id: string | null; object_path: string; original_name: string; file_size_bytes: number | null };
@@ -52,7 +54,7 @@ export default function ActionManagementPage() {
     const [meetingResult, expertResult, actionResult] = await Promise.all([
       supabase.from("meetings").select("id,subject,meeting_date").order("meeting_date", { ascending: false }),
       supabase.rpc("list_active_followup_experts"),
-      supabase.from("actions").select("id,meeting_id,title,description,due_at,priority,status").order("created_at", { ascending: false }),
+      supabase.from("actions").select("id,meeting_id,title,description,created_at,due_at,priority,status").order("created_at", { ascending: false }),
     ]);
     if (meetingResult.error) setError("دریافت فهرست جلسات ممکن نشد.");
     else setMeetings((meetingResult.data || []) as Meeting[]);
@@ -177,6 +179,16 @@ export default function ActionManagementPage() {
 
           <section className="mt-10">
             <h2 className="text-lg font-black text-[#1A3537]">اقدامات ثبت‌شده</h2>
+            <div className="mt-4 grid gap-3 lg:grid-cols-2">
+              <details className="rounded-2xl border border-[#1A3537]/10 bg-white p-4">
+                <summary className="cursor-pointer text-sm font-bold text-[#17794F]">نمای کانبان وضعیت اقدامات</summary>
+                <div className="mt-4"><KanbanBoard items={actions.map((item) => ({ id: item.id, title: item.title, description: item.description, status: item.status, priority: item.priority, dueAt: item.due_at, meeting: meetingName(item.meeting_id), assignee: expertName(currentAssignee(item.id) || null) }))} /></div>
+              </details>
+              <details className="rounded-2xl border border-[#1A3537]/10 bg-white p-4">
+                <summary className="cursor-pointer text-sm font-bold text-[#17794F]">نمودار گانت زمان‌بندی و مهلت‌ها</summary>
+                <div className="mt-4"><GanttChart tasks={actions.map((item) => ({ id: item.id, title: item.title, startAt: item.created_at, dueAt: item.due_at, status: item.status }))} /></div>
+              </details>
+            </div>
             {actions.length === 0 ? <p className="mt-4 rounded-2xl border border-dashed p-9 text-center text-sm text-[#818169]">هنوز اقدامی ثبت نشده است.</p> :
               <div className="mt-4 space-y-5">{actions.map((item) => {
                 const current = currentAssignee(item.id);
