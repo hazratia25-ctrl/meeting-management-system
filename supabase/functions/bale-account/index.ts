@@ -50,19 +50,18 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   try {
-    const authorization = req.headers.get("Authorization");
-    if (!authorization) return json({ error: "unauthorized" }, 401);
-    const userClient = createClient(url, publishableKey, {
-      global: { headers: { Authorization: authorization } },
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-    const { data: { user }, error: userError } = await userClient.auth.getUser();
-    if (userError || !user) return json({ error: "unauthorized" }, 401);
-
     const body = await req.json().catch(() => ({}));
     const action = body?.action;
 
     if (action === "request_link") {
+      const authorization = req.headers.get("Authorization");
+      if (!authorization) return json({ error: "unauthorized" }, 401);
+      const userClient = createClient(url, publishableKey, {
+        global: { headers: { Authorization: authorization } },
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const { data: { user }, error: userError } = await userClient.auth.getUser();
+      if (userError || !user) return json({ error: "unauthorized" }, 401);
       const { data: profile } = await admin.from("profiles").select("id,is_active").eq("id", user.id).maybeSingle();
       if (!profile?.is_active) return json({ error: "account_unavailable" }, 403);
 
