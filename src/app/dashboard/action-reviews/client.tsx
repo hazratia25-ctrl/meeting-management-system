@@ -5,10 +5,11 @@ import {useCallback,useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 import {useRealtimeRefresh} from "@/hooks/use-realtime-refresh";
-const LIVE_TABLES=["action_reports","actions"] as const;
 import { Stepper } from "@/components/ui/stepper";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonRow } from "@/components/ui/skeleton";
+
+const LIVE_TABLES=["action_reports","actions"] as const;
 type Report={id:string;action_id:string;submitted_by:string;report_text:string;progress_percent:number|null;review_status:string;submitted_at:string};
 type Action={id:string;title:string;status:string};
 export default function ActionReviewsPage(){const router=useRouter();const [reports,setReports]=useState<Report[]>([]);const [actions,setActions]=useState<Record<string,Action>>({});const [finalActions,setFinalActions]=useState<Action[]>([]);const [reasons,setReasons]=useState<Record<string,string>>({});const [busy,setBusy]=useState<string|null>(null);const {setError,setMessage}=useAlertMessages();const [loading,setLoading]=useState(true);
