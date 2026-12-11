@@ -67,7 +67,7 @@ export default function MeetingListPage() {
       key: "start_time",
       header: "ساعت",
       sortable: true,
-      cell: (meeting) => <span dir="ltr" className="inline-block tabular-nums">{meeting.start_time.slice(0, 5).replace(/\\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}</span>,
+      cell: (meeting) => <span dir="ltr" className="inline-block tabular-nums">{meeting.start_time.slice(0, 5).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}</span>,
     },
     {
       key: "status",
