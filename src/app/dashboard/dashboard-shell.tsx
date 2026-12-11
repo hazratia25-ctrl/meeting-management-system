@@ -77,6 +77,24 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const visibleItems = navItems.filter((item) => role && (!item.roles || item.roles.includes(role)));
   const activeRole = role ? roleLabels[role] : "در حال بررسی";
 
+  // Warm the most frequently used role-authorized routes before navigation.
+  useEffect(() => {
+    if (!role) return;
+    const priorityRoutes = [
+      "/dashboard",
+      "/dashboard/meetings/list",
+      "/dashboard/meetings",
+      "/dashboard/my-actions",
+      "/dashboard/reviews",
+      "/dashboard/action-management",
+      "/dashboard/notifications",
+      "/dashboard/chat",
+    ];
+    for (const href of priorityRoutes) {
+      if (visibleItems.some((item) => item.href === href)) router.prefetch(href);
+    }
+  }, [role, router]);
+
   if (!ready) return <div className="flex min-h-screen items-center justify-center bg-white text-sm text-[#68756D]">در حال آماده‌سازی فضای کاربری…</div>;
   if (!role) return <div className="flex min-h-screen items-center justify-center bg-white p-5"><div className="w-full max-w-md rounded-3xl border border-[#1A3537]/10 bg-white p-8 text-center shadow-lg"><h1 className="text-xl font-black text-[#1A3537]">درخواست عضویت در انتظار تأیید است</h1><p className="mt-3 text-sm leading-7 text-[#68756D]">پس از بررسی درخواست و تعیین نقش توسط مدیرکل، دسترسی به بخش‌های سامانه فعال خواهد شد.</p><button onClick={logout} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-red-700"><LogOut size={17}/> خروج از حساب</button></div></div>;
 
