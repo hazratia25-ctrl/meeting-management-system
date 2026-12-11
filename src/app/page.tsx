@@ -1,5 +1,3 @@
-"use client";
-
 import PublicInfo from "./public-info";
 import PublicMeetingOverview from "@/components/public-meeting-overview";
 import Link from "next/link";
