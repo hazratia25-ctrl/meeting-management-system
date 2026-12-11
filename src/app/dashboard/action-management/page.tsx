@@ -1,5 +1,7 @@
 "use client";
 
+import { useAlertMessages } from "@/components/system-alerts";
+
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -39,8 +41,7 @@ export default function ActionManagementPage() {
   const [reassign, setReassign] = useState<Record<string, { assignee: string; reason: string }>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const { setError, setMessage } = useAlertMessages();
 
   const load = useCallback(async () => {
     const supabase = createClient();
@@ -156,8 +157,8 @@ export default function ActionManagementPage() {
         <button onClick={() => router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← بازگشت به داشبورد</button>
         <h1 className="mt-5 text-2xl font-black text-[#1A3537]">مدیریت اقدامات و مصوبات</h1>
         <p className="mt-2 text-sm leading-7 text-[#818169]">ایجاد اقدام، تعیین مهلت و اولویت، تخصیص به کارشناس پیگیری و ثبت ارجاع‌های مجدد.</p>
-        {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm leading-7 text-red-700">{error}</p>}
-        {message && <p role="status" className="mt-5 rounded-xl bg-[#EEEFE3] p-4 text-sm text-[#17794F]">{message}</p>}
+        
+        
         {loading ? <p className="py-16 text-center text-sm text-[#818169]">در حال بارگذاری اطلاعات…</p> : <>
           <form onSubmit={createAction} className="mt-7 space-y-5 rounded-3xl border border-[#1A3537]/10 bg-white p-6 sm:p-8">
             <h2 className="text-lg font-black">ثبت اقدام جدید</h2>
