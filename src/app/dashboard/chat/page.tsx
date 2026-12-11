@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Contact = { user_id: string; full_name: string; username: string; role: string };
@@ -13,6 +13,7 @@ const timeLabel = (value: string) => new Intl.DateTimeFormat("fa-IR", { hour: "2
 
 export default function ChatPage() {
   const supabase = useMemo(() => createClient(), []);
+  const activeConversationRef = useRef("");
   const [userId, setUserId] = useState("");
   const [myName, setMyName] = useState("من");
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -71,12 +72,21 @@ export default function ChatPage() {
 
   const loadMessages = useCallback(async (conversationId: string) => {
     const { data, error: queryError } = await supabase.from("chat_messages").select("id,conversation_id,sender_id,body,created_at").eq("conversation_id", conversationId).order("created_at", { ascending: true }).limit(200);
-    if (queryError) { setError("بارگذاری پیام‌ها انجام نشد."); return; }
-    setMessages((data || []) as Message[]);
+    if (queryError) { if (activeConversationRef.current === conversationId) setError("بارگذاری پیام‌ها انجام نشد."); return; }
+    if (activeConversationRef.current !== conversationId) return;
+    setMessages((current) => {
+      const existing = current.filter((message) => message.conversation_id === conversationId);
+      const merged = new Map<string, Message>();
+      for (const message of (data || []) as Message[]) merged.set(message.id, message);
+      for (const message of existing) merged.set(message.id, message);
+      return [...merged.values()].sort((a,b) => a.created_at.localeCompare(b.created_at));
+    });
   }, [supabase]);
 
   useEffect(() => {
-    if (!selectedId) { setMessages([]); return; }
+    if (!selectedId) { activeConversationRef.current = ""; setMessages([]); return; }
+    activeConversationRef.current = selectedId;
+    setMessages([]);
     void loadMessages(selectedId);
     const channel = supabase.channel("chat-room-" + selectedId)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: "conversation_id=eq." + selectedId }, (payload) => {
