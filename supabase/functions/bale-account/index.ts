@@ -71,11 +71,9 @@ Deno.serve(async (req: Request) => {
       for (let attempt = 0; attempt < 10 && !codeId; attempt += 1) {
         code = randomCode();
         const hash = await codeHash(botToken, user.id, "bale_link", code);
-        const { data: existing, error: lookupError } = await admin.from("verification_codes")
-          .select("id").eq("purpose", "bale_link").eq("code_hash", hash)
-          .is("consumed_at", null).limit(1);
-        if (lookupError) throw lookupError;
-        if (existing?.length) continue;
+        // The SECURITY DEFINER RPC performs issuance atomically. Do not query
+        // verification_codes directly: service_role intentionally has no table
+        // read grant, and the partial unique index rejects duplicate active hashes.
         const { data: issued, error } = await admin.rpc("issue_bale_verification_code", {
           p_user_id: user.id, p_purpose: "bale_link", p_code_hash: hash,
         });
@@ -136,7 +134,8 @@ Deno.serve(async (req: Request) => {
 
     return json({ error: "invalid_action" }, 400);
   } catch (error) {
-    console.error("bale-account failure", error instanceof Error ? error.message : "unknown");
+    const detail = error instanceof Error ? error.message : JSON.stringify(error);
+    console.error("bale-account failure", detail || "unknown");
     return json({ error: "در انجام درخواست خطایی رخ داد." }, 500);
   }
 });
