@@ -140,7 +140,7 @@ export function RangeCalendar({ value, defaultValue = EMPTY, onChange, min, max,
                       key={d}
                       className={cn(
                         compact ? "h-6" : "h-8",
-                        banded && (previewing ? "bg-accent/50" : "bg-accent"),
+                        banded && (previewing ? "bg-[#F36241]/10" : "bg-[#F36241]/15"),
                         isStart && "rounded-s-md",
                         isEnd && "rounded-e-md",
                       )}
@@ -156,10 +156,10 @@ export function RangeCalendar({ value, defaultValue = EMPTY, onChange, min, max,
                         onFocus={() => setHover(date)}
                         className={cn(
                           "flex size-full min-w-0 items-center justify-center rounded-md leading-none whitespace-nowrap tabular-nums transition-colors",
-                          (isStart || isEnd) && !previewing && "bg-primary font-semibold text-primary-foreground",
-                          (isStart || isEnd) && previewing && "bg-primary/80 font-semibold text-primary-foreground",
+                          (isStart || isEnd) && !previewing && "bg-[#F36241] font-semibold text-white shadow-sm",
+                          (isStart || isEnd) && previewing && "bg-[#F36241]/80 font-semibold text-white",
                           between && "rounded-none",
-                          !isStart && !isEnd && isToday && "ring-1 ring-inset ring-foreground/40",
+                          !isStart && !isEnd && isToday && "ring-2 ring-inset ring-[#F36241]",
                           !isStart && !isEnd && markWeekend && fri && "text-muted-foreground/60",
                           !isStart && !isEnd && !disabled && "cursor-pointer hover:bg-accent",
                           disabled && "cursor-not-allowed opacity-30",
@@ -250,7 +250,7 @@ export function DateRangePicker({ value, defaultValue = EMPTY, onChange, placeho
           </span>
         )}
       </button>
-      <FloatPortal open={open} mounted={mounted} style={style} theme={theme} panelRef={panel} role="dialog" className="fixed z-50 rounded-xl border border-border bg-card p-3 shadow-xl">
+      <FloatPortal open={open} mounted={mounted} style={style} theme={theme} panelRef={panel} role="dialog" className="fixed z-50 max-h-[min(85vh,42rem)] w-[min(40rem,calc(100vw-2rem))] overflow-auto rounded-2xl border border-[#1A3537]/15 bg-white p-4 text-[#1A3537] shadow-[0_18px_48px_-18px_rgba(26,53,55,.28)]">
           {presets.length > 0 && (
             <div className="mb-3 flex flex-wrap gap-1.5">
               {presets.map((p) => (
@@ -258,7 +258,7 @@ export function DateRangePicker({ value, defaultValue = EMPTY, onChange, placeho
                   key={p.label}
                   type="button"
                   onClick={() => set(p.range(), true)}
-                  className="cursor-pointer rounded-full border border-border px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+                  className="cursor-pointer rounded-full border border-[#1A3537]/15 bg-[#F3F5F1] px-3 py-1.5 text-xs font-medium text-[#1A3537] transition-colors hover:border-[#F36241] hover:bg-[#F36241]/10 hover:text-[#C34D32]"
                 >
                   {p.label}
                 </button>
