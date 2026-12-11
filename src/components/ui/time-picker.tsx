@@ -119,7 +119,7 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
     scrollTo(hourCol.current);
     scrollTo(minuteCol.current);
     return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
-  }, [open]);
+  }, [open, panel]);
 
   const hours = Array.from({ length: 24 }, (_, i) => pad(i));
   const minutes = Array.from({ length: Math.ceil(60 / step) }, (_, i) => pad(i * step));
