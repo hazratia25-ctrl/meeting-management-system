@@ -107,11 +107,15 @@ export function useSystemAlerts() {
 /** Routes page errors and status messages into the central alert viewport. */
 export function useAlertMessages() {
   const { notify, confirm } = useSystemAlerts();
-  const setError = useCallback((message: string) => {
-    if (message.trim()) notify({ message, title: "خطا", variant: "destructive" });
+  const [error, setErrorState] = useState("");
+  const [message, setMessageState] = useState("");
+  const setError = useCallback((value: string) => {
+    setErrorState(value);
+    if (value.trim()) notify({ message: value, title: "خطا", variant: "destructive" });
   }, [notify]);
-  const setMessage = useCallback((message: string) => {
-    if (message.trim()) notify({ message, title: "عملیات با موفقیت انجام شد", variant: "success" });
+  const setMessage = useCallback((value: string) => {
+    setMessageState(value);
+    if (value.trim()) notify({ message: value, title: "عملیات با موفقیت انجام شد", variant: "success" });
   }, [notify]);
-  return { setError, setMessage, confirm, notify };
+  return { error, message, setError, setMessage, confirm, notify };
 }
