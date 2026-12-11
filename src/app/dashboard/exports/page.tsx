@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import JalaliDatePicker from "@/components/jalali-date-picker";
+import { createMeetingsXlsx } from "@/lib/xlsx";
 
 type Meeting = { id: string; meeting_date: string; start_time: string; subject: string; description: string | null; status: string; cancellation_reason: string | null; postponement_reason: string | null };
 type Guest = { meeting_id: string; guest_name: string; organization: string | null; position: string | null };
@@ -72,7 +73,7 @@ export default function ExportsPage() {
     (!from || row.meeting_date >= from) && (!to || row.meeting_date <= to) && (status === "all" || row.status === status),
   ), [rows, from, to, status]);
 
-  async function logExport(format: "csv" | "pdf") {
+  async function logExport(format: "xlsx" | "csv" | "pdf") {
     const { data: { user } } = await createClient().auth.getUser();
     if (!user) { router.replace("/login"); return false; }
     const { error: logError } = await createClient().from("export_logs").insert({
@@ -99,6 +100,25 @@ export default function ExportsPage() {
     setBusy(false);
   }
 
+  async function exportXlsx() {
+    setBusy(true); setError(""); setMessage("");
+    if (!await logExport("xlsx")) { setBusy(false); return; }
+    const headers = ["تاریخ", "ساعت", "موضوع جلسه", "وضعیت", "مهمانان", "توضیحات", "دلیل لغو", "دلیل تعویق", "اقدامات و مصوبات"];
+    const data = filtered.map((row) => [
+      new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(row.meeting_date + "T12:00:00Z")),
+      row.start_time, row.subject, statusLabels[row.status] || row.status, row.guests, row.description || "",
+      row.cancellation_reason || "", row.postponement_reason || "", row.actions,
+    ]);
+    const blob = createMeetingsXlsx(headers, data);
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = `meetings-export-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    document.body.appendChild(anchor); anchor.click(); anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setMessage("فایل واقعی XLSX تهیه و سابقه دریافت آن ثبت شد.");
+    setBusy(false);
+  }
+
   async function exportPdf() {
     setBusy(true); setError(""); setMessage("");
     if (!await logExport("pdf")) { setBusy(false); return; }
@@ -119,7 +139,7 @@ export default function ExportsPage() {
             <div className="text-sm font-bold">از تاریخ<div className="mt-2"><JalaliDatePicker value={from} onChange={setFrom} /></div></div>
             <div className="text-sm font-bold">تا تاریخ<div className="mt-2"><JalaliDatePicker value={to} onChange={setTo} /></div></div>
             <label className="text-sm font-bold">وضعیت جلسه<select value={status} onChange={(event) => setStatus(event.target.value)} className="mt-2 w-full rounded-xl border bg-white px-3 py-2 font-normal"><option value="all">همه وضعیت‌ها</option>{Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-            <div className="flex flex-wrap items-center gap-3 sm:col-span-3"><span className="text-sm text-[#818169]">{new Intl.NumberFormat("fa-IR").format(filtered.length)} جلسه در نتایج</span><button disabled={busy || loading} onClick={() => void exportCsv()} className="rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">دریافت CSV (سازگار با Excel)</button><button disabled={busy || loading} onClick={() => void exportPdf()} className="rounded-xl border border-[#17794F]/30 px-5 py-3 text-sm font-bold text-[#17794F] disabled:opacity-50">چاپ / ذخیره PDF</button></div>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-3"><span className="text-sm text-[#818169]">{new Intl.NumberFormat("fa-IR").format(filtered.length)} جلسه در نتایج</span><button disabled={busy || loading} onClick={() => void exportCsv()} className="rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">دریافت CSV (سازگار با Excel)</button><button disabled={busy || loading} onClick={() => void exportXlsx()} className="rounded-xl bg-[#1A3537] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">دریافت Excel (XLSX)</button><button disabled={busy || loading} onClick={() => void exportPdf()} className="rounded-xl border border-[#17794F]/30 px-5 py-3 text-sm font-bold text-[#17794F] disabled:opacity-50">چاپ / ذخیره PDF</button></div>
           </section>
         </div>
         <section className="mt-8 print:mt-0">
