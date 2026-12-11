@@ -1,5 +1,7 @@
 "use client";
 
+import { useAlertMessages } from "@/components/system-alerts";
+
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -31,7 +33,7 @@ function StatCard({ label, value, note, accent = "green" }: { label: string; val
 export default function PublicMeetingOverview() {
   const [stats, setStats] = useState<OverviewStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { setError } = useAlertMessages();
 
   const refresh = useCallback(async () => {
     const { data, error: requestError } = await createClient().rpc("get_public_meeting_overview");
@@ -118,7 +120,7 @@ export default function PublicMeetingOverview() {
               <div className="rounded-2xl bg-[#F3F5F1] p-4"><p className="text-xs text-[#68756D]">تکمیل‌شده</p><p className="mt-2 text-2xl font-black tabular-nums">{stats === null ? "—" : number.format(stats.completedActions)}</p></div>
               <div className="rounded-2xl bg-[#F3F5F1] p-4"><p className="text-xs text-[#68756D]">جلسات برگزارشده</p><p className="mt-2 text-2xl font-black tabular-nums">{stats === null ? "—" : number.format(stats.completedMeetings)}</p></div>
             </div>
-            {error && <p role="status" className="mt-4 rounded-xl bg-red-50 p-3 text-xs text-red-700">{error}</p>}
+            
             <p className="mt-4 text-[10px] leading-5 text-[#818169]">برای حفظ محرمانگی، فقط تعدادهای تجمیعی نمایش داده می‌شوند و عنوان جلسات، مهمانان، شرح اقدامات و اطلاعات کاربران در صفحه عمومی قابل مشاهده نیست.</p>
           </article>
         </div>
