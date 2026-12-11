@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import JalaliDatePicker from "@/components/jalali-date-picker";
+import { TimePicker } from "@/components/ui/time-picker";
 
 type Schedule = { id: string; schedule_date: string; program_name: string; program_time: string; status: string; is_published: boolean };
 type Expert = { id: string; full_name: string; avatar_path: string | null; phone: string | null; internal_extension: string | null; eitaa_id: string | null; public_contact_approved: boolean };
@@ -54,7 +55,7 @@ export default function PublicInfoAdmin() {
 
   async function addSchedule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!date) { setError("لطفاً تاریخ برنامه را در تقویم شمسی انتخاب کنید."); return; }
+    if (!date) { setError("لطفاً تاریخ برنامه را در تقویم شمسی انتخاب کنید."); return; }\n    if (!time) { setError("لطفاً ساعت برنامه را انتخاب کنید."); return; }
     setBusy(true); setError(""); setMessage("");
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -112,7 +113,7 @@ export default function PublicInfoAdmin() {
           <form onSubmit={addSchedule} className="mt-4 grid gap-4 rounded-2xl border bg-white p-6 sm:grid-cols-2">
             <label className="text-sm font-bold">نام برنامه<input required maxLength={160} value={name} onChange={(event) => setName(event.target.value)} className="mt-2 w-full rounded-xl border px-3 py-3 font-normal" /></label>
             <div className="text-sm font-bold sm:col-span-2">تاریخ برنامه <div className="mt-2 max-w-xl"><JalaliDatePicker value={date} onChange={setDate} /></div></div>
-            <label className="text-sm font-bold">ساعت<input required type="time" value={time} onChange={(event) => setTime(event.target.value)} className="mt-2 w-full rounded-xl border px-3 py-3 font-normal" /></label>
+            <div className="text-sm font-bold">ساعت برنامه<div className="mt-2"><TimePicker value={time || null} onChange={(value) => setTime(value || "")} step={5}/></div></div>
             <label className="text-sm font-bold">وضعیت<input required maxLength={80} value={status} onChange={(event) => setStatus(event.target.value)} className="mt-2 w-full rounded-xl border px-3 py-3 font-normal" /></label>
             <button disabled={busy} className="rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white disabled:opacity-50 sm:col-span-2">{busy ? "در حال ثبت…" : "افزودن به تقویم عمومی"}</button>
           </form>
