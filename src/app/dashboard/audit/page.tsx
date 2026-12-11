@@ -5,6 +5,9 @@ import { useAlertMessages } from "@/components/system-alerts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
+
+const LIVE_TABLES = ["audit_logs", "profiles"] as const;
 
 type AuditLog = { id: number; actor_id: string | null; entity_type: string; entity_id: string | null; operation: string; old_data: Record<string, unknown> | null; new_data: Record<string, unknown> | null; reason: string | null; request_id: string | null; created_at: string };
 type Profile = { id: string; full_name: string; username: string };
@@ -42,6 +45,7 @@ export default function AuditPage() {
   }, [router]);
 
   useEffect(() => { void load(); }, [load]);
+  useRealtimeRefresh(LIVE_TABLES, load);
 
   const filtered = useMemo(() => logs.filter((log) =>
     (entity === "all" || log.entity_type === entity) &&
