@@ -90,7 +90,7 @@ export default function MyActionsPage() {
     if (!user) { router.replace("/login"); return; }
     let attachmentWarning = "";
     const { error: insertError } = await createClient().from("action_reports").insert({
-      action_id: actionId, submitted_by: user.id, report_text: value.text.trim(), progress_percent: progress, review_status: "pending",
+      action_id: actionId, submitted_by: user.id, report_text: value.text.trim(), progress_percent: progress,
     });
     if (insertError) setError(insertError.message);
     else {
