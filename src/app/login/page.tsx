@@ -55,7 +55,7 @@ export default function LoginPage() {
         {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm leading-7 text-red-700">{error}</p>}
         <button disabled={busy} className="w-full rounded-xl bg-[#17794F] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#125f3e] disabled:opacity-60">{busy?"در حال بررسی…":mode==="signin"?"ورود به سامانه":"ثبت درخواست"}</button>
       </form>
-      <p className="mt-6 text-center text-xs leading-6 text-[#818169]">ثبت‌نام پس از بررسی و تأیید مدیرکل فعال می‌شود.</p>
+      <div className="mt-6 space-y-3 text-center"><Link href="/forgot-password" className="block text-xs font-bold text-[#17794F]">فراموشی رمز عبور؟ بازیابی از طریق ربات بله</Link><p className="text-xs leading-6 text-[#818169]">ثبت‌نام پس از بررسی و تأیید مدیرکل فعال می‌شود.</p></div>
     </section>
   </main>;
 }
