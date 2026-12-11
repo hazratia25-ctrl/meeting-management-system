@@ -1,5 +1,7 @@
 "use client";
 
+import { useAlertMessages } from "@/components/system-alerts";
+
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { EventCalendar } from "@/components/calendar/event-calendar";
@@ -32,7 +34,7 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
+  const { setError: setLoadError } = useAlertMessages();
 
   useEffect(() => {
     const supabase = createClient();
@@ -114,7 +116,7 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
                   <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#17794F]">{persianNumber.format(selectedSchedules.length)} برنامه</span>
                 </div>
                 {loading ? <div className="mt-5 space-y-3"><div className="h-16 animate-pulse rounded-2xl bg-white"/><div className="h-16 animate-pulse rounded-2xl bg-white"/></div>
-                  : loadError ? <p role="status" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{loadError}</p>
+                  : loadError ? null
                   : selectedSchedules.length === 0 ? <p className="mt-5 rounded-2xl border border-dashed border-[#1A3537]/15 bg-white/70 px-4 py-9 text-center text-sm text-[#818169]">برای این روز برنامه عمومی ثبت نشده است.</p>
                   : <div className="mt-5 space-y-3">{selectedSchedules.map((item) => (
                     <article key={item.id} className="flex items-center justify-between gap-4 rounded-2xl border border-[#1A3537]/5 bg-white p-4">
@@ -135,7 +137,7 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
             <h2 className="mt-2 text-2xl font-black sm:text-3xl">کارشناسان پیگیری</h2>
             <p className="mt-3 text-sm leading-8 text-[#6B7280]">اطلاعات تماس افرادی که انتشار عمومی اطلاعات خود را تأیید کرده‌اند.</p>
             {loading ? <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[1,2,3].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl bg-white/70"/> )}</div>
-              : loadError ? <p role="status" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{loadError}</p>
+              : loadError ? null
               : contacts.length === 0 ? <p className="mt-6 rounded-2xl border border-dashed border-[#1A3537]/20 p-8 text-center text-sm text-[#818169]">اطلاعات تماس عمومی هنوز ثبت نشده است.</p>
               : <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{contacts.map((contact) => (
                 <article key={contact.id} className="rounded-2xl border border-[#1A3537]/10 bg-white p-5">
