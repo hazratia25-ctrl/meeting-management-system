@@ -130,7 +130,7 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
   useEffect(() => {
     const selectPublicDay = (event: Event) => {
       const key = (event as CustomEvent<string>).detail;
-      if (!key || !/^\\d{4}-\\d{2}-\\d{2}$/.test(key)) return;
+      if (!key || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
       const chosen = dateFromKey(key);
       setSelected(key);
       setVisibleMonth(chosen);
