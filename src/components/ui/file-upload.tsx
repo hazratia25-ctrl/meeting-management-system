@@ -80,6 +80,7 @@ export function FileUpload({
         previewUrl: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined,
       };
     });
+    if (!multiple) items.forEach((item) => { if (item.previewUrl) URL.revokeObjectURL(item.previewUrl); });
     const next = multiple ? [...items, ...created] : created.slice(0, 1);
     commit(next);
     if (inputRef.current) inputRef.current.value = "";
