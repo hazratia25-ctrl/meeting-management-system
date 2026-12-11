@@ -1,5 +1,7 @@
 "use client";
 
+import { useAlertMessages } from "@/components/system-alerts";
+
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { ChatMessage } from "@/components/chat-message";
@@ -25,7 +27,7 @@ export default function ChatPage() {
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState("");
+  const { setError } = useAlertMessages();
 
   const contactById = useMemo(() => new Map(contacts.map((c) => [c.user_id, c])), [contacts]);
   const selected = conversations.find((c) => c.id === selectedId) || null;
@@ -122,7 +124,7 @@ export default function ChatPage() {
 
   return <div className="space-y-5">
     <div><h1 className="text-2xl font-black">گفت‌وگوهای سازمانی</h1><p className="mt-2 text-sm leading-7 text-[#818169]">ارتباط خصوصی با مدیرکل و کارشناسان یا مشارکت در گفت‌وگوی عمومی کارکنان.</p></div>
-    {error && <div role="alert" className="rounded-xl bg-[#F36241]/10 px-4 py-3 text-sm text-[#9A3E2A]">{error}</div>}
+    
     <div className="grid min-h-[650px] overflow-hidden rounded-3xl border border-[#1A3537]/10 bg-white shadow-sm lg:grid-cols-[290px_minmax(0,1fr)]">
       <aside className="border-b border-[#1A3537]/10 bg-[#F8F8F1] lg:border-b-0 lg:border-l">
         <div className="border-b border-[#1A3537]/10 p-4"><h2 className="font-black">گفت‌وگوها</h2><p className="mt-1 text-[11px] text-[#818169]">اتاق عمومی و پیام‌های خصوصی</p></div>
