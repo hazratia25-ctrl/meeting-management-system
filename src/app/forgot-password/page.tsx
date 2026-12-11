@@ -70,10 +70,10 @@ export default function ForgotPasswordPage() {
           <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-center tracking-[0.5em] font-normal"/>
         </label>
         <label className="block text-sm font-bold">رمز جدید شش‌رقمی
-          <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={password} onChange={e=>setPassword(e.target.value.replace(/\D/g,"").slice(0,6))} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-center tracking-[0.5em] font-normal"/>
+          <input required type="password" autoComplete="new-password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={password} onChange={e=>setPassword(e.target.value.replace(/\D/g,"").slice(0,6))} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-center tracking-[0.5em] font-normal"/>
         </label>
         <label className="block text-sm font-bold">تکرار رمز جدید
-          <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={confirm} onChange={e=>setConfirm(e.target.value.replace(/\D/g,"").slice(0,6))} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-center tracking-[0.5em] font-normal"/>
+          <input required type="password" autoComplete="new-password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={confirm} onChange={e=>setConfirm(e.target.value.replace(/\D/g,"").slice(0,6))} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-center tracking-[0.5em] font-normal"/>
         </label>
         <button disabled={busy} className="w-full rounded-xl bg-[#17794F] px-5 py-4 text-sm font-bold text-white disabled:opacity-50">{busy?"در حال تغییر رمز…":"تأیید کد و تغییر رمز"}</button>
         <button type="button" onClick={()=>{setSent(false);setCode("");setError("");setMessage("");}} className="w-full text-xs font-bold text-[#818169]">درخواست کد تازه</button>
