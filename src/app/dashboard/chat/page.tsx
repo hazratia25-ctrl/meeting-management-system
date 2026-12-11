@@ -56,6 +56,7 @@ export default function ChatPage() {
 
   useEffect(() => {
     let alive = true;
+    let listChannel: ReturnType<typeof supabase.channel> | undefined;
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { window.location.href = "/login"; return; }
@@ -67,10 +68,14 @@ export default function ChatPage() {
       if (!roleRows?.length) { setError("حساب شما نقش فعال ندارد و امکان استفاده از گفت‌وگو فراهم نیست."); setLoading(false); return; }
       setUserId(user.id);
       setMyName(profile?.full_name || "من");
+      listChannel = supabase.channel("chat-list-" + user.id)
+        .on("postgres_changes", { event: "*", schema: "public", table: "chat_conversations" }, () => void loadConversations())
+        .on("postgres_changes", { event: "*", schema: "public", table: "chat_conversation_members" }, () => void loadConversations())
+        .subscribe();
       await loadConversations();
       if (alive) setLoading(false);
     })();
-    return () => { alive = false; };
+    return () => { alive = false; if (listChannel) void supabase.removeChannel(listChannel); };
   }, [loadConversations, supabase]);
 
   const loadMessages = useCallback(async (conversationId: string) => {
