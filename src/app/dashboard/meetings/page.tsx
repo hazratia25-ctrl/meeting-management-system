@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import JalaliDatePicker from "@/components/jalali-date-picker";
 
 export default function NewMeetingPage() {
   const router = useRouter();
@@ -30,7 +31,7 @@ export default function NewMeetingPage() {
   }
   return <main className="min-h-screen px-5 py-8 sm:px-8"><div className="mx-auto max-w-3xl"><button onClick={()=>router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← بازگشت به داشبورد</button><h1 className="mt-5 text-2xl font-black">ثبت درخواست جلسه</h1><p className="mt-2 text-sm leading-7 text-[#818169]">درخواست پس از ثبت برای بررسی کارشناس مسئول ارسال می‌شود.</p><form onSubmit={submit} className="mt-7 space-y-5 rounded-3xl border border-[#1A3537]/10 bg-white p-6 sm:p-8">
   <label className="block text-sm font-bold">موضوع جلسه<input required maxLength={300} value={subject} onChange={e=>setSubject(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" /></label>
-  <div className="grid gap-5 sm:grid-cols-2"><label className="block text-sm font-bold">تاریخ برگزاری<input required type="date" value={date} onChange={e=>setDate(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" /></label><label className="block text-sm font-bold">ساعت شروع<input required type="time" value={time} onChange={e=>setTime(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" /></label></div>
+  <div className="grid gap-5 sm:grid-cols-2"><div className="block text-sm font-bold">تاریخ برگزاری <div className="mt-2"><JalaliDatePicker value={date} onChange={setDate} required /></div></div><label className="block text-sm font-bold">ساعت شروع<input required type="time" value={time} onChange={e=>setTime(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" /></label></div>
   <label className="block text-sm font-bold">توضیحات<textarea rows={4} value={description} onChange={e=>setDescription(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" /></label>
   <div><div className="flex items-center justify-between"><h2 className="text-sm font-bold">مهمانان جلسه</h2><button type="button" onClick={()=>setGuests(current=>[...current,""])} className="text-sm font-bold text-[#17794F]">افزودن مهمان +</button></div><div className="mt-3 space-y-3">{guests.map((guest,index)=><div key={index} className="flex gap-2"><input value={guest} onChange={e=>changeGuest(index,e.target.value)} placeholder={`نام مهمان ${index+1}`} className="min-w-0 flex-1 rounded-xl border border-[#1A3537]/15 px-4 py-3 text-sm" />{guests.length>1&&<button type="button" onClick={()=>setGuests(current=>current.filter((_,i)=>i!==index))} className="rounded-xl border border-[#F36241]/30 px-3 text-sm text-[#C34D32]">حذف</button>}</div>)}</div></div>
   {error&&<p role="alert" className="rounded-xl bg-red-50 p-4 text-sm leading-7 text-red-700">{error}</p>}
