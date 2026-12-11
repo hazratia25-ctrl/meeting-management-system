@@ -1,5 +1,7 @@
 "use client";
 
+import { useAlertMessages } from "@/components/system-alerts";
+
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -19,8 +21,7 @@ export default function MyActionsPage() {
   const [reportFiles, setReportFiles] = useState<Record<string, File | null>>({});
   const [reports, setReports] = useState<Record<string, { text: string; progress: string }>>({});
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const { setError, setMessage } = useAlertMessages();
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -132,8 +133,8 @@ export default function MyActionsPage() {
       <div className="mx-auto max-w-5xl">
         <button onClick={() => router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← داشبورد</button>
         <h1 className="mt-5 text-2xl font-black">اقدامات ارجاع‌شده به من</h1>
-        {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
-        {message && <p role="status" className="mt-4 rounded-xl bg-[#EEEFE3] p-4 text-sm text-[#17794F]">{message}</p>}
+        
+        
         {loading ? <p className="py-12 text-center text-sm text-[#818169]">در حال بارگذاری…</p>
           : rows.length === 0 ? <p className="mt-6 rounded-2xl border border-dashed p-10 text-center text-sm text-[#818169]">در حال حاضر اقدامی به شما ارجاع نشده است.</p>
           : <div className="mt-6 space-y-5">{rows.map((action) => (
