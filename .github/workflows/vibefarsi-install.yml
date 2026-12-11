@@ -1,0 +1,77 @@
+name: Install VibeFarsi components
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/vibefarsi-install.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Initialize VibeFarsi for the existing src/ Next.js app
+        run: npx --yes vibefarsi@latest init --no-install
+      - name: Install official components and Persian calendar skill
+        run: >-
+          npx --yes vibefarsi@latest add
+          time-picker date-range-picker data-table combobox
+          calendar-core month-view occasions-list event-calendar
+          bar-chart line-chart pie-chart
+          float table pagination skeleton empty-state input
+          jalali-calendar --overwrite
+      - name: Preserve the white meeting-system theme
+        shell: bash
+        run: |
+          cat >> src/app/globals.css <<'EOF'
+
+          /* Meeting Management white theme overrides for VibeFarsi primitives */
+          :root {
+            --background: 0 0% 100%;
+            --foreground: 174 25% 16%;
+            --card: 0 0% 100%;
+            --card-foreground: 174 25% 16%;
+            --popover: 0 0% 100%;
+            --popover-foreground: 174 25% 16%;
+            --primary: 153 68% 28%;
+            --primary-foreground: 0 0% 100%;
+            --secondary: 80 20% 94%;
+            --secondary-foreground: 174 25% 16%;
+            --muted: 80 20% 96%;
+            --muted-foreground: 150 8% 42%;
+            --accent: 80 20% 93%;
+            --accent-foreground: 174 25% 16%;
+            --destructive: 9 84% 61%;
+            --border: 174 15% 88%;
+            --input: 174 15% 85%;
+            --ring: 153 68% 28%;
+          }
+          EOF
+      - name: Install icon dependency if the registry did not add it
+        run: npm install lucide-react
+      - name: Type and build check
+        run: |
+          npm run typecheck
+          npm run build
+      - name: Commit installed registry files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          if ! git diff --cached --quiet; then
+            git commit -m "Install official VibeFarsi UI and Jalali calendar components"
+            git push origin main
+          fi
