@@ -5,7 +5,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-type AuthPayload = { error?: string; session?: { access_token: string; refresh_token: string }; };
+type AuthPayload = { error?: string; session?: { access_token: string; refresh_token: string }; registration_status?: "active" | "pending"; role?: string | null };
 
 export default function LoginPage() {
   const router = useRouter();
@@ -31,7 +31,7 @@ export default function LoginPage() {
       if (!response.ok || !result.session) throw new Error(result.error || "درخواست انجام نشد.");
       const { error: sessionError } = await createClient().auth.setSession(result.session);
       if (sessionError) throw sessionError;
-      router.replace(mode === "signup" ? "/pending" : "/dashboard");
+      router.replace(mode === "signup" && result.registration_status !== "active" ? "/pending" : "/dashboard");
       router.refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "خطای پیش‌بینی‌نشده رخ داد."); }
     finally { setBusy(false); }
