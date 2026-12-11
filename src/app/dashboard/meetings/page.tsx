@@ -17,7 +17,7 @@ export default function NewMeetingPage() {
 
   function changeGuest(index:number,value:string){setGuests(current=>current.map((guest,i)=>i===index?value:guest));}
   async function submit(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();setBusy(true);setError("");
+    event.preventDefault();if(!date){setError("لطفاً تاریخ جلسه را از تقویم شمسی انتخاب کنید.");return;}setBusy(true);setError("");
     const supabase=createClient();
     const {data:{user}}=await supabase.auth.getUser();
     if(!user){router.replace("/login");return;}
