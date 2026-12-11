@@ -57,7 +57,7 @@ export default function JalaliDatePicker({ value, onChange, required }: Props) {
 
   return (
     <div>
-      <input type="hidden" value={value} required={required} />
+      <div aria-required={required} />
       <div className="rounded-2xl border border-[#1A3537]/15 bg-white p-4">
         <div className="flex items-center justify-between gap-2">
           <button type="button" onClick={() => setMonth((current) => moveMonth(current, -1))} className="rounded-lg border px-3 py-2 text-xs font-bold text-[#17794F]">ماه قبل</button>
