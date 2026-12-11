@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Role = "director_general" | "responsible_expert" | "followup_expert";
 type Meeting = { id: string; subject: string; meeting_date: string; start_time: string; status: string };
-type Action = { id: string; title: string; due_at: string | null; status: string; priority: string };
+type Action = { id: string; title: string; due_at: string | null; status: string; priority: string };\ntype ChartMeeting = { id: string; meeting_date: string; status: string };\ntype ChartAction = { id: string; status: string; priority: string; due_at: string | null };
 const roleLabels: Record<Role,string> = { director_general:"مدیرکل", responsible_expert:"کارشناس مسئول", followup_expert:"کارشناس پیگیری" };
 const statusLabels: Record<string,string> = { pending_approval:"در انتظار تأیید", returned_for_revision:"نیازمند اصلاح", scheduled:"برنامه‌ریزی‌شده", in_progress:"در حال برگزاری", completed:"تکمیل‌شده", cancelled:"لغوشده", postponed:"به تعویق افتاده", rejected:"ردشده", submitted_for_review:"در انتظار بررسی نهایی", returned:"بازگشت برای اصلاح", in_progress_action:"در حال انجام" };
 const priorityLabels: Record<string,string> = { urgent:"فوری", high:"بالا", normal:"عادی", low:"پایین" };
@@ -26,7 +26,7 @@ export default function DashboardPage() {
   const [name,setName] = useState("کاربر گرامی");
   const [role,setRole] = useState<Role|null>(null);
   const [meetings,setMeetings] = useState<Meeting[]>([]);
-  const [actions,setActions] = useState<Action[]>([]);
+  const [actions,setActions] = useState<Action[]>([]);\n  const [chartMeetings,setChartMeetings] = useState<ChartMeeting[]>([]);\n  const [chartActions,setChartActions] = useState<ChartAction[]>([]);
   const [stats,setStats] = useState({meetings:0,pending:0,actions:0,overdue:0});
   const [loading,setLoading] = useState(true);
   useEffect(() => {
@@ -34,7 +34,7 @@ export default function DashboardPage() {
     (async () => {
       const {data:{user}} = await supabase.auth.getUser();
       if (!user) return;
-      const [{data:profile},{data:roles},{count:meetingCount},{count:pendingCount},{count:actionCount},{count:overdueCount},{data:meetingRows},{data:actionRows}] = await Promise.all([
+      const [{data:profile},{data:roles},{count:meetingCount},{count:pendingCount},{count:actionCount},{count:overdueCount},{data:meetingRows},{data:actionRows},{data:meetingChartRows},{data:actionChartRows}] = await Promise.all([
         supabase.from("profiles").select("full_name").eq("id",user.id).maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id",user.id).eq("is_active",true).limit(1),
         supabase.from("meetings").select("id",{count:"exact",head:true}),
@@ -42,20 +42,43 @@ export default function DashboardPage() {
         supabase.from("actions").select("id",{count:"exact",head:true}).neq("status","completed"),
         supabase.from("actions").select("id",{count:"exact",head:true}).lt("due_at",new Date().toISOString()).neq("status","completed"),
         supabase.from("meetings").select("id,subject,meeting_date,start_time,status").order("meeting_date",{ascending:true}).limit(5),
-        supabase.from("actions").select("id,title,due_at,status,priority").neq("status","completed").order("due_at",{ascending:true}).limit(5),
+        supabase.from("actions").select("id,title,due_at,status,priority").neq("status","completed").order("due_at",{ascending:true}).limit(5),\n        supabase.from("meetings").select("id,meeting_date,status").order("meeting_date",{ascending:false}).limit(500),\n        supabase.from("actions").select("id,status,priority,due_at").limit(500),
       ]);
       if (!alive) return;
       setName(profile?.full_name || "کاربر گرامی");
       const currentRole = (roles?.[0]?.role || null) as Role|null;
       setRole(currentRole);
       setMeetings((meetingRows || []) as Meeting[]);
-      setActions((actionRows || []) as Action[]);
+      setActions((actionRows || []) as Action[]);\n      setChartMeetings((meetingChartRows || []) as ChartMeeting[]);\n      setChartActions((actionChartRows || []) as ChartAction[]);
       setStats({meetings:meetingCount||0,pending:pendingCount||0,actions:actionCount||0,overdue:overdueCount||0});
       setLoading(false);
     })();
     return () => { alive=false; };
   },[supabase]);
   const visibleShortcuts = shortcuts.filter(item => role && item.roles.includes(role));
+  const monthSeries = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 6 }, (_, index) => {
+      const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - index), 15, 12));
+      const key = `${month.getUTCFullYear()}-${String(month.getUTCMonth() + 1).padStart(2, "0")}`;
+      return {
+        key,
+        label: new Intl.DateTimeFormat("fa-IR-u-ca-persian", { month: "short", timeZone: "Asia/Tehran" }).format(month),
+        count: chartMeetings.filter((meeting) => meeting.meeting_date.slice(0, 7) === key).length,
+      };
+    });
+  }, [chartMeetings]);
+  const maxMonthly = Math.max(1, ...monthSeries.map((item) => item.count));
+  const meetingStatusSeries = useMemo(() => {
+    const counts = new Map<string, number>();
+    chartMeetings.forEach((meeting) => counts.set(meeting.status, (counts.get(meeting.status) || 0) + 1));
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  }, [chartMeetings]);
+  const actionStatusSeries = useMemo(() => {
+    const counts = new Map<string, number>();
+    chartActions.forEach((action) => counts.set(action.status, (counts.get(action.status) || 0) + 1));
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  }, [chartActions]);
   const statsCards = role === "followup_expert"
     ? [{label:"وظایف باز من",value:stats.actions,detail:"اقدامات تکمیل‌نشده",tone:"green"},{label:"مهلت‌های گذشته",value:stats.overdue,detail:"نیازمند پیگیری فوری",tone:"coral"},{label:"جلسات مرتبط",value:stats.meetings,detail:"جلسات قابل مشاهده",tone:"ink"}]
     : [{label:"کل جلسات",value:stats.meetings,detail:"جلسات قابل دسترس در سامانه",tone:"ink"},{label:"در انتظار بررسی",value:stats.pending,detail:"درخواست‌های نیازمند تصمیم",tone:"coral"},{label:"اقدامات باز",value:stats.actions,detail:"مصوبات تکمیل‌نشده",tone:"green"},{label:"مهلت‌های گذشته",value:stats.overdue,detail:"اقدامات عقب‌افتاده",tone:"coral"}];
@@ -70,6 +93,22 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between"><p className="text-xs font-semibold text-[#68756D]">{card.label}</p><span className={`h-2.5 w-2.5 rounded-full ${card.tone==="coral"?"bg-[#F36241]":card.tone==="green"?"bg-[#17794F]":"bg-[#1A3537]"}`}/></div>
           <p className="mt-4 text-3xl font-black tabular-nums">{new Intl.NumberFormat("fa-IR").format(card.value)}</p><p className="mt-2 text-[11px] text-[#68756D]">{card.detail}</p>
         </article>)}
+      </section>
+      <section className="grid gap-4 xl:grid-cols-2" aria-label="نمودارهای تحلیلی داشبورد">
+        <article className="rounded-2xl border border-[#1A3537]/10 bg-white p-5">
+          <div className="mb-5 flex items-center justify-between"><div><h2 className="font-black">روند جلسات در شش ماه اخیر</h2><p className="mt-1 text-xs text-[#68756D]">بر اساس جلسات قابل مشاهده برای نقش شما</p></div><span className="rounded-lg bg-[#EEEFE3] p-2 text-[#17794F]">↗</span></div>
+          <div className="space-y-3">
+            {monthSeries.map((item) => <div key={item.key} className="grid grid-cols-[48px_1fr_28px] items-center gap-3 text-xs"><span className="text-[#68756D]">{item.label}</span><div className="h-3 overflow-hidden rounded-full bg-[#F0F2ED]"><div className="h-full rounded-full bg-[#17794F] transition-all" style={{ width: `${(item.count / maxMonthly) * 100}%` }}/></div><strong className="text-end tabular-nums">{new Intl.NumberFormat("fa-IR").format(item.count)}</strong></div>)}
+          </div>
+          {chartMeetings.length === 0 && <p className="mt-4 text-xs text-[#818169]">پس از ثبت جلسات، روند ماهانه در این بخش نمایش داده می‌شود.</p>}
+        </article>
+        <article className="rounded-2xl border border-[#1A3537]/10 bg-white p-5">
+          <div className="mb-5"><h2 className="font-black">ترکیب وضعیت‌ها</h2><p className="mt-1 text-xs text-[#68756D]">جلسات و اقدامات در محدوده دسترسی شما</p></div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div><h3 className="mb-3 text-xs font-bold text-[#17794F]">وضعیت جلسات</h3>{meetingStatusSeries.length ? <div className="space-y-2">{meetingStatusSeries.map(([key,count])=><div key={key} className="flex items-center justify-between gap-2 text-xs"><span className="truncate text-[#68756D]">{statusLabels[key]||key}</span><strong className="tabular-nums">{new Intl.NumberFormat("fa-IR").format(count)}</strong></div>)}</div> : <p className="text-xs text-[#818169]">داده‌ای موجود نیست.</p>}</div>
+            <div><h3 className="mb-3 text-xs font-bold text-[#17794F]">وضعیت اقدامات</h3>{actionStatusSeries.length ? <div className="space-y-2">{actionStatusSeries.map(([key,count])=><div key={key} className="flex items-center justify-between gap-2 text-xs"><span className="truncate text-[#68756D]">{statusLabels[key]||key}</span><strong className="tabular-nums">{new Intl.NumberFormat("fa-IR").format(count)}</strong></div>)}</div> : <p className="text-xs text-[#818169]">داده‌ای موجود نیست.</p>}</div>
+          </div>
+        </article>
       </section>
       <section className="grid gap-6 xl:grid-cols-[1.15fr_.85fr]">
         <article className="rounded-2xl border border-[#1A3537]/10 bg-white">
