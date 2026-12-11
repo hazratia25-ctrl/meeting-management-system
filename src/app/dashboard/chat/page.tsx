@@ -148,7 +148,7 @@ export default function ChatPage() {
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EEEFE3] text-lg text-[#17794F]">{selected.kind === "group" ? "◎" : "◉"}</span>
             <div><h2 className="text-sm font-black">{conversationName(selected)}</h2><p className="mt-1 text-[10px] text-[#818169]">{selected.kind === "group" ? "پیام‌ها برای همه اعضای فعال اتاق عمومی قابل مشاهده است." : "این گفت‌وگو فقط برای دو طرف قابل مشاهده است."}</p></div>
           </header>
-          <div className="flex-1 space-y-3 overflow-y-auto bg-[#FFFAF0]/60 p-4 sm:p-6">
+          <div className="flex-1 space-y-3 overflow-y-auto bg-[#F8FAF8] p-4 sm:p-6">
             {messages.length === 0 ? <div className="flex h-full min-h-[300px] items-center justify-center"><div className="text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEEFE3] text-2xl text-[#17794F]">◌</div><p className="mt-4 text-sm font-bold">هنوز پیامی ارسال نشده است</p><p className="mt-2 text-xs text-[#818169]">می‌توانید گفت‌وگو را آغاز کنید.</p></div></div> : messages.map((message) => {
               const own = message.sender_id === userId;
               const sender = own ? myName : (contactById.get(message.sender_id)?.full_name || "همکار");
@@ -162,7 +162,7 @@ export default function ChatPage() {
             })}
           </div>
           <form onSubmit={sendMessage} className="flex items-end gap-2 border-t border-[#1A3537]/10 bg-white p-3 sm:p-4">
-            <textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} maxLength={4000} placeholder="پیام خود را بنویسید…" className="max-h-36 min-h-12 flex-1 resize-y rounded-2xl border border-[#1A3537]/10 bg-[#FFFAF0] px-4 py-3 text-sm outline-none transition placeholder:text-[#818169]/70 focus:border-[#17794F]" />
+            <textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} maxLength={4000} placeholder="پیام خود را بنویسید…" className="max-h-36 min-h-12 flex-1 resize-y rounded-2xl border border-[#1A3537]/10 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#818169]/70 focus:border-[#17794F]" />
             <button type="submit" disabled={!draft.trim() || sending} className="h-12 shrink-0 rounded-2xl bg-[#17794F] px-5 text-sm font-bold text-white transition hover:bg-[#1A3537] disabled:cursor-not-allowed disabled:opacity-40">{sending ? "…" : "ارسال"}</button>
           </form>
         </> : <div className="flex flex-1 items-center justify-center p-8 text-center"><div><p className="font-black">گفت‌وگویی انتخاب نشده است</p><p className="mt-2 text-xs text-[#818169]">از فهرست سمت راست، اتاق عمومی یا یک همکار را انتخاب کنید.</p></div></div>}
