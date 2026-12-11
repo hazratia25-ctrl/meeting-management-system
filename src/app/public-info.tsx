@@ -18,12 +18,13 @@ function dateKey(date: Date) {
 function dateFromKey(value: string) {
   return new Date(value + "T12:00:00Z");
 }
+function numericPart(value: string | undefined) { return Number((value || "").replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))); }
 function persianParts(date: Date) {
   const parts = persianDate.formatToParts(date);
   return {
-    year: Number(parts.find((part) => part.type === "year")?.value),
-    month: Number(parts.find((part) => part.type === "month")?.value),
-    day: Number(parts.find((part) => part.type === "day")?.value),
+    year: numericPart(parts.find((part) => part.type === "year")?.value),
+    month: numericPart(parts.find((part) => part.type === "month")?.value),
+    day: numericPart(parts.find((part) => part.type === "day")?.value),
   };
 }
 function monthStart(date: Date) {
