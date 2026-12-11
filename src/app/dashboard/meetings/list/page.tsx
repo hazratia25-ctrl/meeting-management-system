@@ -1,5 +1,7 @@
 "use client";
 
+import { useAlertMessages } from "@/components/system-alerts";
+
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -23,7 +25,7 @@ export default function MeetingListPage() {
   const router = useRouter();
   const [rows, setRows] = useState<Meeting[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { setError } = useAlertMessages();
   const [filter, setFilter] = useState("all");
 
   useEffect(() => {
@@ -108,7 +110,7 @@ export default function MeetingListPage() {
               setFilter(label === "همه جلسات" ? "all" : next);
             }} strict placeholder="انتخاب وضعیت جلسه…" />
           </div>
-          {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          
           <DataTable
             rows={displayRows}
             columns={columns}
