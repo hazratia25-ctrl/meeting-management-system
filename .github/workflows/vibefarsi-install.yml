@@ -24,6 +24,33 @@ jobs:
           node-version: 22
       - name: Initialize VibeFarsi for the existing src/ Next.js app
         run: npx --yes vibefarsi@latest init --no-install
+      - name: Restore the existing Vazirmatn root layout after CLI initialization
+        run: |
+          cat > src/app/layout.tsx <<'EOF'
+          import type { Metadata } from "next";
+          import { Vazirmatn } from "next/font/google";
+          import "./globals.css";
+
+          const vazirmatn = Vazirmatn({
+            subsets: ["arabic"],
+            weight: ["400", "500", "600", "700"],
+            display: "swap",
+            variable: "--font-vazirmatn",
+          });
+
+          export const metadata: Metadata = {
+            title: "سامانه سامان‌دهی و مدیریت جلسات",
+            description: "سامانه یکپارچه ثبت، برنامه‌ریزی و پیگیری جلسات و مصوبات",
+          };
+
+          export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+            return (
+              <html lang="fa" dir="rtl" className={vazirmatn.variable}>
+                <body>{children}</body>
+              </html>
+            );
+          }
+          EOF
       - name: Install official components and Persian calendar skill
         run: >-
           npx --yes vibefarsi@latest add
@@ -35,7 +62,8 @@ jobs:
       - name: Preserve the white meeting-system theme
         shell: bash
         run: |
-          cat >> src/app/globals.css <<'EOF'
+          if ! grep -q "Meeting Management white theme overrides" src/app/globals.css; then
+            cat >> src/app/globals.css <<'EOF'
 
           /* Meeting Management white theme overrides for VibeFarsi primitives */
           :root {
@@ -59,18 +87,21 @@ jobs:
             --ring: 153 68% 28%;
           }
           EOF
+          fi
       - name: Install icon dependency if the registry did not add it
         run: npm install lucide-react
-      - name: Type and build check
-        run: |
-          npm run typecheck
-          npm run build
       - name: Commit installed registry files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git reset --mixed origin/main
           git add .
           if ! git diff --cached --quiet; then
             git commit -m "Install official VibeFarsi UI and Jalali calendar components"
             git push origin main
           fi
+      - name: Type and build check
+        run: |
+          npm run typecheck
+          npm run build
