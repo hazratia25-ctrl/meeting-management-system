@@ -57,13 +57,19 @@ export default function PublicHeroDashboard() {
   }, []);
 
   useEffect(() => {
+    const supabase = createClient();
     void refresh();
-    const channel = createClient()\n      .channel("public-calendar")\n      .on("broadcast", { event: "calendar_changed" }, () => void refresh())\n      .subscribe();\n    const timer = window.setInterval(() => void refresh(), 60_000);
+    const channel = supabase
+      .channel("public-calendar")
+      .on("broadcast", { event: "calendar_changed" }, () => void refresh())
+      .subscribe();
+    const timer = window.setInterval(() => void refresh(), 60_000);
     const onFocus = () => void refresh();
     window.addEventListener("focus", onFocus);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("focus", onFocus);
+      void supabase.removeChannel(channel);
     };
   }, [refresh]);
 
