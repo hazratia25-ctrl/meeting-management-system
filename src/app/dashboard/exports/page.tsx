@@ -87,7 +87,7 @@ export default function ExportsPage() {
     if (!await logExport("csv")) { setBusy(false); return; }
     const headers = ["تاریخ", "ساعت", "موضوع جلسه", "وضعیت", "مهمانان", "توضیحات", "دلیل لغو", "دلیل تعویق", "اقدامات و مصوبات"];
     const lines = filtered.map((row) => [
-      row.meeting_date, row.start_time, row.subject, statusLabels[row.status] || row.status,
+      new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(row.meeting_date + "T12:00:00Z")), row.start_time, row.subject, statusLabels[row.status] || row.status,
       row.guests, row.description || "", row.cancellation_reason || "", row.postponement_reason || "", row.actions,
     ].map(csvCell).join(","));
     const blob = new Blob(["\uFEFF", headers.map(csvCell).join(","), "\r\n", lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
@@ -125,7 +125,7 @@ export default function ExportsPage() {
         <section className="mt-8 print:mt-0">
           <h2 className="mb-4 text-lg font-black">فهرست جلسات</h2>
           {loading ? <p className="py-12 text-center text-sm text-[#818169]">در حال بارگذاری…</p> : filtered.length === 0 ? <p className="rounded-xl border border-dashed p-8 text-center text-sm text-[#818169]">جلسه‌ای با این فیلترها یافت نشد.</p> :
-            <div className="overflow-x-auto rounded-2xl border border-[#1A3537]/10 bg-white"><table className="w-full min-w-[850px] text-right text-xs"><thead className="bg-[#EEEFE3]"><tr>{["تاریخ","ساعت","موضوع","وضعیت","مهمانان","اقدامات"].map((item) => <th key={item} className="p-3 font-black">{item}</th>)}</tr></thead><tbody>{filtered.map((row) => <tr key={row.id} className="border-t border-[#1A3537]/10"><td className="p-3">{new Intl.DateTimeFormat("fa-IR-u-ca-persian").format(new Date(row.meeting_date + "T12:00:00"))}</td><td className="p-3" dir="ltr">{row.start_time.slice(0, 5)}</td><td className="p-3 font-bold">{row.subject}</td><td className="p-3">{statusLabels[row.status] || row.status}</td><td className="max-w-56 p-3 whitespace-normal">{row.guests || "—"}</td><td className="max-w-64 p-3 whitespace-normal">{row.actions || "—"}</td></tr>)}</tbody></table></div>}
+            <div className="overflow-x-auto rounded-2xl border border-[#1A3537]/10 bg-white"><table className="w-full min-w-[850px] text-right text-xs"><thead className="bg-[#EEEFE3]"><tr>{["تاریخ","ساعت","موضوع","وضعیت","مهمانان","اقدامات"].map((item) => <th key={item} className="p-3 font-black">{item}</th>)}</tr></thead><tbody>{filtered.map((row) => <tr key={row.id} className="border-t border-[#1A3537]/10"><td className="p-3">{new Intl.DateTimeFormat("fa-IR-u-ca-persian").format(new Date(row.meeting_date + "T12:00:00Z"))}</td><td className="p-3" dir="ltr">{row.start_time.slice(0, 5)}</td><td className="p-3 font-bold">{row.subject}</td><td className="p-3">{statusLabels[row.status] || row.status}</td><td className="max-w-56 p-3 whitespace-normal">{row.guests || "—"}</td><td className="max-w-64 p-3 whitespace-normal">{row.actions || "—"}</td></tr>)}</tbody></table></div>}
         </section>
       </div>
     </main>
