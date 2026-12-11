@@ -146,3 +146,54 @@ begin
 end $$;
 grant select on public.chat_conversations,public.chat_conversation_members,public.chat_messages to authenticated;
 grant insert on public.chat_messages to authenticated;
+
+
+-- Keep exposed RPC entry points SECURITY INVOKER; privileged checks live in private schema.
+create or replace function private.chat_list_contacts()
+returns table(user_id uuid,full_name text,username text,role text)
+language sql stable security definer set search_path = ''
+as $$
+  select p.id,p.full_name,p.username,ur.role
+  from public.profiles p join public.user_roles ur on ur.user_id=p.id
+  where p.is_active=true and ur.is_active=true
+    and ur.role=any(array['director_general','responsible_expert','followup_expert'])
+    and p.id<>(select auth.uid()) and (select auth.uid()) is not null
+  order by case ur.role when 'director_general' then 1 when 'responsible_expert' then 2 else 3 end,p.full_name;
+$$;
+revoke all on function private.chat_list_contacts() from public,anon;
+grant execute on function private.chat_list_contacts() to authenticated;
+create or replace function public.chat_list_contacts()
+returns table(user_id uuid,full_name text,username text,role text)
+language sql stable security invoker set search_path = ''
+as $$ select * from private.chat_list_contacts(); $$;
+revoke all on function public.chat_list_contacts() from public,anon;
+grant execute on function public.chat_list_contacts() to authenticated;
+
+create or replace function private.chat_create_direct_conversation(p_other_user_id uuid)
+returns uuid language plpgsql security definer set search_path = ''
+as $$
+declare v_me uuid:=auth.uid(); v_key text; v_conversation_id uuid;
+begin
+  if v_me is null or p_other_user_id is null or p_other_user_id=v_me then
+    raise exception 'درخواست گفت‌وگوی خصوصی معتبر نیست.';
+  end if;
+  if not private.is_active_chat_staff(v_me) or not private.is_active_chat_staff(p_other_user_id) then
+    raise exception 'گفت‌وگو فقط میان کاربران فعال سامانه مجاز است.';
+  end if;
+  v_key:=least(v_me::text,p_other_user_id::text)||':'||greatest(v_me::text,p_other_user_id::text);
+  insert into public.chat_conversations(kind,created_by,direct_key)
+  values('direct',v_me,v_key)
+  on conflict(direct_key) where direct_key is not null do nothing;
+  select id into v_conversation_id from public.chat_conversations where direct_key=v_key;
+  insert into public.chat_conversation_members(conversation_id,user_id)
+  values(v_conversation_id,v_me),(v_conversation_id,p_other_user_id) on conflict do nothing;
+  return v_conversation_id;
+end;
+$$;
+revoke all on function private.chat_create_direct_conversation(uuid) from public,anon;
+grant execute on function private.chat_create_direct_conversation(uuid) to authenticated;
+create or replace function public.chat_create_direct_conversation(p_other_user_id uuid)
+returns uuid language sql security invoker set search_path = ''
+as $$ select private.chat_create_direct_conversation(p_other_user_id); $$;
+revoke all on function public.chat_create_direct_conversation(uuid) from public,anon;
+grant execute on function public.chat_create_direct_conversation(uuid) to authenticated;
