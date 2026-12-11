@@ -2,6 +2,7 @@
 
 import PublicInfo from "./public-info";
 import { DotsBackground } from "@/components/backgrounds/dots";
+import PublicHeroDashboard from "@/components/public-hero-dashboard";
 import Link from "next/link";
 
 const features = [
@@ -44,20 +45,25 @@ export default function HomePage() {
           <Link href="/login" className="rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#125f3e]">ورود به سامانه</Link>
         </header>
 
-        <section className="mx-auto flex max-w-7xl flex-col items-center px-6 pb-16 pt-12 text-center sm:pb-20 lg:px-10 lg:pt-16">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#DCE8DF] bg-[#F2F7F3] px-4 py-2 text-xs font-bold text-[#17794F]">
-            <span className="h-2 w-2 rounded-full bg-[#17794F]" />
-            مدیریت یکپارچه جلسات و مصوبات
-          </span>
-          <h1 className="mt-7 max-w-4xl text-4xl leading-[1.55] font-black tracking-tight sm:text-5xl lg:text-6xl">
-            از تصمیم‌گیری تا اجرا؛ <span className="text-[#17794F]">شفاف، منظم و پیوسته</span>
-          </h1>
-          <p className="mt-6 max-w-3xl text-base leading-9 text-[#6B7280] sm:text-lg">
-            فضایی یکپارچه برای ثبت و برنامه‌ریزی جلسات، مدیریت مصوبات و پیگیری مسئولیت‌ها؛ با گردش‌کار روشن و دسترسی متناسب با نقش هر کاربر.
-          </p>
-          <div className="mt-9 flex flex-wrap justify-center gap-3">
-            <Link href="/login" className="rounded-xl bg-[#17794F] px-7 py-4 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#125f3e]">ورود به پنل کاربری</Link>
-            <a href="#features" className="rounded-xl border border-[#DCE8DF] bg-white px-7 py-4 text-sm font-bold text-[#1A3537] transition hover:border-[#17794F]/40 hover:bg-[#F4F8F5]">آشنایی با امکانات</a>
+        <section className="mx-auto grid max-w-7xl items-center gap-14 px-6 pb-16 pt-10 sm:pb-20 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:pt-14">
+          <div className="order-2 text-center lg:order-1 lg:text-start">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#DCE8DF] bg-[#F2F7F3] px-4 py-2 text-xs font-bold text-[#17794F]">
+              <span className="h-2 w-2 rounded-full bg-[#17794F]" />
+              مدیریت یکپارچه جلسات و مصوبات
+            </span>
+            <h1 className="mt-7 text-4xl leading-[1.55] font-black tracking-tight sm:text-5xl lg:text-[3.35rem]">
+              از تصمیم‌گیری تا اجرا؛ <span className="text-[#17794F]">شفاف، منظم و پیوسته</span>
+            </h1>
+            <p className="mt-6 text-base leading-9 text-[#6B7280] sm:text-lg">
+              فضایی یکپارچه برای ثبت و برنامه‌ریزی جلسات، مدیریت مصوبات و پیگیری مسئولیت‌ها؛ با گردش‌کار روشن و دسترسی متناسب با نقش هر کاربر.
+            </p>
+            <div className="mt-9 flex flex-wrap justify-center gap-3 lg:justify-start">
+              <Link href="/login" className="rounded-xl bg-[#17794F] px-7 py-4 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#125f3e]">ورود به پنل کاربری</Link>
+              <a href="#features" className="rounded-xl border border-[#DCE8DF] bg-white px-7 py-4 text-sm font-bold text-[#1A3537] transition hover:border-[#17794F]/40 hover:bg-[#F4F8F5]">آشنایی با امکانات</a>
+            </div>
+          </div>
+          <div className="order-1 w-full lg:order-2">
+            <PublicHeroDashboard />
           </div>
         </section>
 

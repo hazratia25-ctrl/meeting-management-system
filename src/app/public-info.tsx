@@ -127,6 +127,18 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
     };
   }, [section, setLoadError]);
 
+  useEffect(() => {
+    const selectPublicDay = (event: Event) => {
+      const key = (event as CustomEvent<string>).detail;
+      if (!key || !/^\\d{4}-\\d{2}-\\d{2}$/.test(key)) return;
+      const chosen = dateFromKey(key);
+      setSelected(key);
+      setVisibleMonth(chosen);
+    };
+    window.addEventListener("public-calendar-select-date", selectPublicDay);
+    return () => window.removeEventListener("public-calendar-select-date", selectPublicDay);
+  }, []);
+
   const selectedMeetings = useMemo(
     () => meetings.filter((meeting) => meeting.meeting_date === selected),
     [meetings, selected],
@@ -168,7 +180,7 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
               </p>
             </div>
 
-            <div className="grid items-start gap-6 lg:grid-cols-[1.15fr_.85fr]">
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(19rem,.8fr)]">
               <div className="min-w-0 rounded-3xl border border-[#DCE8DF] bg-white p-4 shadow-sm sm:p-6">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                   <h3 className="font-black text-[#1A3537]">تقویم شمسی جلسات</h3>
