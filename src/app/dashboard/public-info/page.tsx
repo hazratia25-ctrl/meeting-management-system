@@ -118,7 +118,7 @@ export default function PublicInfoAdmin() {
           </form>
           <div className="mt-4 space-y-3">
             {rows.map((row) => <article key={row.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-white p-4">
-              <div><h3 className="font-bold">{row.program_name}</h3><p className="mt-1 text-xs text-[#818169]">{row.schedule_date} · {row.program_time.slice(0, 5)} · {row.status}</p></div>
+              <div><h3 className="font-bold">{row.program_name}</h3><p className="mt-1 text-xs text-[#818169]">{new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(row.schedule_date + "T12:00:00Z"))} · {row.program_time.slice(0, 5)} · {row.status}</p></div>
               <div className="flex gap-2"><button onClick={() => void toggleSchedule(row)} className="rounded-lg border px-3 py-2 text-xs font-bold">{row.is_published ? "عدم انتشار" : "انتشار"}</button><button onClick={() => void removeSchedule(row.id)} className="rounded-lg border border-[#F36241]/30 px-3 py-2 text-xs text-[#C34D32]">حذف</button></div>
             </article>)}
           </div>
