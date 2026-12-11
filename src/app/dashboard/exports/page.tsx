@@ -18,8 +18,9 @@ const statusLabels: Record<string, string> = {
 const priorityLabels: Record<string, string> = { urgent: "فوری", high: "بالا", normal: "عادی", low: "پایین" };
 
 function csvCell(value: unknown) {
-  const text = String(value ?? "");
-  return '"' + text.replace(/"/g, '""') + '"';
+  const raw = String(value ?? "");
+  const safe = /^[\\u0000-\\u0020]*[=+\\-@]/.test(raw) ? `'${raw}` : raw;
+  return '"' + safe.replace(/"/g, '""') + '"';
 }
 
 export default function ExportsPage() {
