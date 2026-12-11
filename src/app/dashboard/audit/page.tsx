@@ -60,14 +60,14 @@ export default function AuditPage() {
           <select value={entity} onChange={(event) => setEntity(event.target.value)} className="rounded-xl border bg-white px-3 py-2 text-sm"><option value="all">همه موجودیت‌ها</option>{entities.map((item) => <option key={item} value={item}>{item}</option>)}</select>
           <select value={operation} onChange={(event) => setOperation(event.target.value)} className="rounded-xl border bg-white px-3 py-2 text-sm"><option value="all">همه عملیات</option><option value="INSERT">ایجاد</option><option value="UPDATE">ویرایش</option><option value="DELETE">حذف</option></select>
         </section>
-        <p className="mt-4 text-xs text-[#818169]">{new Intl.NumberFormat("fa-IR").format(filtered.length)} رویداد از {new Intl.NumberFormat("fa-IR").format(logs.length)} رویداد اخیر</p>
+        <p className="mt-4 text-xs text-[#818169]">{new Intl.NumberFormat("fa-IR-u-ca-persian").format(filtered.length)} رویداد از {new Intl.NumberFormat("fa-IR-u-ca-persian").format(logs.length)} رویداد اخیر</p>
         {loading ? <p className="py-12 text-center text-sm text-[#818169]">در حال بارگذاری…</p>
           : filtered.length === 0 ? <p className="mt-5 rounded-xl border border-dashed p-8 text-center text-sm text-[#818169]">رویدادی با این مشخصات یافت نشد.</p>
           : <div className="mt-5 space-y-3">{filtered.map((log) => {
             const actor = log.actor_id ? profiles[log.actor_id] : null;
             return <article key={log.id} className="rounded-2xl border border-[#1A3537]/10 bg-white p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div><h2 className="font-black">{log.entity_type} · {operationLabels[log.operation] || log.operation}</h2><p className="mt-1 text-xs text-[#818169]">{actor ? `${actor.full_name} (@${actor.username})` : "عامل نامشخص"} · {new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(log.created_at))}</p></div>
+                <div><h2 className="font-black">{log.entity_type} · {operationLabels[log.operation] || log.operation}</h2><p className="mt-1 text-xs text-[#818169]">{actor ? `${actor.full_name} (@${actor.username})` : "عامل نامشخص"} · {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(log.created_at))}</p></div>
                 <span className="rounded-full bg-[#EEEFE3] px-3 py-1 text-[10px] font-bold text-[#17794F]">شناسه رویداد: {log.id}</span>
               </div>
               {log.entity_id && <p className="mt-3 break-all text-[11px] text-[#818169]">شناسه رکورد: {log.entity_id}</p>}
