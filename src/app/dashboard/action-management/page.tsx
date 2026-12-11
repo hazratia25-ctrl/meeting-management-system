@@ -10,6 +10,9 @@ import { TimePicker } from "@/components/ui/time-picker";
 import { Timeline } from "@/components/ui/timeline";
 import { KanbanBoard } from "@/components/kanban-board";
 import { GanttChart } from "@/components/gantt-chart";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
+
+const LIVE_TABLES = ["meetings", "actions", "action_assignments", "assignment_history", "file_attachments"] as const;
 import { zonedDate } from "@/lib/calendar-utils";
 
 type Meeting = { id: string; subject: string; meeting_date: string };
@@ -54,9 +57,9 @@ export default function ActionManagementPage() {
       return;
     }
     const [meetingResult, expertResult, actionResult] = await Promise.all([
-      supabase.from("meetings").select("id,subject,meeting_date").order("meeting_date", { ascending: false }),
+      supabase.from("meetings").select("id,subject,meeting_date").order("meeting_date", { ascending: false }).limit(300),
       supabase.rpc("list_active_followup_experts"),
-      supabase.from("actions").select("id,meeting_id,title,description,created_at,due_at,priority,status").order("created_at", { ascending: false }),
+      supabase.from("actions").select("id,meeting_id,title,description,created_at,due_at,priority,status").order("created_at", { ascending: false }).limit(300),
     ]);
     if (meetingResult.error) setError("دریافت فهرست جلسات ممکن نشد.");
     else setMeetings((meetingResult.data || []) as Meeting[]);
@@ -84,6 +87,7 @@ export default function ActionManagementPage() {
   }, [router]);
 
   useEffect(() => { void load(); }, [load]);
+  useRealtimeRefresh(LIVE_TABLES, load);
 
   async function createAction(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
