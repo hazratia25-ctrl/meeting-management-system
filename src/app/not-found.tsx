@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function NotFound(){return <main className="flex min-h-screen flex-col items-center justify-center gap-5 px-6 text-center"><h1 className="text-3xl font-black">صفحه پیدا نشد</h1><p className="text-sm text-[#818169]">نشانی موردنظر معتبر نیست یا صفحه هنوز ایجاد نشده است.</p><Link href="/" className="rounded-xl bg-[#17794F] px-6 py-3 text-sm font-bold text-white">بازگشت به خانه</Link></main>}
