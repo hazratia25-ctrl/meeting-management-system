@@ -135,7 +135,7 @@ export default function ExportsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FFFAF0] px-5 py-8 sm:px-8">
+    <main className="min-h-screen bg-white px-5 py-8 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <div className="print:hidden"><button onClick={() => router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← داشبورد</button>
           <h1 className="mt-5 text-2xl font-black">گزارش‌گیری و خروجی اطلاعات</h1>
