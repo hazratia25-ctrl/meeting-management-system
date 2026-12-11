@@ -25,8 +25,8 @@ export default function JalaliDatePicker({ value, onChange, required }: Props) {
   return (
     <CalendarProvider timeZone="Asia/Tehran" secondary="hijri" weekend={[6]}>
       <div className="space-y-3">
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(250px,.65fr)]">
-          <section className="min-w-0 rounded-2xl border border-[#1A3537]/10 bg-white p-3 sm:p-4">
+        <div className="grid w-full min-w-0 grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,1.2fr)_minmax(300px,.8fr)]">
+          <section className="w-full min-w-0 overflow-hidden rounded-2xl border border-[#1A3537]/10 bg-white p-3 sm:p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-black text-[#1A3537]">تقویم شمسی</h3>
@@ -48,7 +48,7 @@ export default function JalaliDatePicker({ value, onChange, required }: Props) {
               <button type="button" onClick={() => { const today = new Date(); setVisibleMonth(today); onChange(dayKey(today)); }} className="rounded-lg bg-[#EEEFE3] px-3 py-2 text-xs font-bold text-[#17794F]">انتخاب امروز</button>
             </div>
           </section>
-          <aside className="min-w-0 rounded-2xl border border-[#1A3537]/10 bg-white p-3 sm:p-4">
+          <aside className="w-full min-w-0 overflow-hidden rounded-2xl border border-[#1A3537]/10 bg-white p-3 sm:p-4">
             <h3 className="mb-2 text-sm font-black text-[#1A3537]">تعطیلات و مناسبت‌های پیش‌رو</h3>
             <p className="mb-3 text-[11px] leading-5 text-[#68756D]">مناسبت‌های رسمی ایران با تاریخ شمسی و قمری؛ تاریخ قمری برخی مناسبت‌ها ممکن است تقریبی باشد.</p>
             <OccasionsList range="upcoming" limit={8} />
