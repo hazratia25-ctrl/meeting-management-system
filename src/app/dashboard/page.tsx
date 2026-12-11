@@ -1,19 +1,47 @@
 "use client";
 import Link from "next/link";
-import {useEffect,useState} from "react";
-import {useRouter} from "next/navigation";
-import {createClient} from "@/lib/supabase/client";
-type Profile={username:string;full_name:string};
-const labels:Record<string,string>={director_general:"مدیرکل",responsible_expert:"کارشناس مسئول",followup_expert:"کارشناس پیگیری"};
-export default function DashboardPage(){
- const router=useRouter();const [profile,setProfile]=useState<Profile|null>(null);const [role,setRole]=useState("نامشخص");const [roleKey,setRoleKey]=useState("");const [message,setMessage]=useState("");const [loading,setLoading]=useState(true);
- useEffect(()=>{let alive=true;const supabase=createClient();(async()=>{const {data:{user}}=await supabase.auth.getUser();if(!user){router.replace("/login");return;}
- const [{data:p,error:pe},{data:roles,error:re}]=await Promise.all([supabase.from("profiles").select("username,full_name").eq("id",user.id).maybeSingle(),supabase.from("user_roles").select("role").eq("user_id",user.id).eq("is_active",true)]);
- if(!alive)return;if(pe||re)setMessage("دریافت اطلاعات حساب با مشکل روبه‌رو شد؛ دسترسی پایگاه داده را بررسی کنید.");if(p)setProfile(p);const activeRole=roles?.[0]?.role;if(activeRole){setRole(labels[activeRole]||activeRole);setRoleKey(activeRole);}else setMessage("حساب شما هنوز نقش فعال ندارد یا درخواست ثبت‌نام در انتظار بررسی مدیرکل است.");setLoading(false);})();return()=>{alive=false}},[router]);
- async function logout(){await createClient().auth.signOut();router.replace("/");router.refresh()}
- if(loading)return <main className="flex min-h-screen items-center justify-center">در حال دریافت اطلاعات حساب…</main>;
- return <main className="min-h-screen px-5 py-8 sm:px-8"><header className="mx-auto flex max-w-6xl justify-between"><Link href="/" className="font-black">سامانه مدیریت جلسات</Link><button onClick={logout} className="rounded-xl border px-4 py-2 text-sm font-bold">خروج</button></header><section className="mx-auto mt-12 max-w-6xl rounded-3xl bg-[#1A3537] p-8 text-[#FFFAF0] sm:p-12"><p className="text-sm text-white/65">پنل کاربری</p><h1 className="mt-3 text-3xl font-black">{profile?.full_name||"کاربر سامانه"}</h1><p className="mt-3 text-sm text-white/75">نام کاربری: <b dir="ltr">{profile?.username}</b> · نقش: {role}</p></section>{message&&<div role="status" className="mx-auto mt-6 max-w-6xl rounded-2xl bg-[#F36241]/10 p-5 text-sm leading-8">{message}</div>}<section className="mx-auto mt-8 grid max-w-6xl gap-5 md:grid-cols-2 lg:grid-cols-3">
- {[{title:"پروفایل من",desc:"ویرایش نام، اطلاعات تماس و تصویر حساب کاربری",href:"/dashboard/profile",action:"ویرایش پروفایل"},{title:"فهرست جلسات",desc:"مشاهده جلسات قابل دسترس و وضعیت آن‌ها",href:"/dashboard/meetings/list",action:"مشاهده جلسات"},{title:"اقدامات ارجاع‌شده",desc:"مشاهده مسئولیت‌های تخصیص‌یافته و ارسال گزارش پیشرفت",href:"/dashboard/my-actions",action:"اقدامات من"},...(roleKey==="responsible_expert"||roleKey==="director_general"?[{title:"بررسی گزارش اقدامات",desc:"بررسی گزارش کارشناسان و تصمیم نهایی درباره اقدامات",href:"/dashboard/action-reviews",action:"بررسی گزارش‌ها"}]:[]),{title:"ثبت درخواست جلسه",desc:"ثبت موضوع، تاریخ، ساعت و مهمانان جلسه",href:"/dashboard/meetings",action:"ثبت جلسه"},{title:"اعلان‌های من",desc:"مشاهده پیام‌ها و تغییرات مرتبط با حساب شما",href:"/dashboard/notifications",action:"مشاهده اعلان‌ها"},...(roleKey==="director_general"?[{title:"مدیریت کاربران",desc:"بررسی درخواست‌های عضویت و تعیین نقش کاربران",href:"/dashboard/director",action:"مدیریت درخواست‌ها"},{title:"مدیریت اطلاعات عمومی",desc:"مدیریت برنامه کاری و انتشار اطلاعات تماس کارشناسان با رضایت آنان",href:"/dashboard/public-info",action:"مدیریت اطلاعات عمومی"}, {title:"سوابق نظارتی",desc:"مشاهده تاریخچه تغییرات و رویدادهای ثبت‌شده در سامانه",href:"/dashboard/audit",action:"مشاهده سوابق"}, {title:"گزارش‌گیری و خروجی",desc:"تهیه خروجی جلسات و مصوبات با ثبت سابقه دریافت",href:"/dashboard/exports",action:"گزارش‌گیری"}]:[]),...(roleKey==="responsible_expert"||roleKey==="director_general"?[{title:"بررسی درخواست جلسات",desc:"تأیید، بازگشت برای اصلاح یا رد درخواست‌ها",href:"/dashboard/reviews",action:"بررسی درخواست‌ها"}]:[]),...(roleKey==="responsible_expert"||roleKey==="director_general"?[{title:"مدیریت اقدامات و مصوبات",desc:"ایجاد اقدام، تعیین مهلت و اولویت، تخصیص و ارجاع مجدد کارشناسان",href:"/dashboard/action-management",action:"مدیریت اقدامات"}]:[])].map(x=><article key={x.title} className="rounded-2xl border border-[#1A3537]/10 bg-white p-6"><h2 className="font-black">{x.title}</h2><p className="mt-3 text-sm leading-7 text-[#818169]">{x.desc}</p><Link href={x.href} className="mt-5 inline-flex rounded-xl bg-[#17794F] px-4 py-2.5 text-xs font-bold text-white">{x.action}</Link></article>)}
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
- </section></main>
+type Profile = { full_name: string; username: string };
+const shortcuts = [
+  { title: "جلسات", description: "مشاهده برنامه جلسات و پیگیری وضعیت درخواست‌ها", href: "/dashboard/meetings/list", icon: "▦" },
+  { title: "اقدامات و مصوبات", description: "پیگیری مسئولیت‌ها، مهلت‌ها و گزارش پیشرفت", href: "/dashboard/my-actions", icon: "✓" },
+  { title: "گفت‌وگوهای سازمانی", description: "ارتباط خصوصی با همکاران و گفت‌وگوی عمومی کارکنان", href: "/dashboard/chat", icon: "◌" },
+];
+export default function DashboardPage() {
+  const [profile, setProfile] = useState<Profile | null>(null);
+  useEffect(() => {
+    const supabase = createClient();
+    let alive = true;
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase.from("profiles").select("full_name,username").eq("id", user.id).maybeSingle();
+      if (alive && data) setProfile(data);
+    })();
+    return () => { alive = false; };
+  }, []);
+  return <div className="space-y-8">
+    <section className="relative overflow-hidden rounded-[28px] bg-[#1A3537] px-6 py-9 text-[#FFFAF0] shadow-xl shadow-[#1A3537]/10 sm:px-10 sm:py-12">
+      <div className="relative z-10 max-w-2xl">
+        <p className="text-xs font-bold text-[#B9D2C1]">میز کار شما</p>
+        <h1 className="mt-3 text-2xl font-black sm:text-3xl">خوش آمدید، {profile?.full_name || "کاربر گرامی"}</h1>
+        <p className="mt-4 text-sm leading-8 text-white/70">از این بخش می‌توانید جلسات، اقدامات محول‌شده، اعلان‌ها و ارتباطات کاری خود را در یک محیط یکپارچه مدیریت کنید.</p>
+        {profile?.username && <p className="mt-4 text-xs text-white/50">شناسه کاربری: <b dir="ltr">{profile.username}</b></p>}
+      </div>
+      <div aria-hidden="true" className="absolute -left-12 -top-20 h-64 w-64 rounded-full border-[34px] border-white/[0.04]" />
+      <div aria-hidden="true" className="absolute -bottom-28 left-36 h-64 w-64 rounded-full bg-[#17794F]/30 blur-2xl" />
+    </section>
+    <section>
+      <div className="mb-4"><h2 className="text-lg font-black">دسترسی سریع</h2><p className="mt-1 text-xs text-[#818169]">بخش‌های پرکاربرد سامانه</p></div>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {shortcuts.map((item) => <Link key={item.href} href={item.href} className="group rounded-2xl border border-[#1A3537]/10 bg-white p-5 transition hover:-translate-y-0.5 hover:border-[#17794F]/40 hover:shadow-lg hover:shadow-[#1A3537]/5">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EEEFE3] text-xl font-black text-[#17794F] transition group-hover:bg-[#17794F] group-hover:text-white">{item.icon}</div>
+          <h3 className="mt-4 font-black">{item.title}</h3><p className="mt-2 text-xs leading-7 text-[#818169]">{item.description}</p>
+          <span className="mt-4 inline-block text-xs font-bold text-[#17794F]">ورود به بخش ←</span>
+        </Link>)}
+      </div>
+    </section>
+  </div>;
 }
