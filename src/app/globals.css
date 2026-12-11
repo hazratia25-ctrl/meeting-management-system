@@ -17,7 +17,7 @@ body {
   min-height: 100vh;
   background: var(--cream);
   color: var(--forest);
-  font-family: Tahoma, Arial, sans-serif;
+  font-family: var(--font-vazirmatn), sans-serif;
   text-rendering: optimizeLegibility;
 }
 button, input, textarea, select { font: inherit; }
