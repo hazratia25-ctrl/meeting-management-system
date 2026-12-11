@@ -1,3 +1,5 @@
+import PublicInfo from "./public-info";
+
 import Link from "next/link";
 
 const features = [
@@ -59,6 +61,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      <PublicInfo />
       <footer className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-xs text-[#818169] sm:flex-row sm:items-center sm:justify-between lg:px-10"><span>سامانه سامان‌دهی و مدیریت جلسات</span><span>طراحی‌شده برای نظم‌بخشی به فرایندهای سازمانی</span></footer>
     </main>
   );
