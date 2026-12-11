@@ -82,6 +82,7 @@ export default function ActionManagementPage() {
   async function createAction(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!meetingId || !assigneeId || !reason.trim()) { setError("جلسه، مسئول اولیه و دلیل ارجاع الزامی است."); return; }
+    if (Boolean(dueDate) !== Boolean(dueTime)) { setError("برای تعیین مهلت، هم تاریخ شمسی و هم ساعت را وارد کنید."); return; }
     setBusy("create"); setError(""); setMessage("");
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -153,7 +154,7 @@ export default function ActionManagementPage() {
             <label className="block text-sm font-bold">جلسه مرتبط
               <select required value={meetingId} onChange={(e) => setMeetingId(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 bg-white px-4 py-3 font-normal">
                 <option value="">انتخاب جلسه</option>
-                {meetings.map((item) => <option key={item.id} value={item.id}>{item.subject} — {new Intl.DateTimeFormat("fa-IR-u-ca-persian").format(new Date(item.meeting_date + "T12:00:00"))}</option>)}
+                {meetings.map((item) => <option key={item.id} value={item.id}>{item.subject} — {new Intl.DateTimeFormat("fa-IR-u-ca-persian").format(new Date(item.meeting_date + "T12:00:00Z"))}</option>)}
               </select>
             </label>
             <label className="block text-sm font-bold">عنوان اقدام
@@ -199,7 +200,7 @@ export default function ActionManagementPage() {
                   <div className="mt-3 flex flex-wrap gap-4 text-xs text-[#818169]">
                     <span>اولویت: {priorityLabels[item.priority] || item.priority}</span>
                     <span>مسئول فعلی: {expertName(current || null)}</span>
-                    {item.due_at && <span>مهلت: {new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(item.due_at))}</span>}
+                    {item.due_at && <span>مهلت: {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(item.due_at))}</span>}
                   </div>
                   {item.status !== "completed" && item.status !== "submitted_for_review" && <div className="mt-5 grid gap-3 border-t border-[#1A3537]/10 pt-5 sm:grid-cols-3">
                     <select value={reassign[item.id]?.assignee || ""} onChange={(e) => setReassign((old) => ({ ...old, [item.id]: { assignee: e.target.value, reason: old[item.id]?.reason || "" } }))} className="rounded-xl border border-[#1A3537]/15 bg-white px-3 py-2 text-sm">
@@ -209,7 +210,7 @@ export default function ActionManagementPage() {
                     <button disabled={busy === item.id} onClick={() => void reassignAction(item.id)} className="rounded-xl border border-[#17794F]/30 px-4 py-2 text-sm font-bold text-[#17794F] disabled:opacity-50">ثبت ارجاع مجدد</button>
                   </div>}
                   {attachments.some((file) => file.action_id === item.id) && <details className="mt-4 border-t border-[#1A3537]/10 pt-4"><summary className="cursor-pointer text-sm font-bold text-[#17794F]">فایل‌های پشتیبان ({attachments.filter((file) => file.action_id === item.id).length})</summary><div className="mt-3 space-y-2">{attachments.filter((file) => file.action_id === item.id).map((file) => <div key={file.id} className="flex items-center justify-between gap-3 rounded-xl bg-[#FFFAF0] p-3 text-xs"><span className="break-all">{file.original_name}</span><button type="button" onClick={() => void downloadAttachment(file)} className="shrink-0 font-bold text-[#17794F]">دریافت امن</button></div>)}</div></details>}
-                  {itemHistory.length > 0 && <details className="mt-4 border-t border-[#1A3537]/10 pt-4"><summary className="cursor-pointer text-sm font-bold text-[#17794F]">تاریخچه ارجاع‌ها ({itemHistory.length})</summary><div className="mt-3 space-y-3">{itemHistory.map((record) => <div key={record.id} className="rounded-xl bg-[#EEEFE3]/70 p-3 text-xs leading-6 text-[#6B7280]"><p>{expertName(record.previous_assignee_id)} ← {expertName(record.new_assignee_id)}</p><p>دلیل: {record.reason}</p><p>{new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(record.changed_at))}</p></div>)}</div></details>}
+                  {itemHistory.length > 0 && <details className="mt-4 border-t border-[#1A3537]/10 pt-4"><summary className="cursor-pointer text-sm font-bold text-[#17794F]">تاریخچه ارجاع‌ها ({itemHistory.length})</summary><div className="mt-3 space-y-3">{itemHistory.map((record) => <div key={record.id} className="rounded-xl bg-[#EEEFE3]/70 p-3 text-xs leading-6 text-[#6B7280]"><p>{expertName(record.previous_assignee_id)} ← {expertName(record.new_assignee_id)}</p><p>دلیل: {record.reason}</p><p>{new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(record.changed_at))}</p></div>)}</div></details>}
                 </article>;
               })}</div>}
           </section>
