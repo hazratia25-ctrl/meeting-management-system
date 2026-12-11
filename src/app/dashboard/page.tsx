@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { BarChart } from "@/components/charts/bar-chart";
+import { PieChart } from "@/components/charts/pie-chart";
 
 type Role = "director_general" | "responsible_expert" | "followup_expert";
 type Meeting = { id: string; subject: string; meeting_date: string; start_time: string; status: string };
@@ -11,7 +13,7 @@ type ChartMeeting = { id: string; meeting_date: string; status: string };
 type ChartAction = { id: string; status: string; priority: string; due_at: string | null };
 const roleLabels: Record<Role,string> = { director_general:"مدیرکل", responsible_expert:"کارشناس مسئول", followup_expert:"کارشناس پیگیری" };
 const statusLabels: Record<string,string> = { pending_approval:"در انتظار تأیید", returned_for_revision:"نیازمند اصلاح", scheduled:"برنامه‌ریزی‌شده", in_progress:"در حال برگزاری", completed:"تکمیل‌شده", cancelled:"لغوشده", postponed:"به تعویق افتاده", rejected:"ردشده", submitted_for_review:"در انتظار بررسی نهایی", returned:"بازگشت برای اصلاح", in_progress_action:"در حال انجام" };
-const priorityLabels: Record<string,string> = { urgent:"فوری", high:"بالا", normal:"عادی", low:"پایین" };
+const priorityLabels: Record<string,string> = { urgent:"فوری", high:"بالا", normal:"عادی", low:"پایین" };\nconst actionStatusLabels: Record<string,string> = { assigned:"ارجاع‌شده", in_progress:"در حال انجام", returned:"بازگشت برای اصلاح", submitted_for_review:"در انتظار بررسی نهایی", completed:"تکمیل‌شده" };
 const dateLabel = (value:string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium",timeZone:"Asia/Tehran"}).format(new Date(value+"T12:00:00"));
 const shortcuts = [
   { title:"جلسات", description:"برنامه، وضعیت و جزئیات جلسات", href:"/dashboard/meetings/list", roles:["director_general","responsible_expert","followup_expert"] },
@@ -76,11 +78,10 @@ export default function DashboardPage() {
       };
     });
   }, [chartMeetings]);
-  const maxMonthly = Math.max(1, ...monthSeries.map((item) => item.count));
   const meetingStatusSeries = useMemo(() => {
     const counts = new Map<string, number>();
     chartMeetings.forEach((meeting) => counts.set(meeting.status, (counts.get(meeting.status) || 0) + 1));
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [chartMeetings]);
   const actionStatusSeries = useMemo(() => {
     const counts = new Map<string, number>();
@@ -102,21 +103,40 @@ export default function DashboardPage() {
           <p className="mt-4 text-3xl font-black tabular-nums">{new Intl.NumberFormat("fa-IR").format(card.value)}</p><p className="mt-2 text-[11px] text-[#68756D]">{card.detail}</p>
         </article>)}
       </section>
-      <section className="grid gap-4 xl:grid-cols-2" aria-label="نمودارهای تحلیلی داشبورد">
-        <article className="rounded-2xl border border-[#1A3537]/10 bg-white p-5">
-          <div className="mb-5 flex items-center justify-between"><div><h2 className="font-black">روند جلسات در شش ماه اخیر</h2><p className="mt-1 text-xs text-[#68756D]">بر اساس جلسات قابل مشاهده برای نقش شما</p></div><span className="rounded-lg bg-[#EEEFE3] p-2 text-[#17794F]">↗</span></div>
-          <div className="space-y-3">
-            {monthSeries.map((item) => <div key={item.key} className="grid grid-cols-[48px_1fr_28px] items-center gap-3 text-xs"><span className="text-[#68756D]">{item.label}</span><div className="h-3 overflow-hidden rounded-full bg-[#F0F2ED]"><div className="h-full rounded-full bg-[#17794F] transition-all" style={{ width: `${(item.count / maxMonthly) * 100}%` }}/></div><strong className="text-end tabular-nums">{new Intl.NumberFormat("fa-IR").format(item.count)}</strong></div>)}
-          </div>
-          {chartMeetings.length === 0 && <p className="mt-4 text-xs text-[#818169]">پس از ثبت جلسات، روند ماهانه در این بخش نمایش داده می‌شود.</p>}
-        </article>
-        <article className="rounded-2xl border border-[#1A3537]/10 bg-white p-5">
-          <div className="mb-5"><h2 className="font-black">ترکیب وضعیت‌ها</h2><p className="mt-1 text-xs text-[#68756D]">جلسات و اقدامات در محدوده دسترسی شما</p></div>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div><h3 className="mb-3 text-xs font-bold text-[#17794F]">وضعیت جلسات</h3>{meetingStatusSeries.length ? <div className="space-y-2">{meetingStatusSeries.map(([key,count])=><div key={key} className="flex items-center justify-between gap-2 text-xs"><span className="truncate text-[#68756D]">{statusLabels[key]||key}</span><strong className="tabular-nums">{new Intl.NumberFormat("fa-IR").format(count)}</strong></div>)}</div> : <p className="text-xs text-[#818169]">داده‌ای موجود نیست.</p>}</div>
-            <div><h3 className="mb-3 text-xs font-bold text-[#17794F]">وضعیت اقدامات</h3>{actionStatusSeries.length ? <div className="space-y-2">{actionStatusSeries.map(([key,count])=><div key={key} className="flex items-center justify-between gap-2 text-xs"><span className="truncate text-[#68756D]">{statusLabels[key]||key}</span><strong className="tabular-nums">{new Intl.NumberFormat("fa-IR").format(count)}</strong></div>)}</div> : <p className="text-xs text-[#818169]">داده‌ای موجود نیست.</p>}</div>
-          </div>
-        </article>
+      <section className="grid gap-4 xl:grid-cols-[1.15fr_.85fr]" aria-label="نمودارهای تحلیلی داشبورد">
+        <BarChart
+          data={monthSeries.map((item) => ({ month: item.label, meetings: item.count }))}
+          x="month"
+          series={[{ key: "meetings", label: "جلسات", color: "#17794F" }]}
+          title="روند جلسات در شش ماه اخیر"
+          description="حجم جلسات قابل مشاهده در هر ماه؛ بر اساس سطح دسترسی نقش شما"
+          orientation="horizontal"
+          height={270}
+          showValues
+          legend={false}
+        />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
+          <PieChart
+            data={meetingStatusSeries.map(([key, value]) => ({ label: statusLabels[key] || key, value }))}
+            title="توزیع وضعیت جلسات"
+            description="ترکیب وضعیت جلسات در محدوده دسترسی شما"
+            variant="donut"
+            size={150}
+            centerLabel="جلسه"
+            centerValue={new Intl.NumberFormat("fa-IR").format(chartMeetings.length)}
+            minShare={2}
+          />
+          <PieChart
+            data={actionStatusSeries.map(([key, value]) => ({ label: actionStatusLabels[key] || key, value }))}
+            title="توزیع وضعیت اقدامات"
+            description="ترکیب اقدامات و مصوبات قابل پیگیری"
+            variant="donut"
+            size={150}
+            centerLabel="اقدام"
+            centerValue={new Intl.NumberFormat("fa-IR").format(chartActions.length)}
+            minShare={2}
+          />
+        </div>
       </section>
       <section className="grid gap-6 xl:grid-cols-[1.15fr_.85fr]">
         <article className="rounded-2xl border border-[#1A3537]/10 bg-white">
