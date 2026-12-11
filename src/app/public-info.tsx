@@ -89,8 +89,11 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
     const supabase = createClient();
     let alive = true;
     let firstLoad = true;
+    let requestInFlight = false;
 
     const load = async () => {
+      if (requestInFlight) return;
+      requestInFlight = true;
       try {
         if (section !== "contacts") {
           const { data, error } = await supabase.rpc("get_public_calendar_meetings");
@@ -112,10 +115,15 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
       } finally {
         if (alive && firstLoad) setLoading(false);
         firstLoad = false;
+        requestInFlight = false;
       }
     };
 
     void load();
+    const channel = supabase
+      .channel("public-calendar")
+      .on("broadcast", { event: "calendar_changed" }, () => void load())
+      .subscribe();
     const refresh = window.setInterval(() => void load(), 60_000);
     const onFocus = () => void load();
     window.addEventListener("focus", onFocus);
@@ -124,6 +132,7 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
       alive = false;
       window.clearInterval(refresh);
       window.removeEventListener("focus", onFocus);
+      void supabase.removeChannel(channel);
     };
   }, [section, setLoadError]);
 
