@@ -11,7 +11,8 @@ type Contact = { id: string; display_name: string; avatar_path: string | null; p
 const persianNumber = new Intl.NumberFormat("fa-IR");
 
 function dateFromKey(value: string) {
-  return new Date(value + "T12:00:00Z");
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day, 12, 0, 0);
 }
 function todayTehran() {
   return new Intl.DateTimeFormat("en-CA", {
