@@ -22,7 +22,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - name: Initialize VibeFarsi for the existing src/ Next.js app
         run: npx --yes vibefarsi@latest init --no-install
       - name: Install official components and Persian calendar skill
