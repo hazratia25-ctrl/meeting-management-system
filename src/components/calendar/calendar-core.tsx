@@ -49,11 +49,17 @@ export function useCalendar() {
   return React.useContext(Ctx);
 }
 
-/** Today as a local calendar day, fixed for the life of the component. */
+/** Tehran's current calendar day, fixed for the life of the component. */
 export function useToday() {
   const [today] = React.useState(() => {
-    const n = new Date();
-    return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Tehran",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "0";
+    return new Date(Number(part("year")), Number(part("month")) - 1, Number(part("day")));
   });
   return today;
 }

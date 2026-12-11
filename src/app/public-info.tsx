@@ -1,37 +1,86 @@
 "use client";
 
 import { useAlertMessages } from "@/components/system-alerts";
-
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { EventCalendar } from "@/components/calendar/event-calendar";
-import { dayKey } from "@/lib/calendar-utils";
+import { CalendarProvider } from "@/components/calendar/calendar-core";
+import { MonthView } from "@/components/calendar/month-view";
+import { dayKey, type CalendarEvent } from "@/lib/calendar-utils";
 
-type Schedule = { id: string; schedule_date: string; program_name: string; program_time: string; status: string };
-type Contact = { id: string; display_name: string; avatar_path: string | null; phone: string | null; internal_extension: string | null; eitaa_id: string | null };
+type PublicMeeting = {
+  id: string;
+  meeting_date: string;
+  start_time: string;
+  subject: string;
+  status: string;
+};
+type Contact = {
+  id: string;
+  display_name: string;
+  avatar_path: string | null;
+  phone: string | null;
+  internal_extension: string | null;
+  eitaa_id: string | null;
+};
 type PublicInfoProps = { section?: "calendar" | "contacts" | "all" };
 
 const persianNumber = new Intl.NumberFormat("fa-IR");
+const tehranTime = new Intl.DateTimeFormat("fa-IR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "Asia/Tehran",
+});
 
 function dateFromKey(value: string) {
   const [year, month, day] = value.split("-").map(Number);
   return new Date(year, month - 1, day, 12, 0, 0);
 }
+
 function todayTehran() {
   return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
   }).format(new Date());
 }
+
 function persianLongDate(value: string) {
   return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
-    dateStyle: "full", timeZone: "UTC",
+    dateStyle: "full",
+    timeZone: "UTC",
   }).format(dateFromKey(value));
+}
+
+function meetingInstant(meeting: PublicMeeting) {
+  const time = meeting.start_time.length === 5
+    ? meeting.start_time + ":00"
+    : meeting.start_time.slice(0, 8);
+  return new Date(meeting.meeting_date + "T" + time + "+03:30");
+}
+
+function statusLabel(status: string) {
+  const labels: Record<string, string> = {
+    scheduled: "برنامه‌ریزی‌شده",
+    in_progress: "در حال برگزاری",
+    postponed: "به تعویق افتاده",
+    completed: "برگزارشده",
+  };
+  return labels[status] ?? "جلسه";
+}
+
+function statusTone(status: string) {
+  if (status === "in_progress") return "bg-[#FFF0E9] text-[#D85C3D]";
+  if (status === "completed") return "bg-[#ECEEE7] text-[#686E58]";
+  if (status === "postponed") return "bg-[#F5F1E5] text-[#82754E]";
+  return "bg-[#E8F2EA] text-[#17794F]";
 }
 
 export default function PublicInfo({ section = "all" }: PublicInfoProps) {
   const [selected, setSelected] = useState(todayTehran);
   const [visibleMonth, setVisibleMonth] = useState(() => dateFromKey(todayTehran()));
-  const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const [meetings, setMeetings] = useState<PublicMeeting[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);
   const { error: loadError, setError: setLoadError } = useAlertMessages();
@@ -39,43 +88,70 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
   useEffect(() => {
     const supabase = createClient();
     let alive = true;
-    (async () => {
+    let firstLoad = true;
+
+    const load = async () => {
       try {
         if (section !== "contacts") {
-          const { data, error } = await supabase.from("public_schedules")
-            .select("id,schedule_date,program_name,program_time,status")
-            .eq("is_published", true).order("schedule_date").order("program_time");
+          const { data, error } = await supabase.rpc("get_public_calendar_meetings");
           if (error) throw error;
-          if (alive) setSchedules((data || []) as Schedule[]);
+          if (alive) setMeetings((data || []) as PublicMeeting[]);
         }
         if (section !== "calendar") {
-          const { data, error } = await supabase.from("public_contacts")
+          const { data, error } = await supabase
+            .from("public_contacts")
             .select("id,display_name,avatar_path,phone,internal_extension,eitaa_id")
-            .eq("is_published", true).order("display_name");
+            .eq("is_published", true)
+            .order("display_name");
           if (error) throw error;
           if (alive) setContacts((data || []) as Contact[]);
         }
+        if (alive && firstLoad) setLoadError("");
       } catch {
-        if (alive) setLoadError("دریافت اطلاعات عمومی در حال حاضر ممکن نیست.");
+        if (alive && firstLoad) setLoadError("دریافت اطلاعات عمومی در حال حاضر ممکن نیست.");
       } finally {
-        if (alive) setLoading(false);
+        if (alive && firstLoad) setLoading(false);
+        firstLoad = false;
       }
-    })();
-    return () => { alive = false; };
-  }, [section]);
+    };
 
-  const calendarEvents = useMemo(() => schedules.map((schedule) => {
-    const start = new Date(schedule.schedule_date + "T12:00:00");
-    return { id: schedule.id, title: schedule.program_name, start, end: start, allDay: true, color: "#17794F" };
-  }), [schedules]);
+    void load();
+    const refresh = window.setInterval(() => void load(), 60_000);
+    const onFocus = () => void load();
+    window.addEventListener("focus", onFocus);
 
-  const selectedSchedules = useMemo(
-    () => schedules.filter((schedule) => schedule.schedule_date === selected),
-    [schedules, selected],
+    return () => {
+      alive = false;
+      window.clearInterval(refresh);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [section, setLoadError]);
+
+  const selectedMeetings = useMemo(
+    () => meetings.filter((meeting) => meeting.meeting_date === selected),
+    [meetings, selected],
   );
+
+  const calendarEvents = useMemo<CalendarEvent[]>(() => meetings.map((meeting) => {
+    const start = meetingInstant(meeting);
+    return {
+      id: meeting.id,
+      title: meeting.subject,
+      start,
+      end: new Date(start.getTime() + 45 * 60 * 1000),
+      allDay: false,
+      color: meeting.status === "in_progress"
+        ? "#F36241"
+        : meeting.status === "completed"
+          ? "#818169"
+          : meeting.status === "postponed"
+            ? "#A28A4D"
+            : "#17794F",
+    };
+  }), [meetings]);
+
   function chooseDate(date: Date) {
-    const key = dayKey(date);
-    setSelected(key);
+    setSelected(dayKey(date));
     setVisibleMonth(new Date(date.getFullYear(), date.getMonth(), date.getDate()));
   }
 
@@ -85,45 +161,78 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
         <section id="public-calendar" className="scroll-mt-6 bg-white px-6 py-12 sm:py-16 lg:px-10">
           <div className="mx-auto max-w-7xl">
             <div className="mb-7 max-w-3xl">
-              <p className="text-sm font-bold text-[#17794F]">برنامه‌های عمومی</p>
-              <h1 className="mt-2 text-2xl font-black sm:text-3xl">تقویم برنامه کاری مدیرکل</h1>
-              <p className="mt-3 text-sm leading-8 text-[#6B7280]">روز موردنظر را در تقویم شمسی انتخاب کنید تا برنامه‌های اعلام‌شده همان روز نمایش داده شود. تعطیلات و مناسبت‌ها نیز در خود تقویم مشخص هستند.</p>
+              <p className="text-sm font-bold text-[#17794F]">تقویم عمومی</p>
+              <h2 className="mt-2 text-2xl font-black text-[#1A3537] sm:text-3xl">جلسات و برنامه‌های اعلام‌شده</h2>
+              <p className="mt-3 text-sm leading-8 text-[#6B7280]">
+                جلسه‌هایی که گزینه انتشار عمومی آن‌ها فعال شده و در سامانه تأیید شده‌اند، در این تقویم نمایش داده می‌شوند. فقط موضوع، تاریخ، ساعت و وضعیت جلسه قابل مشاهده است.
+              </p>
             </div>
+
             <div className="grid items-start gap-6 lg:grid-cols-[1.15fr_.85fr]">
               <div className="min-w-0 rounded-3xl border border-[#DCE8DF] bg-white p-4 shadow-sm sm:p-6">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-black">تقویم شمسی برنامه‌ها</h2>
-                  <span className="rounded-full border border-[#DCE8DF] bg-[#F0F6F1] px-3 py-1 text-[11px] font-bold text-[#17794F]">منطقه زمانی تهران</span>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="font-black text-[#1A3537]">تقویم شمسی جلسات</h3>
+                  <span className="rounded-full border border-[#DCE8DF] bg-[#F2F7F3] px-3 py-1 text-[11px] font-bold text-[#17794F]">منطقه زمانی تهران</span>
                 </div>
-                <EventCalendar
-                  events={calendarEvents}
-                  date={visibleMonth}
-                  onDateChange={setVisibleMonth}
-                  onDayClick={chooseDate}
-                  timeZone="Asia/Tehran"
-                  secondary="hijri"
-                  weekend={[6]}
-                  views={["month", "week", "day", "agenda"]}
-                />
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#1A3537]/10 pt-3 text-xs text-[#818169]">
-                  <span><span className="ml-1 inline-block h-2 w-2 rounded-full bg-[#17794F]" />دارای برنامه کاری</span>
-                  <button type="button" onClick={() => chooseDate(dateFromKey(todayTehran()))} className="font-bold text-[#17794F]">رفتن به امروز</button>
+                <CalendarProvider timeZone="Asia/Tehran" secondary="hijri" weekend={[6]}>
+                  <MonthView
+                    events={calendarEvents}
+                    month={visibleMonth}
+                    onMonthChange={setVisibleMonth}
+                    selected={selected}
+                    onDayClick={(date) => chooseDate(date)}
+                    maxLanes={2}
+                    fixedWeeks
+                    toolbar
+                  />
+                </CalendarProvider>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5ECE6] pt-3 text-xs text-[#818169]">
+                  <span className="flex flex-wrap items-center gap-3">
+                    <span><span className="ml-1 inline-block h-2 w-2 rounded-full bg-[#17794F]" />جلسه برنامه‌ریزی‌شده</span>
+                    <span><span className="ml-1 inline-block h-2 w-2 rounded-full bg-[#F36241]" />در حال برگزاری</span>
+                  </span>
+                  <button type="button" onClick={() => chooseDate(dateFromKey(todayTehran()))} className="font-bold text-[#17794F] hover:text-[#125f3e]">رفتن به امروز</button>
                 </div>
               </div>
-              <aside className="rounded-3xl border border-[#DCE8DF] bg-white p-5 shadow-sm sm:p-7">
+
+              <aside className="rounded-3xl border border-[#D8E6DC] bg-[#F2F7F3] p-5 shadow-sm sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div><h2 className="font-black">برنامه‌های این روز</h2><p className="mt-1 text-xs text-[#818169]">{persianLongDate(selected)}</p></div>
-                  <span className="rounded-full border border-[#DCE8DF] bg-[#F0F6F1] px-3 py-1.5 text-xs font-bold text-[#17794F]">{persianNumber.format(selectedSchedules.length)} برنامه</span>
+                  <div>
+                    <h3 className="font-black text-[#1A3537]">جلسات این روز</h3>
+                    <p className="mt-1 text-xs text-[#68756D]">{persianLongDate(selected)}</p>
+                  </div>
+                  <span className="rounded-full border border-[#D8E6DC] bg-white px-3 py-1.5 text-xs font-bold text-[#17794F]">
+                    {persianNumber.format(selectedMeetings.length)} جلسه
+                  </span>
                 </div>
-                {loading ? <div className="mt-5 space-y-3"><div className="h-16 animate-pulse rounded-2xl bg-white"/><div className="h-16 animate-pulse rounded-2xl bg-white"/></div>
-                  : loadError ? null
-                  : selectedSchedules.length === 0 ? <p className="mt-5 rounded-2xl border border-dashed border-[#C9D9CF] bg-white px-4 py-9 text-center text-sm text-[#818169]">برای این روز برنامه عمومی ثبت نشده است.</p>
-                  : <div className="mt-5 space-y-3">{selectedSchedules.map((item) => (
-                    <article key={item.id} className="flex items-center justify-between gap-4 rounded-2xl border border-[#E2EAE4] bg-white p-4 shadow-sm">
-                      <div><h3 className="font-bold">{item.program_name}</h3><p className="mt-1 text-xs text-[#818169]">{item.status}</p></div>
-                      <time className="rounded-xl bg-[#17794F] px-3 py-2 text-sm font-bold text-white" dir="ltr">{item.program_time.slice(0, 5)}</time>
-                    </article>
-                  ))}</div>}
+
+                {loading ? (
+                  <div className="mt-5 space-y-3">
+                    <div className="h-20 animate-pulse rounded-2xl bg-white/80" />
+                    <div className="h-20 animate-pulse rounded-2xl bg-white/80" />
+                  </div>
+                ) : selectedMeetings.length === 0 ? (
+                  <p className="mt-5 rounded-2xl border border-dashed border-[#C9D9CF] bg-white/70 px-4 py-9 text-center text-sm text-[#68756D]">
+                    برای این روز جلسه عمومی تأییدشده‌ای ثبت نشده است.
+                  </p>
+                ) : (
+                  <div className="mt-5 space-y-3">
+                    {selectedMeetings.map((meeting) => (
+                      <article key={meeting.id} className="flex items-center justify-between gap-4 rounded-2xl border border-[#DCE8DF] bg-white p-4 shadow-sm">
+                        <div className="min-w-0">
+                          <h4 className="truncate font-bold text-[#1A3537]">{meeting.subject}</h4>
+                          <span className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${statusTone(meeting.status)}`}>
+                            {statusLabel(meeting.status)}
+                          </span>
+                        </div>
+                        <time className="shrink-0 rounded-xl bg-[#17794F] px-3 py-2 text-sm font-bold text-white" dir="ltr">
+                          {tehranTime.format(meetingInstant(meeting))}
+                        </time>
+                      </article>
+                    ))}
+                  </div>
+                )}
+                {loadError && <p className="mt-3 text-xs text-[#B34D36]">بارگذاری تقویم با خطا مواجه شد.</p>}
               </aside>
             </div>
           </div>
@@ -131,24 +240,38 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
       )}
 
       {(section === "contacts" || section === "all") && (
-        <section className="bg-white px-6 py-16 lg:px-10">
+        <section className="bg-white px-6 py-14 lg:px-10">
           <div className="mx-auto max-w-7xl">
             <p className="text-sm font-bold text-[#17794F]">راه‌های ارتباطی</p>
-            <h2 className="mt-2 text-2xl font-black sm:text-3xl">کارشناسان پیگیری</h2>
+            <h2 className="mt-2 text-2xl font-black text-[#1A3537] sm:text-3xl">کارشناسان پیگیری</h2>
             <p className="mt-3 text-sm leading-8 text-[#6B7280]">اطلاعات تماس افرادی که انتشار عمومی اطلاعات خود را تأیید کرده‌اند.</p>
-            {loading ? <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[1,2,3].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl bg-white/70"/> )}</div>
-              : loadError ? null
-              : contacts.length === 0 ? <p className="mt-6 rounded-2xl border border-dashed border-[#1A3537]/20 p-8 text-center text-sm text-[#818169]">اطلاعات تماس عمومی هنوز ثبت نشده است.</p>
-              : <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{contacts.map((contact) => (
-                <article key={contact.id} className="rounded-2xl border border-[#DCE8DF] bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
-                  <div className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#17794F] font-black text-white">{contact.display_name.slice(0, 1)}</span><h3 className="font-black">{contact.display_name}</h3></div>
-                  <div className="mt-4 space-y-2 text-sm text-[#6B7280]">
-                    {contact.phone && <p>تلفن: <b dir="ltr">{contact.phone}</b></p>}
-                    {contact.internal_extension && <p>داخلی: <b dir="ltr">{contact.internal_extension}</b></p>}
-                    {contact.eitaa_id && <p>ایتا: <b dir="ltr">{contact.eitaa_id}</b></p>}
-                  </div>
-                </article>
-              ))}</div>}
+            {loading ? (
+              <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {[1, 2, 3].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl bg-[#F2F7F3]" />)}
+              </div>
+            ) : contacts.length === 0 ? (
+              <p className="mt-6 rounded-2xl border border-dashed border-[#D8E6DC] bg-[#F7FAF7] p-8 text-center text-sm text-[#818169]">
+                اطلاعات تماس عمومی هنوز ثبت نشده است.
+              </p>
+            ) : (
+              <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {contacts.map((contact, index) => (
+                  <article key={contact.id} className={`rounded-2xl border p-5 shadow-sm transition-shadow hover:shadow-md ${index % 3 === 1 ? "border-[#F0DDD5] bg-[#FFF6F2]" : "border-[#DCE8DF] bg-[#F4F8F5]"}`}>
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1A3537] font-black text-white">
+                        {contact.display_name.slice(0, 1)}
+                      </span>
+                      <h3 className="font-black text-[#1A3537]">{contact.display_name}</h3>
+                    </div>
+                    <div className="mt-4 space-y-2 text-sm text-[#6B7280]">
+                      {contact.phone && <p>تلفن: <b dir="ltr" className="text-[#1A3537]">{contact.phone}</b></p>}
+                      {contact.internal_extension && <p>داخلی: <b dir="ltr" className="text-[#1A3537]">{contact.internal_extension}</b></p>}
+                      {contact.eitaa_id && <p>ایتا: <b dir="ltr" className="text-[#1A3537]">{contact.eitaa_id}</b></p>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       )}
