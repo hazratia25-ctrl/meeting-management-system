@@ -1,6 +1,7 @@
 import PublicInfo from "./public-info";
 import PublicMeetingOverview from "@/components/public-meeting-overview";
 import Link from "next/link";
+import { DotsBackground } from "@/components/backgrounds/dots";
 
 const features = [
   { number: "۰۱", title: "ثبت و برنامه‌ریزی جلسات", description: "ثبت درخواست جلسه، مدیریت مهمانان و تنظیم زمان برگزاری در یک مسیر روشن." },
@@ -10,7 +11,9 @@ const features = [
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen overflow-hidden bg-white">
+    <main className="relative isolate min-h-screen overflow-hidden bg-white">
+      <DotsBackground />
+      <div className="relative z-10">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-10">
         <Link href="/" className="flex items-center gap-3" aria-label="صفحه اصلی">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#1A3537] text-lg font-bold text-white">ج</span>
@@ -41,6 +44,7 @@ export default function HomePage() {
         <span>سامانه سامان‌دهی و مدیریت جلسات</span>
         <span>طراحی‌شده برای نظم‌بخشی به فرایندهای سازمانی</span>
       </footer>
+      </div>
     </main>
   );
 }
