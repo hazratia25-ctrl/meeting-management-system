@@ -29,6 +29,7 @@ jobs:
           deno check supabase/functions/bale-account/index.ts
           deno check supabase/functions/bale-webhook/index.ts
           deno check supabase/functions/register-bale-webhook/index.ts
+          deno check supabase/functions/change-username/index.ts
       - name: ESLint
         run: npm run lint
       - name: TypeScript
