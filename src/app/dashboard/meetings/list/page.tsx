@@ -7,7 +7,7 @@ import { DataTable, type Column } from "@/components/ui/data-table";
 import { Combobox } from "@/components/ui/combobox";
 
 type Meeting = { id: string; meeting_date: string; start_time: string; subject: string; status: string; description: string | null };
-type MeetingTableRow = Meeting & Record<string, unknown>;
+type MeetingTableRow = Meeting & Record<string, unknown> & { status_label: string; meeting_date_label: string };
 const labels: Record<string, string> = {
   pending_approval: "در انتظار تأیید",
   returned_for_revision: "نیازمند اصلاح",
@@ -49,6 +49,12 @@ export default function MeetingListPage() {
   const options = useMemo(() => ["همه جلسات", ...Object.values(labels)], []);
   const selectedOption = filter === "all" ? "همه جلسات" : labels[filter] || "همه جلسات";
   const visible = useMemo(() => filter === "all" ? rows : rows.filter((meeting) => meeting.status === filter), [rows, filter]);
+
+  const displayRows = useMemo<MeetingTableRow[]>(() => visible.map((meeting) => ({
+    ...meeting,
+    status_label: labels[meeting.status] || meeting.status,
+    meeting_date_label: new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(meeting.meeting_date + "T12:00:00Z")),
+  })), [visible]);
 
   const columns: Column<MeetingTableRow>[] = [
     {
@@ -94,10 +100,10 @@ export default function MeetingListPage() {
           </div>
           {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           <DataTable
-            rows={visible as MeetingTableRow[]}
+            rows={displayRows}
             columns={columns}
             rowKey={(meeting) => meeting.id}
-            searchKeys={["subject", "meeting_date", "status"]}
+            searchKeys={["subject", "meeting_date_label", "status_label"]}
             searchPlaceholder="جست‌وجو در موضوع، تاریخ یا وضعیت…"
             pageSize={10}
             loading={loading}
