@@ -15,6 +15,7 @@ export default function MyActionsPage() {
   const [rows, setRows] = useState<ActionRow[]>([]);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [files, setFiles] = useState<Record<string, File | null>>({});
+  const [reportFiles, setReportFiles] = useState<Record<string, File | null>>({});
   const [reports, setReports] = useState<Record<string, { text: string; progress: string }>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -91,7 +92,35 @@ export default function MyActionsPage() {
       action_id: actionId, submitted_by: user.id, report_text: value.text.trim(), progress_percent: progress, review_status: "pending",
     });
     if (insertError) setError(insertError.message);
-    else { setMessage("گزارش برای بررسی کارشناس مسئول ارسال شد."); setReports((current) => ({ ...current, [actionId]: { text: "", progress: "0" } })); }
+    else {
+      const supportingFile = reportFiles[actionId];
+      if (supportingFile) {
+        if (supportingFile.size > 25 * 1024 * 1024 || !allowedTypes.has(supportingFile.type)) {
+          setError("گزارش ثبت شد، اما فایل انتخاب‌شده از نظر حجم یا قالب مجاز نیست.");
+        } else {
+          const safeName = supportingFile.name.replace(/[^\\p{L}\\p{N}._-]+/gu, "_").slice(-120) || "report-file";
+          const path = `actions/${actionId}/${user.id}/${crypto.randomUUID()}-${safeName}`;
+          const supabase = createClient();
+          const { error: uploadError } = await supabase.storage.from("meeting-files").upload(path, supportingFile, { contentType: supportingFile.type, upsert: false });
+          if (uploadError) {
+            setError("گزارش ثبت شد، اما بارگذاری فایل پشتیبان انجام نشد: " + uploadError.message);
+          } else {
+            const { error: metadataError } = await supabase.from("file_attachments").insert({
+              action_id: actionId, uploaded_by: user.id, bucket_id: "meeting-files", object_path: path,
+              original_name: supportingFile.name, mime_type: supportingFile.type || null, file_size_bytes: supportingFile.size,
+            });
+            if (metadataError) {
+              await supabase.storage.from("meeting-files").remove([path]);
+              setError("گزارش ثبت شد، اما ثبت مشخصات فایل انجام نشد.");
+            }
+          }
+        }
+      }
+      if (!error) setMessage("گزارش برای بررسی کارشناس مسئول ارسال شد.");
+      setReports((current) => ({ ...current, [actionId]: { text: "", progress: "0" } }));
+      setReportFiles((current) => ({ ...current, [actionId]: null }));
+      await load();
+    }
     setBusy(null);
   }
 
@@ -123,6 +152,7 @@ export default function MyActionsPage() {
                 <h3 className="text-sm font-bold">ثبت گزارش پیشرفت</h3>
                 <textarea required rows={3} value={reports[action.id]?.text || ""} onChange={(event) => setReports((current) => ({ ...current, [action.id]: { text: event.target.value, progress: current[action.id]?.progress || "0" } }))} placeholder="شرح اقدامات انجام‌شده و موانع احتمالی…" className="mt-3 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-sm" />
                 <label className="mt-3 block text-sm font-bold">درصد پیشرفت<input required type="number" min="0" max="100" value={reports[action.id]?.progress ?? "0"} onChange={(event) => setReports((current) => ({ ...current, [action.id]: { text: current[action.id]?.text || "", progress: event.target.value } }))} className="mt-2 w-32 rounded-xl border border-[#1A3537]/15 px-3 py-2 font-normal" /></label>
+                <label className="mt-3 block text-sm font-bold">فایل پشتیبان گزارش<input type="file" onChange={(event) => setReportFiles((current) => ({ ...current, [action.id]: event.target.files?.[0] || null }))} className="mt-2 block max-w-full text-xs font-normal" /></label>
                 <button disabled={busy === action.id} className="mt-4 rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{busy === action.id ? "در حال ارسال…" : "ارسال گزارش برای بررسی"}</button>
               </form>}
             </article>
