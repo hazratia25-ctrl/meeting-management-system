@@ -34,7 +34,7 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);
-  const { setError: setLoadError } = useAlertMessages();
+  const { error: loadError, setError: setLoadError } = useAlertMessages();
 
   useEffect(() => {
     const supabase = createClient();
