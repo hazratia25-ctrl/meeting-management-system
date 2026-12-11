@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import JalaliDatePicker from "@/components/jalali-date-picker";
+import { TimePicker } from "@/components/ui/time-picker";
 
 type Meeting = { id: string; subject: string; meeting_date: string };
 type Expert = { user_id: string; full_name: string };
@@ -152,7 +153,7 @@ export default function ActionManagementPage() {
               <textarea required rows={4} value={description} onChange={(e) => setDescription(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" />
             </label>
             <div className="grid gap-5 sm:grid-cols-3">
-              <div className="block text-sm font-bold">مهلت انجام<div className="mt-2"><JalaliDatePicker value={dueDate} onChange={setDueDate} /></div><label className="mt-3 block text-xs font-normal">ساعت تحویل<input type="time" value={dueTime} onChange={(e) => setDueTime(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-3 py-3" /></label></div>
+              <div className="block text-sm font-bold">مهلت انجام<div className="mt-2"><JalaliDatePicker value={dueDate} onChange={setDueDate} /></div><div className="mt-3 text-xs font-normal">ساعت تحویل<div className="mt-2"><TimePicker value={dueTime || null} onChange={(value) => setDueTime(value || "")} step={5}/></div></div></div>
               <label className="block text-sm font-bold">اولویت
                 <select value={priority} onChange={(e) => setPriority(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 bg-white px-3 py-3 font-normal">
                   <option value="urgent">فوری</option><option value="high">بالا</option><option value="normal">عادی</option><option value="low">پایین</option>
