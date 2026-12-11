@@ -8,7 +8,7 @@ type Meeting = { id: string; subject: string; meeting_date: string };
 type Expert = { user_id: string; full_name: string };
 type ActionRow = { id: string; meeting_id: string; title: string; description: string; due_at: string | null; priority: string; status: string };
 type Assignment = { action_id: string; assignee_id: string; is_current: boolean };
-type History = { id: string; action_id: string; previous_assignee_id: string | null; new_assignee_id: string; reason: string; changed_at: string };
+type History = { id: string; action_id: string; previous_assignee_id: string | null; new_assignee_id: string; reason: string; changed_at: string };\ntype Attachment = { id: string; action_id: string | null; object_path: string; original_name: string; file_size_bytes: number | null };
 
 const priorityLabels: Record<string, string> = { urgent: "فوری", high: "بالا", normal: "عادی", low: "پایین" };
 const statusLabels: Record<string, string> = { assigned: "ارجاع‌شده", in_progress: "در حال انجام", returned: "برگشت برای اصلاح", submitted_for_review: "در انتظار بررسی نهایی", completed: "تکمیل‌شده" };
@@ -19,7 +19,7 @@ export default function ActionManagementPage() {
   const [experts, setExperts] = useState<Expert[]>([]);
   const [actions, setActions] = useState<ActionRow[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
-  const [history, setHistory] = useState<History[]>([]);
+  const [history, setHistory] = useState<History[]>([]);\n  const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [meetingId, setMeetingId] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -57,12 +57,12 @@ export default function ActionManagementPage() {
     setActions(actionRows);
     if (actionRows.length) {
       const ids = actionRows.map((item) => item.id);
-      const [assignmentResult, historyResult] = await Promise.all([
+      const [assignmentResult, historyResult, attachmentResult] = await Promise.all([
         supabase.from("action_assignments").select("action_id,assignee_id,is_current").in("action_id", ids),
-        supabase.from("assignment_history").select("id,action_id,previous_assignee_id,new_assignee_id,reason,changed_at").in("action_id", ids).order("changed_at", { ascending: false }),
+        supabase.from("assignment_history").select("id,action_id,previous_assignee_id,new_assignee_id,reason,changed_at").in("action_id", ids).order("changed_at", { ascending: false }),\n        supabase.from("file_attachments").select("id,action_id,object_path,original_name,file_size_bytes").in("action_id", ids).order("created_at", { ascending: false }),
       ]);
       if (!assignmentResult.error) setAssignments((assignmentResult.data || []) as Assignment[]);
-      if (!historyResult.error) setHistory((historyResult.data || []) as History[]);
+      if (!historyResult.error) setHistory((historyResult.data || []) as History[]);\n      if (!attachmentResult.error) setAttachments((attachmentResult.data || []) as Attachment[]);
     } else {
       setAssignments([]);
       setHistory([]);
@@ -100,7 +100,7 @@ export default function ActionManagementPage() {
     setBusy(null);
   }
 
-  async function reassignAction(actionId: string) {
+  async function downloadAttachment(attachment: Attachment) {\n    const { data, error: signedError } = await createClient().storage.from("meeting-files").createSignedUrl(attachment.object_path, 60);\n    if (signedError || !data?.signedUrl) { setError("دریافت پیوند امن فایل ممکن نشد."); return; }\n    window.open(data.signedUrl, "_blank", "noopener,noreferrer");\n  }\n\n  async function reassignAction(actionId: string) {
     const value = reassign[actionId];
     if (!value?.assignee || !value.reason?.trim()) { setError("برای ارجاع مجدد، مسئول جدید و دلیل را مشخص کنید."); return; }
     setBusy(actionId); setError(""); setMessage("");
@@ -187,7 +187,7 @@ export default function ActionManagementPage() {
                     <input value={reassign[item.id]?.reason || ""} onChange={(e) => setReassign((old) => ({ ...old, [item.id]: { assignee: old[item.id]?.assignee || "", reason: e.target.value } }))} placeholder="دلیل ارجاع مجدد" className="rounded-xl border border-[#1A3537]/15 px-3 py-2 text-sm" />
                     <button disabled={busy === item.id} onClick={() => void reassignAction(item.id)} className="rounded-xl border border-[#17794F]/30 px-4 py-2 text-sm font-bold text-[#17794F] disabled:opacity-50">ثبت ارجاع مجدد</button>
                   </div>}
-                  {itemHistory.length > 0 && <details className="mt-4 border-t border-[#1A3537]/10 pt-4"><summary className="cursor-pointer text-sm font-bold text-[#17794F]">تاریخچه ارجاع‌ها ({itemHistory.length})</summary><div className="mt-3 space-y-3">{itemHistory.map((record) => <div key={record.id} className="rounded-xl bg-[#EEEFE3]/70 p-3 text-xs leading-6 text-[#6B7280]"><p>{expertName(record.previous_assignee_id)} ← {expertName(record.new_assignee_id)}</p><p>دلیل: {record.reason}</p><p>{new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(record.changed_at))}</p></div>)}</div></details>}
+                  {attachments.some((file) => file.action_id === item.id) && <details className="mt-4 border-t border-[#1A3537]/10 pt-4"><summary className="cursor-pointer text-sm font-bold text-[#17794F]">فایل‌های پشتیبان ({attachments.filter((file) => file.action_id === item.id).length})</summary><div className="mt-3 space-y-2">{attachments.filter((file) => file.action_id === item.id).map((file) => <div key={file.id} className="flex items-center justify-between gap-3 rounded-xl bg-[#FFFAF0] p-3 text-xs"><span className="break-all">{file.original_name}</span><button type="button" onClick={() => void downloadAttachment(file)} className="shrink-0 font-bold text-[#17794F]">دریافت امن</button></div>)}</div></details>}\n                  {itemHistory.length > 0 && <details className="mt-4 border-t border-[#1A3537]/10 pt-4"><summary className="cursor-pointer text-sm font-bold text-[#17794F]">تاریخچه ارجاع‌ها ({itemHistory.length})</summary><div className="mt-3 space-y-3">{itemHistory.map((record) => <div key={record.id} className="rounded-xl bg-[#EEEFE3]/70 p-3 text-xs leading-6 text-[#6B7280]"><p>{expertName(record.previous_assignee_id)} ← {expertName(record.new_assignee_id)}</p><p>دلیل: {record.reason}</p><p>{new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(record.changed_at))}</p></div>)}</div></details>}
                 </article>;
               })}</div>}
           </section>
