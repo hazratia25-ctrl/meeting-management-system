@@ -1,0 +1,39 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+
+export default function NewMeetingPage() {
+  const router = useRouter();
+  const [subject,setSubject]=useState("");
+  const [date,setDate]=useState("");
+  const [time,setTime]=useState("");
+  const [description,setDescription]=useState("");
+  const [guests,setGuests]=useState<string[]>([""]);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+
+  function changeGuest(index:number,value:string){setGuests(current=>current.map((guest,i)=>i===index?value:guest));}
+  async function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();setBusy(true);setError("");
+    const supabase=createClient();
+    const {data:{user}}=await supabase.auth.getUser();
+    if(!user){router.replace("/login");return;}
+    const {data:meeting,error:meetingError}=await supabase.from("meetings").insert({
+      meeting_date:date,start_time:time,subject:subject.trim(),description:description.trim()||null,created_by:user.id,status:"pending_approval"
+    }).select("id").single();
+    if(meetingError||!meeting){setError(meetingError?.message||"ثبت درخواست جلسه انجام نشد.");setBusy(false);return;}
+    const guestRows=guests.map(name=>name.trim()).filter(Boolean).map(guest_name=>({meeting_id:meeting.id,guest_name}));
+    if(guestRows.length){const {error:guestError}=await supabase.from("meeting_guests").insert(guestRows);if(guestError){setError("جلسه ثبت شد، اما ثبت مهمانان با خطا مواجه شد. شناسه جلسه: "+meeting.id);setBusy(false);return;}}
+    router.replace("/dashboard");router.refresh();
+  }
+  return <main className="min-h-screen px-5 py-8 sm:px-8"><div className="mx-auto max-w-3xl"><button onClick={()=>router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← بازگشت به داشبورد</button><h1 className="mt-5 text-2xl font-black">ثبت درخواست جلسه</h1><p className="mt-2 text-sm leading-7 text-[#818169]">درخواست پس از ثبت برای بررسی کارشناس مسئول ارسال می‌شود.</p><form onSubmit={submit} className="mt-7 space-y-5 rounded-3xl border border-[#1A3537]/10 bg-white p-6 sm:p-8">
+  <label className="block text-sm font-bold">موضوع جلسه<input required maxLength={300} value={subject} onChange={e=>setSubject(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" /></label>
+  <div className="grid gap-5 sm:grid-cols-2"><label className="block text-sm font-bold">تاریخ برگزاری<input required type="date" value={date} onChange={e=>setDate(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" /></label><label className="block text-sm font-bold">ساعت شروع<input required type="time" value={time} onChange={e=>setTime(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" /></label></div>
+  <label className="block text-sm font-bold">توضیحات<textarea rows={4} value={description} onChange={e=>setDescription(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" /></label>
+  <div><div className="flex items-center justify-between"><h2 className="text-sm font-bold">مهمانان جلسه</h2><button type="button" onClick={()=>setGuests(current=>[...current,""])} className="text-sm font-bold text-[#17794F]">افزودن مهمان +</button></div><div className="mt-3 space-y-3">{guests.map((guest,index)=><div key={index} className="flex gap-2"><input value={guest} onChange={e=>changeGuest(index,e.target.value)} placeholder={`نام مهمان ${index+1}`} className="min-w-0 flex-1 rounded-xl border border-[#1A3537]/15 px-4 py-3 text-sm" />{guests.length>1&&<button type="button" onClick={()=>setGuests(current=>current.filter((_,i)=>i!==index))} className="rounded-xl border border-[#F36241]/30 px-3 text-sm text-[#C34D32]">حذف</button>}</div>)}</div></div>
+  {error&&<p role="alert" className="rounded-xl bg-red-50 p-4 text-sm leading-7 text-red-700">{error}</p>}
+  <button disabled={busy} className="w-full rounded-xl bg-[#17794F] px-5 py-4 text-sm font-bold text-white disabled:opacity-50">{busy?"در حال ثبت…":"ثبت و ارسال درخواست جلسه"}</button>
+</form></div></main>;
+}
