@@ -68,7 +68,7 @@ export default function MeetingReportsPage() {
     return () => { alive = false; };
   }, [params.id, router]);
 
-  const dateLabel = (value: string) => new Intl.DateTimeFormat("fa-IR", {
+  const dateLabel = (value: string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
     dateStyle: "full", timeStyle: "short", timeZone: "Asia/Tehran",
   }).format(new Date(value));
 
@@ -107,7 +107,7 @@ export default function MeetingReportsPage() {
                 <p className="mt-4 whitespace-pre-wrap text-sm leading-8 text-[#6B7280]">{report.report_text}</p>
                 <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#1A3537]/10 pt-4 text-xs text-[#818169]">
                   <span>درصد پیشرفت اعلام‌شده</span>
-                  <strong className="text-sm text-[#17794F]">{new Intl.NumberFormat("fa-IR").format(report.progress_percent)}٪</strong>
+                  <strong className="text-sm text-[#17794F]">{new Intl.NumberFormat("fa-IR-u-ca-persian").format(report.progress_percent)}٪</strong>
                 </div>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#EEEFE3]">
                   <div className="h-full rounded-full bg-[#17794F]" style={{ width: `${Math.max(0, Math.min(100, report.progress_percent))}%` }} />
