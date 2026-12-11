@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import JalaliDatePicker from "@/components/jalali-date-picker";
+import { DateRangePicker, type DateRange } from "@/components/ui/date-range-picker";
 import { createMeetingsXlsx } from "@/lib/xlsx";
 
 type Meeting = { id: string; meeting_date: string; start_time: string; subject: string; description: string | null; status: string; cancellation_reason: string | null; postponement_reason: string | null };
@@ -26,8 +26,8 @@ function csvCell(value: unknown) {
 export default function ExportsPage() {
   const router = useRouter();
   const [rows, setRows] = useState<ExportRow[]>([]);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [dateRange, setDateRange] = useState<DateRange>({ from: null, to: null });
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [status, setStatus] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -70,6 +70,9 @@ export default function ExportsPage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  const toISODate = (date: Date | null) => date ? [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-") : "";
+  const from = toISODate(dateRange.from);
+  const to = toISODate(dateRange.to);
   const filtered = useMemo(() => rows.filter((row) =>
     (!from || row.meeting_date >= from) && (!to || row.meeting_date <= to) && (status === "all" || row.status === status),
   ), [rows, from, to, status]);
@@ -85,6 +88,7 @@ export default function ExportsPage() {
   }
 
   async function exportCsv() {
+    if (!previewOpen) { setError("ابتدا پیش‌نمایش گزارش را مشاهده و بررسی کنید."); return; }
     setBusy(true); setError(""); setMessage("");
     if (!await logExport("csv")) { setBusy(false); return; }
     const headers = ["تاریخ", "ساعت", "موضوع جلسه", "وضعیت", "مهمانان", "توضیحات", "دلیل لغو", "دلیل تعویق", "اقدامات و مصوبات"];
@@ -102,6 +106,7 @@ export default function ExportsPage() {
   }
 
   async function exportXlsx() {
+    if (!previewOpen) { setError("ابتدا پیش‌نمایش گزارش را مشاهده و بررسی کنید."); return; }
     setBusy(true); setError(""); setMessage("");
     if (!await logExport("xlsx")) { setBusy(false); return; }
     const headers = ["تاریخ", "ساعت", "موضوع جلسه", "وضعیت", "مهمانان", "توضیحات", "دلیل لغو", "دلیل تعویق", "اقدامات و مصوبات"];
@@ -121,6 +126,7 @@ export default function ExportsPage() {
   }
 
   async function exportPdf() {
+    if (!previewOpen) { setError("ابتدا پیش‌نمایش گزارش را مشاهده و بررسی کنید."); return; }
     setBusy(true); setError(""); setMessage("");
     if (!await logExport("pdf")) { setBusy(false); return; }
     setMessage("پنجره چاپ باز می‌شود؛ مقصد را «ذخیره به‌صورت PDF» انتخاب کنید.");
@@ -136,16 +142,15 @@ export default function ExportsPage() {
           <p className="mt-2 text-sm leading-7 text-[#818169]">این بخش صرفاً در اختیار مدیرکل است. تمام خروجی‌ها در سابقه سامانه ثبت می‌شوند.</p>
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
           {message && <p role="status" className="mt-4 rounded-xl bg-[#EEEFE3] p-4 text-sm text-[#17794F]">{message}</p>}
-          <section className="mt-6 grid gap-4 rounded-2xl border border-[#1A3537]/10 bg-white p-5 sm:grid-cols-3">
-            <div className="text-sm font-bold">از تاریخ<div className="mt-2"><JalaliDatePicker value={from} onChange={setFrom} /></div></div>
-            <div className="text-sm font-bold">تا تاریخ<div className="mt-2"><JalaliDatePicker value={to} onChange={setTo} /></div></div>
-            <label className="text-sm font-bold">وضعیت جلسه<select value={status} onChange={(event) => setStatus(event.target.value)} className="mt-2 w-full rounded-xl border bg-white px-3 py-2 font-normal"><option value="all">همه وضعیت‌ها</option>{Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-            <div className="flex flex-wrap items-center gap-3 sm:col-span-3"><span className="text-sm text-[#818169]">{new Intl.NumberFormat("fa-IR").format(filtered.length)} جلسه در نتایج</span><button disabled={busy || loading} onClick={() => void exportCsv()} className="rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">دریافت CSV (سازگار با Excel)</button><button disabled={busy || loading} onClick={() => void exportXlsx()} className="rounded-xl bg-[#1A3537] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">دریافت Excel (XLSX)</button><button disabled={busy || loading} onClick={() => void exportPdf()} className="rounded-xl border border-[#17794F]/30 px-5 py-3 text-sm font-bold text-[#17794F] disabled:opacity-50">چاپ / ذخیره PDF</button></div>
+          <section className="mt-6 grid gap-4 rounded-2xl border border-[#1A3537]/10 bg-white p-5 sm:grid-cols-2">
+            <label className="text-sm font-bold">بازه زمانی گزارش<div className="mt-2"><DateRangePicker value={dateRange} onChange={(range) => { setDateRange(range); setPreviewOpen(false); }} /></div></label>
+            <label className="text-sm font-bold">وضعیت جلسه<select value={status} onChange={(event) => { setStatus(event.target.value); setPreviewOpen(false); }} className="mt-2 w-full rounded-xl border bg-white px-3 py-3 font-normal"><option value="all">همه وضعیت‌ها</option>{Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><span className="me-auto text-sm text-[#68756D]">{new Intl.NumberFormat("fa-IR").format(filtered.length)} جلسه در نتایج</span><button disabled={busy || loading} onClick={() => { setPreviewOpen(true); setError(""); }} className="rounded-xl border border-[#17794F]/30 bg-[#F3F5F1] px-5 py-3 text-sm font-bold text-[#17794F] disabled:opacity-50">مشاهده پیش‌نمایش</button><button disabled={busy || loading || !previewOpen} onClick={() => void exportCsv()} className="rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">دریافت CSV</button><button disabled={busy || loading || !previewOpen} onClick={() => void exportXlsx()} className="rounded-xl bg-[#1A3537] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">دریافت Excel</button><button disabled={busy || loading || !previewOpen} onClick={() => void exportPdf()} className="rounded-xl border border-[#17794F]/30 px-5 py-3 text-sm font-bold text-[#17794F] disabled:opacity-40">ذخیره PDF</button></div>
           </section>
         </div>
         <section className="mt-8 print:mt-0">
-          <h2 className="mb-4 text-lg font-black">فهرست جلسات</h2>
-          {loading ? <p className="py-12 text-center text-sm text-[#818169]">در حال بارگذاری…</p> : filtered.length === 0 ? <p className="rounded-xl border border-dashed p-8 text-center text-sm text-[#818169]">جلسه‌ای با این فیلترها یافت نشد.</p> :
+          <h2 className="mb-4 text-lg font-black">پیش‌نمایش گزارش</h2>
+          {!previewOpen ? <p className="rounded-2xl border border-dashed border-[#1A3537]/20 bg-white p-10 text-center text-sm text-[#68756D]">برای مشاهده داده‌های نهایی، فیلترها را تعیین و دکمه «مشاهده پیش‌نمایش» را انتخاب کنید.</p> : loading ? <p className="py-12 text-center text-sm text-[#818169]">در حال بارگذاری…</p> : filtered.length === 0 ? <p className="rounded-xl border border-dashed p-8 text-center text-sm text-[#818169]">جلسه‌ای با این فیلترها یافت نشد.</p> :
             <div className="overflow-x-auto rounded-2xl border border-[#1A3537]/10 bg-white print:overflow-visible"><table className="w-full min-w-[1250px] text-right text-xs print:min-w-0 print:text-[9px]"><thead className="bg-[#EEEFE3] print:bg-gray-100"><tr>{["تاریخ","ساعت","موضوع","وضعیت","مهمانان","توضیحات","دلیل لغو","دلیل تعویق","اقدامات و مصوبات"].map((item) => <th key={item} className="p-3 font-black print:p-1">{item}</th>)}</tr></thead><tbody>{filtered.map((row) => <tr key={row.id} className="border-t border-[#1A3537]/10 print:break-inside-avoid"><td className="p-3 print:p-1">{new Intl.DateTimeFormat("fa-IR-u-ca-persian").format(new Date(row.meeting_date + "T12:00:00Z"))}</td><td className="p-3 print:p-1" dir="ltr">{row.start_time.slice(0, 5)}</td><td className="p-3 font-bold print:p-1">{row.subject}</td><td className="p-3 print:p-1">{statusLabels[row.status] || row.status}</td><td className="max-w-56 whitespace-pre-wrap p-3 print:p-1">{row.guests || "—"}</td><td className="max-w-64 whitespace-pre-wrap p-3 print:p-1">{row.description || "—"}</td><td className="max-w-48 whitespace-pre-wrap p-3 print:p-1">{row.cancellation_reason || "—"}</td><td className="max-w-48 whitespace-pre-wrap p-3 print:p-1">{row.postponement_reason || "—"}</td><td className="max-w-80 whitespace-pre-wrap p-3 print:p-1">{row.actions || "—"}</td></tr>)}</tbody></table></div>}
         </section>
       </div>
