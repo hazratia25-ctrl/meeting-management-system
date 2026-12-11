@@ -59,6 +59,7 @@ jobs:
           calendar-core month-view occasions-list event-calendar
           bar-chart line-chart pie-chart
           float table pagination skeleton empty-state input
+          notification-inbox stepper timeline
           jalali-calendar --overwrite
       - name: Preserve the white meeting-system theme
         shell: bash
@@ -89,6 +90,8 @@ jobs:
           }
           EOF
           fi
+      - name: Install FarsiUI file upload component
+        run: npx --yes farsiui@latest add file-upload
       - name: Install icon dependency if the registry did not add it
         run: npm install lucide-react
       - name: Commit installed registry files
