@@ -5,7 +5,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-type AuthPayload = { error?: string; session?: { access_token: string; refresh_token: string }; registration_status?: "active" | "pending"; role?: string | null };
+type AuthPayload = { error?: string; request_id?: string; session?: { access_token: string; refresh_token: string }; registration_status?: "active" | "pending"; role?: string | null };
 
 export default function LoginPage() {
   const router = useRouter();
@@ -28,7 +28,10 @@ export default function LoginPage() {
         body: JSON.stringify({ action: mode, username, password, ...(mode === "signup" ? { full_name: fullName } : {}) }),
       });
       const result = await response.json() as AuthPayload;
-      if (!response.ok || !result.session) throw new Error(result.error || "درخواست انجام نشد.");
+      if (!response.ok || !result.session) {
+        const reference = result.request_id ? ` (شناسه پیگیری: ${result.request_id})` : "";
+        throw new Error((result.error || "درخواست انجام نشد.") + reference);
+      }
       const { error: sessionError } = await createClient().auth.setSession(result.session);
       if (sessionError) throw sessionError;
       router.replace(mode === "signup" && result.registration_status !== "active" ? "/pending" : "/dashboard");
