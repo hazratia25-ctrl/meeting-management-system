@@ -19,7 +19,8 @@ function randomCode(): string {
 
 async function codeHash(botToken: string, userId: string, purpose: string, code: string): Promise<string> {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(botToken), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const message = purpose === "bale_link" ? `bale_link:${code}` : `${userId}:${purpose}:${code}`;\n  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
+  const message = purpose === "bale_link" ? `bale_link:${code}` : `${userId}:${purpose}:${code}`;
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
   return Array.from(new Uint8Array(signature)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
