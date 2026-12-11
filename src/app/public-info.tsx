@@ -2,9 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { CalendarProvider } from "@/components/calendar/calendar-core";
-import { MonthView } from "@/components/calendar/month-view";
-import { OccasionsList } from "@/components/calendar/occasions-list";
+import { EventCalendar } from "@/components/calendar/event-calendar";
 import { dayKey } from "@/lib/calendar-utils";
 
 type Schedule = { id: string; schedule_date: string; program_name: string; program_time: string; status: string };
@@ -12,9 +10,6 @@ type Contact = { id: string; display_name: string; avatar_path: string | null; p
 
 const persianNumber = new Intl.NumberFormat("fa-IR");
 
-function monthStart(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), 1);
-}
 function dateFromKey(value: string) {
   return new Date(value + "T12:00:00Z");
 }
@@ -31,7 +26,7 @@ function persianLongDate(value: string) {
 
 export default function PublicInfo() {
   const [selected, setSelected] = useState(todayTehran);
-  const [visibleMonth, setVisibleMonth] = useState(() => monthStart(dateFromKey(todayTehran())));
+  const [visibleMonth, setVisibleMonth] = useState(() => dateFromKey(todayTehran()));
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,28 +72,23 @@ export default function PublicInfo() {
             <p className="text-sm font-bold text-[#17794F]">تقویم برنامه‌ها</p>
             <h2 className="mt-3 text-3xl font-black">برنامه کاری مدیرکل</h2>
             <p className="mt-3 text-sm leading-8 text-[#6B7280]">روز موردنظر را در تقویم شمسی انتخاب کنید تا برنامه‌های اعلام‌شده همان روز نمایش داده شود.</p>
-            <CalendarProvider timeZone="Asia/Tehran" secondary="hijri" weekend={[6]}>
-              <div className="mt-7 grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(250px,.7fr)]">
-                <div className="min-w-0 rounded-3xl border border-[#1A3537]/10 bg-white p-4 sm:p-5">
-                  <div className="mb-3"><h3 className="font-black">تقویم شمسی برنامه‌ها</h3><p className="mt-1 text-[11px] text-[#818169]">جمعه‌ها، تعطیلات رسمی، مناسبت‌ها و روزهای دارای برنامه مشخص هستند.</p></div>
-                  <MonthView
-                    month={visibleMonth}
-                    onMonthChange={setVisibleMonth}
-                    events={calendarEvents}
-                    selected={selected}
-                    onDayClick={(date) => chooseDate(date)}
-                    fixedWeeks
-                  />
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#1A3537]/10 pt-3 text-xs text-[#818169]">
-                    <span><span className="ml-1 inline-block h-2 w-2 rounded-full bg-[#17794F]" />دارای برنامه کاری</span>
-                    <button type="button" onClick={() => chooseDate(dateFromKey(todayTehran()))} className="font-bold text-[#17794F]">رفتن به امروز</button>
-                  </div>
-                </div>
-                <aside className="min-w-0">
-                  <OccasionsList range="month" date={visibleMonth} limit={10} title="مناسبت‌ها و تعطیلات این ماه" />
-                </aside>
+            <div className="mt-7 rounded-3xl border border-[#1A3537]/10 bg-white p-4 sm:p-5">
+              <div className="mb-3"><h3 className="font-black">تقویم شمسی برنامه‌ها</h3><p className="mt-1 text-[11px] text-[#818169]">نمای ماهانه، هفتگی، روزانه و فهرست؛ همراه تعطیلات و مناسبت‌ها.</p></div>
+              <EventCalendar
+                events={calendarEvents}
+                date={visibleMonth}
+                onDateChange={setVisibleMonth}
+                onDayClick={chooseDate}
+                timeZone="Asia/Tehran"
+                secondary="hijri"
+                weekend={[6]}
+                views={["month", "week", "day", "agenda"]}
+              />
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#1A3537]/10 pt-3 text-xs text-[#818169]">
+                <span><span className="ml-1 inline-block h-2 w-2 rounded-full bg-[#17794F]" />دارای برنامه کاری</span>
+                <button type="button" onClick={() => chooseDate(dateFromKey(todayTehran()))} className="font-bold text-[#17794F]">رفتن به امروز</button>
               </div>
-            </CalendarProvider>
+            </div>
           </div>
           <div className="rounded-3xl border border-[#1A3537]/10 bg-white p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
