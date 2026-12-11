@@ -58,7 +58,7 @@ export default function PublicHeroDashboard() {
 
   useEffect(() => {
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 60_000);
+    const channel = createClient()\n      .channel("public-calendar")\n      .on("broadcast", { event: "calendar_changed" }, () => void refresh())\n      .subscribe();\n    const timer = window.setInterval(() => void refresh(), 60_000);
     const onFocus = () => void refresh();
     window.addEventListener("focus", onFocus);
     return () => {
