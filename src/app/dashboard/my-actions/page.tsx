@@ -6,6 +6,9 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { FileUpload } from "@/components/ui/file-upload";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
+
+const LIVE_TABLES = ["action_assignments", "actions", "action_reports", "file_attachments"] as const;
 
 type ActionRow = { id: string; meeting_id: string; title: string; description: string; due_at: string | null; priority: string; status: string };
 type Attachment = { id: string; action_id: string | null; object_path: string; original_name: string; mime_type: string | null; file_size_bytes: number | null };
@@ -46,6 +49,7 @@ export default function MyActionsPage() {
   }, [router]);
 
   useEffect(() => { void load(); }, [load]);
+  useRealtimeRefresh(LIVE_TABLES, load);
 
   async function uploadAttachment(actionId: string) {
     const file = files[actionId];
