@@ -11,7 +11,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 
 type Role = "director_general" | "responsible_expert" | "followup_expert";
-type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; roles?: Role[] };
+type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; section: string; roles?: Role[] };
 
 const roleLabels: Record<Role, string> = {
   director_general: "مدیرکل",
@@ -20,20 +20,20 @@ const roleLabels: Record<Role, string> = {
 };
 
 const navItems: NavItem[] = [
-  { href: "/dashboard", label: "نمای کلی", icon: LayoutDashboard },
-  { href: "/dashboard/meetings/list", label: "فهرست جلسات", icon: CalendarDays },
-  { href: "/dashboard/meetings", label: "ثبت درخواست جلسه", icon: ClipboardList },
-  { href: "/dashboard/my-actions", label: "اقدامات ارجاع‌شده", icon: ClipboardCheck },
-  { href: "/dashboard/notifications", label: "اعلان‌ها", icon: Bell },
-  { href: "/dashboard/chat", label: "گفت‌وگوها", icon: MessageCircle },
-  { href: "/dashboard/profile", label: "پروفایل من", icon: UserCircle2 },
-  { href: "/dashboard/reviews", label: "بررسی درخواست جلسات", icon: ShieldCheck, roles: ["director_general", "responsible_expert"] },
-  { href: "/dashboard/action-management", label: "مدیریت اقدامات", icon: Settings2, roles: ["director_general", "responsible_expert"] },
-  { href: "/dashboard/action-reviews", label: "بررسی گزارش اقدامات", icon: Activity, roles: ["director_general", "responsible_expert"] },
-  { href: "/dashboard/director", label: "مدیریت کاربران", icon: Users, roles: ["director_general"] },
-  { href: "/dashboard/public-info", label: "اطلاعات عمومی", icon: CalendarDays, roles: ["director_general"] },
-  { href: "/dashboard/audit", label: "سوابق نظارتی", icon: History, roles: ["director_general"] },
-  { href: "/dashboard/exports", label: "گزارش‌گیری و خروجی", icon: FileBarChart2, roles: ["director_general"] },
+  { href: "/dashboard", label: "نمای کلی", icon: LayoutDashboard, section: "میز کار" },
+  { href: "/dashboard/meetings/list", label: "فهرست جلسات", icon: CalendarDays, section: "جلسات" },
+  { href: "/dashboard/meetings", label: "ثبت درخواست جلسه", icon: ClipboardList, section: "جلسات" },
+  { href: "/dashboard/reviews", label: "بررسی درخواست جلسات", icon: ShieldCheck, section: "جلسات", roles: ["director_general", "responsible_expert"] },
+  { href: "/dashboard/my-actions", label: "اقدامات ارجاع‌شده", icon: ClipboardCheck, section: "اقدامات و پیگیری" },
+  { href: "/dashboard/action-management", label: "مدیریت اقدامات", icon: Settings2, section: "اقدامات و پیگیری", roles: ["director_general", "responsible_expert"] },
+  { href: "/dashboard/action-reviews", label: "بررسی گزارش اقدامات", icon: Activity, section: "اقدامات و پیگیری", roles: ["director_general", "responsible_expert"] },
+  { href: "/dashboard/exports", label: "گزارش‌گیری و خروجی", icon: FileBarChart2, section: "اقدامات و پیگیری", roles: ["director_general"] },
+  { href: "/dashboard/notifications", label: "اعلان‌ها", icon: Bell, section: "ارتباطات" },
+  { href: "/dashboard/chat", label: "گفت‌وگوها", icon: MessageCircle, section: "ارتباطات" },
+  { href: "/dashboard/profile", label: "پروفایل من", icon: UserCircle2, section: "حساب کاربری" },
+  { href: "/dashboard/director", label: "مدیریت کاربران", icon: Users, section: "مدیریت سامانه", roles: ["director_general"] },
+  { href: "/dashboard/public-info", label: "اطلاعات عمومی", icon: CalendarDays, section: "مدیریت سامانه", roles: ["director_general"] },
+  { href: "/dashboard/audit", label: "سوابق نظارتی", icon: History, section: "مدیریت سامانه", roles: ["director_general"] },
 ];
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -90,16 +90,22 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <p className="mt-1 text-[11px] text-[#C8D6C9]">{activeRole}</p>
         </div>
         <nav aria-label="منوی اصلی" className="mt-4 flex-1 space-y-1 overflow-y-auto px-2.5 pb-4">
-          <p className="px-3 pb-2 pt-1 text-[10px] font-bold text-white/40">دسترسی‌های سامانه</p>
-          {visibleItems.map((item) => {
-            const active = item.href === "/dashboard" ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/");
-            const Icon = item.icon;
-            return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined} className={`flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2.5 text-[12px] font-semibold transition-colors ${active ? "bg-[#17794F] text-white shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
-              <Icon size={17} strokeWidth={1.8} aria-hidden="true"/>
-              <span>{item.label}</span>
-              {item.href === "/dashboard/chat" && <span className="mr-auto rounded-full bg-[#F36241] px-2 py-0.5 text-[9px] text-white">جدید</span>}
-            </Link>;
-          })}
+          {Array.from(new Set(visibleItems.map((item) => item.section))).map((section) => (
+            <section key={section} className="mb-3">
+              <p className="px-3 pb-1.5 pt-2 text-[10px] font-bold text-white/40">{section}</p>
+              <div className="space-y-1">
+                {visibleItems.filter((item) => item.section === section).map((item) => {
+                  const active = item.href === "/dashboard" ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/");
+                  const Icon = item.icon;
+                  return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined} className={`flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2.5 text-[12px] font-semibold transition-colors ${active ? "bg-[#17794F] text-white shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
+                    <Icon size={17} strokeWidth={1.8} aria-hidden="true"/>
+                    <span>{item.label}</span>
+                    {item.href === "/dashboard/chat" && <span className="mr-auto rounded-full bg-[#F36241] px-2 py-0.5 text-[9px] text-white">جدید</span>}
+                  </Link>;
+                })}
+              </div>
+            </section>
+          ))}
         </nav>
         <div className="border-t border-white/10 p-3">
           <button onClick={logout} className="flex w-full items-center gap-2.5 rounded-xl border border-red-400/25 bg-red-500/10 px-3 py-3 text-xs font-bold text-red-200 transition hover:border-red-400/50 hover:bg-red-600 hover:text-white">
