@@ -33,7 +33,7 @@ export default function ChatPage() {
     return (other && contactById.get(other.user_id)?.full_name) || "گفت‌وگوی خصوصی";
   };
 
-  const loadConversations = useCallback(async (currentUserId: string) => {
+  const loadConversations = useCallback(async () => {
     const [{ data: rooms, error: roomError }, { data: people, error: peopleError }, { data: memberRows, error: memberError }] = await Promise.all([
       supabase.from("chat_conversations").select("id,kind,title,is_system_room,created_at").order("created_at", { ascending: false }),
       supabase.rpc("chat_list_contacts"),
@@ -63,7 +63,7 @@ export default function ChatPage() {
       if (!roleRows?.length) { setError("حساب شما نقش فعال ندارد و امکان استفاده از گفت‌وگو فراهم نیست."); setLoading(false); return; }
       setUserId(user.id);
       setMyName(profile?.full_name || "من");
-      await loadConversations(user.id);
+      await loadConversations();
       if (alive) setLoading(false);
     })();
     return () => { alive = false; };
@@ -91,7 +91,7 @@ export default function ChatPage() {
     setError("");
     const { data, error: rpcError } = await supabase.rpc("chat_create_direct_conversation", { p_other_user_id: otherUserId });
     if (rpcError || !data) { setError(rpcError?.message || "ایجاد گفت‌وگوی خصوصی ممکن نشد."); return; }
-    await loadConversations(userId);
+    await loadConversations();
     setSelectedId(data as string);
   }
 
