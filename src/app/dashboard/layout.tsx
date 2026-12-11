@@ -70,11 +70,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const visibleItems = navItems.filter((item) => role && (!item.roles || item.roles.includes(role)));
   const activeRole = role ? roleLabels[role] : "در حال بررسی";
 
-  if (!ready) return <div className="flex min-h-screen items-center justify-center bg-[#FFFAF0] text-sm text-[#818169]">در حال آماده‌سازی فضای کاربری…</div>;
-  if (!role) return <div className="flex min-h-screen items-center justify-center bg-[#FFFAF0] p-5"><div className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-lg"><h1 className="text-xl font-black text-[#1A3537]">درخواست عضویت در انتظار تأیید است</h1><p className="mt-3 text-sm leading-7 text-[#818169]">پس از بررسی درخواست و تعیین نقش توسط مدیرکل، دسترسی به بخش‌های سامانه فعال خواهد شد.</p><button onClick={logout} className="mt-6 rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white">خروج از حساب</button></div></div>;
+  if (!ready) return <div className="flex min-h-screen items-center justify-center bg-white text-sm text-[#818169]">در حال آماده‌سازی فضای کاربری…</div>;
+  if (!role) return <div className="flex min-h-screen items-center justify-center bg-white p-5"><div className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-lg"><h1 className="text-xl font-black text-[#1A3537]">درخواست عضویت در انتظار تأیید است</h1><p className="mt-3 text-sm leading-7 text-[#818169]">پس از بررسی درخواست و تعیین نقش توسط مدیرکل، دسترسی به بخش‌های سامانه فعال خواهد شد.</p><button onClick={logout} className="mt-6 rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white">خروج از حساب</button></div></div>;
 
   return (
-    <div className="min-h-screen bg-[#FFFAF0] text-[#1A3537]" dir="rtl">
+    <div className="min-h-screen bg-white text-[#1A3537]" dir="rtl">
       {mobileOpen && <button aria-label="بستن منو" className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setMobileOpen(false)} />}
       <aside className={`fixed inset-y-0 right-0 z-50 flex w-[282px] flex-col bg-[#1A3537] text-[#FFFAF0] shadow-2xl transition-transform duration-300 lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "translate-x-full"}`}>
         <div className="border-b border-white/10 px-6 pb-6 pt-7">
@@ -107,7 +107,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="min-h-screen lg:mr-[282px]">
-        <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between border-b border-[#1A3537]/10 bg-[#FFFAF0]/95 px-4 backdrop-blur-md sm:px-7">
+        <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between border-b border-[#1A3537]/10 bg-white/95 px-4 backdrop-blur-md sm:px-7">
           <div className="flex items-center gap-3">
             <button onClick={() => setMobileOpen(true)} aria-label="باز کردن منو" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#1A3537]/10 bg-white text-xl lg:hidden">☰</button>
             <div><p className="text-sm font-black">پنل مدیریت و پیگیری</p><p className="mt-0.5 text-[11px] text-[#818169]">سامانه سامان‌دهی و مدیریت جلسات</p></div>
