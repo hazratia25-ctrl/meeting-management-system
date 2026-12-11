@@ -14,6 +14,15 @@ type Meeting = { id: string; subject: string; meeting_date: string; start_time: 
 type Action = { id: string; title: string; due_at: string | null; status: string; priority: string };
 type ChartMeeting = { id: string; meeting_date: string; status: string };
 type ChartAction = { id: string; status: string; priority: string; due_at: string | null };
+type DashboardOverview = {
+  profile?: { full_name?: string | null } | null;
+  role?: Role | null;
+  stats?: { meetings?: number; pending?: number; actions?: number; overdue?: number };
+  meetings?: Meeting[];
+  actions?: Action[];
+  chartMeetings?: ChartMeeting[];
+  chartActions?: ChartAction[];
+};
 const roleLabels: Record<Role,string> = { director_general:"مدیرکل", responsible_expert:"کارشناس مسئول", followup_expert:"کارشناس پیگیری" };
 const statusLabels: Record<string,string> = { pending_approval:"در انتظار تأیید", returned_for_revision:"نیازمند اصلاح", scheduled:"برنامه‌ریزی‌شده", in_progress:"در حال برگزاری", completed:"تکمیل‌شده", cancelled:"لغوشده", postponed:"به تعویق افتاده", rejected:"ردشده", submitted_for_review:"در انتظار بررسی نهایی", returned:"بازگشت برای اصلاح", in_progress_action:"در حال انجام" };
 const priorityLabels: Record<string,string> = { urgent:"فوری", high:"بالا", normal:"عادی", low:"پایین" };
@@ -40,32 +49,24 @@ export default function DashboardPage() {
   const [stats,setStats] = useState({meetings:0,pending:0,actions:0,overdue:0});
   const [loading,setLoading] = useState(true);
   const load = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const chartStart = new Date();
-    chartStart.setMonth(chartStart.getMonth() - 5);
-    const chartStartKey = `${chartStart.getFullYear()}-${String(chartStart.getMonth() + 1).padStart(2, "0")}-01`;
-    const chartCreatedAfter = new Date(Date.now() - 183 * 24 * 60 * 60 * 1000).toISOString();
-    const [{data:profile},{data:roles},{count:meetingCount},{count:pendingCount},{count:actionCount},{count:overdueCount},{data:meetingRows},{data:actionRows},{data:meetingChartRows},{data:actionChartRows}] = await Promise.all([
-      supabase.from("profiles").select("full_name").eq("id",user.id).maybeSingle(),
-      supabase.from("user_roles").select("role").eq("user_id",user.id).eq("is_active",true).limit(1),
-      supabase.from("meetings").select("id",{count:"exact",head:true}),
-      supabase.from("meetings").select("id",{count:"exact",head:true}).in("status",["pending_approval","returned_for_revision"]),
-      supabase.from("actions").select("id",{count:"exact",head:true}).neq("status","completed"),
-      supabase.from("actions").select("id",{count:"exact",head:true}).lt("due_at",new Date().toISOString()).neq("status","completed"),
-      supabase.from("meetings").select("id,subject,meeting_date,start_time,status").order("meeting_date",{ascending:true}).limit(5),
-      supabase.from("actions").select("id,title,due_at,status,priority").neq("status","completed").order("due_at",{ascending:true}).limit(5),
-      supabase.from("meetings").select("id,meeting_date,status").gte("meeting_date",chartStartKey).order("meeting_date",{ascending:false}).limit(1000),
-      supabase.from("actions").select("id,status,priority,due_at").gte("created_at",chartCreatedAfter).limit(1000),
-    ]);
-    setName(profile?.full_name || "کاربر گرامی");
-    const currentRole = (roles?.[0]?.role || null) as Role|null;
-    setRole(currentRole);
-    setMeetings((meetingRows || []) as Meeting[]);
-    setActions((actionRows || []) as Action[]);
-    setChartMeetings((meetingChartRows || []) as ChartMeeting[]);
-    setChartActions((actionChartRows || []) as ChartAction[]);
-    setStats({meetings:meetingCount||0,pending:pendingCount||0,actions:actionCount||0,overdue:overdueCount||0});
+    const { data, error } = await supabase.rpc("get_dashboard_overview");
+    if (error || !data) {
+      setLoading(false);
+      return;
+    }
+    const overview = data as DashboardOverview;
+    setName(overview.profile?.full_name || "کاربر گرامی");
+    setRole(overview.role || null);
+    setMeetings(overview.meetings || []);
+    setActions(overview.actions || []);
+    setChartMeetings(overview.chartMeetings || []);
+    setChartActions(overview.chartActions || []);
+    setStats({
+      meetings: overview.stats?.meetings ?? 0,
+      pending: overview.stats?.pending ?? 0,
+      actions: overview.stats?.actions ?? 0,
+      overdue: overview.stats?.overdue ?? 0,
+    });
     setLoading(false);
   },[supabase]);
 
