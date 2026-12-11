@@ -6,7 +6,9 @@ import { createClient } from "@/lib/supabase/client";
 
 type Role = "director_general" | "responsible_expert" | "followup_expert";
 type Meeting = { id: string; subject: string; meeting_date: string; start_time: string; status: string };
-type Action = { id: string; title: string; due_at: string | null; status: string; priority: string };\ntype ChartMeeting = { id: string; meeting_date: string; status: string };\ntype ChartAction = { id: string; status: string; priority: string; due_at: string | null };
+type Action = { id: string; title: string; due_at: string | null; status: string; priority: string };
+type ChartMeeting = { id: string; meeting_date: string; status: string };
+type ChartAction = { id: string; status: string; priority: string; due_at: string | null };
 const roleLabels: Record<Role,string> = { director_general:"مدیرکل", responsible_expert:"کارشناس مسئول", followup_expert:"کارشناس پیگیری" };
 const statusLabels: Record<string,string> = { pending_approval:"در انتظار تأیید", returned_for_revision:"نیازمند اصلاح", scheduled:"برنامه‌ریزی‌شده", in_progress:"در حال برگزاری", completed:"تکمیل‌شده", cancelled:"لغوشده", postponed:"به تعویق افتاده", rejected:"ردشده", submitted_for_review:"در انتظار بررسی نهایی", returned:"بازگشت برای اصلاح", in_progress_action:"در حال انجام" };
 const priorityLabels: Record<string,string> = { urgent:"فوری", high:"بالا", normal:"عادی", low:"پایین" };
@@ -26,7 +28,9 @@ export default function DashboardPage() {
   const [name,setName] = useState("کاربر گرامی");
   const [role,setRole] = useState<Role|null>(null);
   const [meetings,setMeetings] = useState<Meeting[]>([]);
-  const [actions,setActions] = useState<Action[]>([]);\n  const [chartMeetings,setChartMeetings] = useState<ChartMeeting[]>([]);\n  const [chartActions,setChartActions] = useState<ChartAction[]>([]);
+  const [actions,setActions] = useState<Action[]>([]);
+  const [chartMeetings,setChartMeetings] = useState<ChartMeeting[]>([]);
+  const [chartActions,setChartActions] = useState<ChartAction[]>([]);
   const [stats,setStats] = useState({meetings:0,pending:0,actions:0,overdue:0});
   const [loading,setLoading] = useState(true);
   useEffect(() => {
@@ -42,14 +46,18 @@ export default function DashboardPage() {
         supabase.from("actions").select("id",{count:"exact",head:true}).neq("status","completed"),
         supabase.from("actions").select("id",{count:"exact",head:true}).lt("due_at",new Date().toISOString()).neq("status","completed"),
         supabase.from("meetings").select("id,subject,meeting_date,start_time,status").order("meeting_date",{ascending:true}).limit(5),
-        supabase.from("actions").select("id,title,due_at,status,priority").neq("status","completed").order("due_at",{ascending:true}).limit(5),\n        supabase.from("meetings").select("id,meeting_date,status").order("meeting_date",{ascending:false}).limit(500),\n        supabase.from("actions").select("id,status,priority,due_at").limit(500),
+        supabase.from("actions").select("id,title,due_at,status,priority").neq("status","completed").order("due_at",{ascending:true}).limit(5),
+        supabase.from("meetings").select("id,meeting_date,status").order("meeting_date",{ascending:false}).limit(500),
+        supabase.from("actions").select("id,status,priority,due_at").limit(500),
       ]);
       if (!alive) return;
       setName(profile?.full_name || "کاربر گرامی");
       const currentRole = (roles?.[0]?.role || null) as Role|null;
       setRole(currentRole);
       setMeetings((meetingRows || []) as Meeting[]);
-      setActions((actionRows || []) as Action[]);\n      setChartMeetings((meetingChartRows || []) as ChartMeeting[]);\n      setChartActions((actionChartRows || []) as ChartAction[]);
+      setActions((actionRows || []) as Action[]);
+      setChartMeetings((meetingChartRows || []) as ChartMeeting[]);
+      setChartActions((actionChartRows || []) as ChartAction[]);
       setStats({meetings:meetingCount||0,pending:pendingCount||0,actions:actionCount||0,overdue:overdueCount||0});
       setLoading(false);
     })();
