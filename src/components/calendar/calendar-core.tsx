@@ -49,28 +49,13 @@ export function useCalendar() {
   return React.useContext(Ctx);
 }
 
-/** Today in the calendar's configured time zone (Asia/Tehran by default). */
+/** Today as a local calendar day, fixed for the life of the component. */
 export function useToday() {
-  const { timeZone } = useCalendar();
-  const [today, setToday] = React.useState(() => dateInZone(timeZone));
-  React.useEffect(() => {
-    const update = () => {
-      const next = dateInZone(timeZone);
-      setToday((current) => dayKey(current) === dayKey(next) ? current : next);
-    };
-    update();
-    const id = window.setInterval(update, 60_000);
-    return () => window.clearInterval(id);
-  }, [timeZone]);
+  const [today] = React.useState(() => {
+    const n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  });
   return today;
-}
-
-function dateInZone(timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
-  const year = Number(parts.find((part) => part.type === "year")?.value);
-  const month = Number(parts.find((part) => part.type === "month")?.value);
-  const day = Number(parts.find((part) => part.type === "day")?.value);
-  return new Date(year, month - 1, day);
 }
 
 const subscribeMinute = (cb: () => void) => {

@@ -184,21 +184,14 @@ export function RangeCalendar({ value, defaultValue = EMPTY, onChange, min, max,
 
 export type RangePreset = { label: string; range: () => DateRange };
 
-const tehranToday = () => {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
-  const year = Number(parts.find((part) => part.type === "year")?.value);
-  const month = Number(parts.find((part) => part.type === "month")?.value);
-  const date = Number(parts.find((part) => part.type === "day")?.value);
-  return new Date(year, month - 1, date);
-};
-const ago = (n: number) => { const d = tehranToday(); d.setDate(d.getDate() - n); return d; };
+const ago = (n: number) => { const d = day(new Date()); d.setDate(d.getDate() - n); return d; };
 
 /** «امروز»، «۷ روز گذشته»، «۳۰ روز گذشته»، «این ماه». */
 export const defaultRangePresets: RangePreset[] = [
   { label: "امروز", range: () => ({ from: ago(0), to: ago(0) }) },
   { label: "۷ روز گذشته", range: () => ({ from: ago(6), to: ago(0) }) },
   { label: "۳۰ روز گذشته", range: () => ({ from: ago(29), to: ago(0) }) },
-  { label: "این ماه", range: () => { const { jy, jm } = toJalali(tehranToday()); return { from: toGregorian(jy, jm, 1), to: ago(0) }; } },
+  { label: "این ماه", range: () => { const { jy, jm } = toJalali(new Date()); return { from: toGregorian(jy, jm, 1), to: ago(0) }; } },
 ];
 
 export interface DateRangePickerProps extends Omit<RangeCalendarProps, "value" | "onChange" | "className" | "defaultValue"> {

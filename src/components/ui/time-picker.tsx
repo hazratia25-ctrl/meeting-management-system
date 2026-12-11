@@ -246,11 +246,9 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
             <button
               type="button"
               onClick={() => {
-                const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
-                const hour = Number(parts.find((part) => part.type === "hour")?.value || 0);
-                const minute = Number(parts.find((part) => part.type === "minute")?.value || 0);
-                const rounded = Math.round(minute / step) * step;
-                setSegments(pad((hour + Math.floor(rounded / 60)) % 24), pad(rounded % 60));
+                const now = new Date();
+                const m = Math.round(now.getMinutes() / step) * step;
+                setSegments(pad((now.getHours() + Math.floor(m / 60)) % 24), pad(m % 60));
                 setOpen(false);
               }}
               className="cursor-pointer rounded-md px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
