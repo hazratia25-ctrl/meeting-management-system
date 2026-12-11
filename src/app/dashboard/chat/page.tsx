@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { ChatMessage } from "@/components/chat-message";
 
 type Contact = { user_id: string; full_name: string; username: string; role: string };
 type Conversation = { id: string; kind: "direct" | "group"; title: string | null; is_system_room: boolean; created_at: string };
@@ -152,13 +153,7 @@ export default function ChatPage() {
             {messages.length === 0 ? <div className="flex h-full min-h-[300px] items-center justify-center"><div className="text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEEFE3] text-2xl text-[#17794F]">◌</div><p className="mt-4 text-sm font-bold">هنوز پیامی ارسال نشده است</p><p className="mt-2 text-xs text-[#818169]">می‌توانید گفت‌وگو را آغاز کنید.</p></div></div> : messages.map((message) => {
               const own = message.sender_id === userId;
               const sender = own ? myName : (contactById.get(message.sender_id)?.full_name || "همکار");
-              return <div key={message.id} className={`flex ${own ? "justify-start" : "justify-end"}`}>
-                <div className={`max-w-[85%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[75%] ${own ? "rounded-tr-sm bg-[#17794F] text-white" : "rounded-tl-sm border border-[#1A3537]/5 bg-white text-[#1A3537]"}`}>
-                  {!own && <p className="mb-1 text-[10px] font-black text-[#17794F]">{sender}</p>}
-                  <p className="whitespace-pre-wrap break-words text-sm leading-7">{message.body}</p>
-                  <p className={`mt-1 text-left text-[9px] ${own ? "text-white/60" : "text-[#818169]"}`}>{timeLabel(message.created_at)}</p>
-                </div>
-              </div>;
+              return <ChatMessage key={message.id} own={own} sender={sender} body={message.body} time={timeLabel(message.created_at)} />;
             })}
           </div>
           <form onSubmit={sendMessage} className="flex items-end gap-2 border-t border-[#1A3537]/10 bg-white p-3 sm:p-4">
