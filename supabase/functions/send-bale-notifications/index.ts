@@ -1,0 +1,111 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405, headers: corsHeaders });
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const botToken = Deno.env.get("BALE_BOT_TOKEN");
+  if (!supabaseUrl || !serviceKey || !botToken) {
+    return Response.json({ error: "server_configuration_incomplete" }, { status: 500, headers: corsHeaders });
+  }
+
+  const supabase = createClient(supabaseUrl, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  const authorization = req.headers.get("Authorization") ?? "";
+  let authorized = authorization === `Bearer ${serviceKey}`;
+  if (!authorized && authorization.startsWith("Bearer ")) {
+    const token = authorization.slice(7);
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+    const hash = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    const { data, error } = await supabase.rpc("validate_notification_cron_secret", { p_secret_hash: hash });
+    authorized = !error && data === true;
+  }
+  if (!authorized) {
+    return Response.json({ error: "unauthorized" }, { status: 401, headers: corsHeaders });
+  }
+
+  let limit = 20;
+  const body = await req.json().catch(() => ({}));
+  if (body && Number.isInteger(body.limit)) limit = Math.min(100, Math.max(1, body.limit));
+
+  const { data: jobs, error: claimError } = await supabase.rpc(
+    "claim_bale_notification_deliveries",
+    { p_limit: limit },
+  );
+  if (claimError) return Response.json({ error: "queue_claim_failed" }, { status: 500, headers: corsHeaders });
+
+  let sent = 0;
+  let retried = 0;
+  let failed = 0;
+
+  for (const job of jobs ?? []) {
+    try {
+      const response = await fetch(`https://tapi.bale.ai/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: job.chat_id, text: job.message_text }),
+        signal: AbortSignal.timeout(12000),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result?.ok === false || !result?.result?.message_id) {
+        const detail = `Bale API returned HTTP ${response.status}`;
+        if (job.attempt_count >= 5) {
+          await supabase.from("notification_deliveries").update({
+            delivery_status: "failed", error_detail: detail, processing_started_at: null,
+          }).eq("id", job.delivery_id);
+          failed++;
+        } else {
+          const delays = [30, 120, 600, 1800, 3600];
+          const delay = delays[Math.min(job.attempt_count - 1, delays.length - 1)];
+          await supabase.from("notification_deliveries").update({
+            delivery_status: "queued", error_detail: detail,
+            next_attempt_at: new Date(Date.now() + delay * 1000).toISOString(),
+            processing_started_at: null,
+          }).eq("id", job.delivery_id);
+          retried++;
+        }
+        continue;
+      }
+
+      const { error: updateError } = await supabase.from("notification_deliveries").update({
+        delivery_status: "sent",
+        external_message_id: String(result.result.message_id),
+        delivered_at: new Date().toISOString(),
+        error_detail: null,
+        processing_started_at: null,
+      }).eq("id", job.delivery_id);
+      if (updateError) retried++;
+      else sent++;
+    } catch {
+      const detail = "Network or delivery processing error";
+      if (job.attempt_count >= 5) {
+        await supabase.from("notification_deliveries").update({
+          delivery_status: "failed", error_detail: detail, processing_started_at: null,
+        }).eq("id", job.delivery_id);
+        failed++;
+      } else {
+        const delays = [30, 120, 600, 1800, 3600];
+        const delay = delays[Math.min(job.attempt_count - 1, delays.length - 1)];
+        await supabase.from("notification_deliveries").update({
+          delivery_status: "queued", error_detail: detail,
+          next_attempt_at: new Date(Date.now() + delay * 1000).toISOString(),
+          processing_started_at: null,
+        }).eq("id", job.delivery_id);
+        retried++;
+      }
+    }
+  }
+
+  return Response.json({ processed: (jobs ?? []).length, sent, retried, failed }, { headers: corsHeaders });
+});
