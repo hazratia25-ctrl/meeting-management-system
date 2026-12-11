@@ -1,5 +1,7 @@
 "use client";
 
+import { useAlertMessages } from "@/components/system-alerts";
+
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -24,8 +26,7 @@ export default function PublicInfoAdmin() {
   const [busy, setBusy] = useState(false);
   const [busyRow, setBusyRow] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const { setError, setMessage, confirm } = useAlertMessages();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -91,7 +92,7 @@ export default function PublicInfoAdmin() {
     setBusyRow(null);
   }
   async function removeSchedule(id: string) {
-    if (!window.confirm("این برنامه از فهرست برنامه‌های عمومی حذف شود؟")) return;
+    if (!(await confirm({ title: "تأیید حذف برنامه", message: "این برنامه از فهرست برنامه‌های عمومی حذف شود؟", confirmLabel: "حذف برنامه", cancelLabel: "انصراف" }))) return;
     setBusyRow(id); setError(""); setMessage("");
     const { error: deleteError } = await createClient().from("public_schedules").delete().eq("id", id);
     if (deleteError) setError("حذف برنامه انجام نشد: " + deleteError.message);
@@ -129,8 +130,8 @@ export default function PublicInfoAdmin() {
         <button onClick={() => router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← داشبورد</button>
         <h1 className="mt-5 text-2xl font-black">مدیریت اطلاعات عمومی</h1>
         <p className="mt-2 text-sm text-[#818169]">مدیریت برنامه کاری مدیرکل و انتشار اطلاعات تماس کارشناسان پیگیری با رضایت آنان.</p>
-        {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
-        {message && <p role="status" className="mt-4 rounded-xl bg-[#EEEFE3] p-4 text-sm text-[#17794F]">{message}</p>}
+        
+        
 
         <section className="mt-8">
           <h2 className="text-lg font-black">برنامه کاری مدیرکل</h2>
