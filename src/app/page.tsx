@@ -4,10 +4,6 @@ import PublicInfo from "./public-info";
 import { DotsBackground } from "@/components/backgrounds/dots";
 import PublicHeroDashboard from "@/components/public-hero-dashboard";
 import Link from "next/link";
-import type { ReactNode, CSSProperties } from "react";
-function HighlightText({ children, color = "coral", delay = 100 }: { children: ReactNode; color?: "coral" | "amber"; delay?: number }) { return <span className={`vf-highlight vf-highlight-${color}`} style={{ "--vf-highlight-delay": `${delay}ms` } as CSSProperties}>{children}<svg aria-hidden="true" viewBox="0 0 100 14" preserveAspectRatio="none"><path d="M98 3 C78 11 54 8 34 10 C21 11 10 9 2 12" /></svg></span>; }
-
-
 const features = [
   {
     number: "۰۱",
@@ -55,7 +51,7 @@ export default function HomePage() {
               مدیریت یکپارچه جلسات و مصوبات
             </span>
             <h1 className="mt-7 text-4xl leading-[1.55] font-black tracking-tight sm:text-5xl lg:text-[3.35rem]">
-              از تصمیم‌گیری تا اجرا؛ <HighlightText color="coral" delay={180}>شفاف، منظم و پیوسته</HighlightText>
+              از تصمیم‌گیری تا اجرا؛ <span className="text-[#17794F]">شفاف، منظم و پیوسته</span>
             </h1>
             <p className="mt-6 text-base leading-9 text-[#6B7280] sm:text-lg">
               فضایی یکپارچه برای ثبت و برنامه‌ریزی جلسات، مدیریت مصوبات و پیگیری مسئولیت‌ها؛ با گردش‌کار روشن و دسترسی متناسب با نقش هر کاربر.
@@ -76,7 +72,7 @@ export default function HomePage() {
           <div className="mx-auto max-w-7xl">
             <div className="mx-auto max-w-2xl text-center">
               <p className="text-sm font-bold text-[#17794F]">امکانات سامانه</p>
-              <h2 className="mt-3 text-3xl font-black leading-relaxed text-[#1A3537]"><><HighlightText color="amber" delay={320}>یک مسیر منسجم</HighlightText> برای <HighlightText color="coral" delay={520}>مدیریت مسئولیت‌ها</HighlightText></></h2>
+              <h2 className="mt-3 text-3xl font-black leading-relaxed text-[#1A3537]">یک مسیر منسجم برای مدیریت مسئولیت‌ها</h2>
               <p className="mt-3 leading-8 text-[#6B7280]">فرایندها به‌گونه‌ای طراحی می‌شوند که تصمیم‌ها قابل پیگیری و سوابق اقدامات قابل ارزیابی باشند.</p>
             </div>
             <div className="mt-10 grid gap-5 md:grid-cols-3">
