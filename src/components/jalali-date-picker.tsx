@@ -25,7 +25,7 @@ export default function JalaliDatePicker({ value, onChange, required }: Props) {
   return (
     <CalendarProvider timeZone="Asia/Tehran" secondary="hijri" weekend={[6]}>
       <div className="space-y-3">
-        <div className="grid w-full min-w-0 grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,1.2fr)_minmax(300px,.8fr)]">
+        <div className="grid w-full min-w-0 grid-cols-1 gap-4">
           <section className="w-full min-w-0 overflow-hidden rounded-2xl border border-[#1A3537]/10 bg-white p-3 sm:p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
