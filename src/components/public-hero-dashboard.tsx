@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type PublicMeeting = {
@@ -29,9 +29,11 @@ function instant(item: PublicMeeting) {
   return new Date(item.meeting_date + "T" + hm + "+03:30");
 }
 function todayKey() {
-  return new Intl.DateTimeFormat("en-CA", {
+  const parts = new Intl.DateTimeFormat("en", {
     timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date());
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
 }
 function statusLabel(status: string) {
   return status === "in_progress" ? "در حال برگزاری"
@@ -43,17 +45,29 @@ export default function PublicHeroDashboard() {
   const [meetings, setMeetings] = useState<PublicMeeting[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const refreshInFlight = useRef(false);
+  const refreshPending = useRef(false);
 
   const refresh = useCallback(async () => {
-    const { data, error } = await createClient().rpc("get_public_calendar_meetings");
-    if (error) {
-      setFailed(true);
+    if (refreshInFlight.current) { refreshPending.current = true; return; }
+    refreshInFlight.current = true;
+    try {
+      const { data, error } = await createClient().rpc("get_public_calendar_meetings");
+      if (error) {
+        setFailed(true);
+        setLoading(false);
+        return;
+      }
+      setMeetings((data ?? []) as PublicMeeting[]);
+      setFailed(false);
       setLoading(false);
-      return;
+    } finally {
+      refreshInFlight.current = false;
+      if (refreshPending.current) {
+        refreshPending.current = false;
+        void refresh();
+      }
     }
-    setMeetings((data ?? []) as PublicMeeting[]);
-    setFailed(false);
-    setLoading(false);
   }, []);
 
   useEffect(() => {
