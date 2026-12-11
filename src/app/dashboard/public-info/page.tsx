@@ -100,9 +100,10 @@ export default function PublicInfoAdmin() {
   }
 
   async function toggleContact(expert: Expert) {
-    setError(""); setMessage("");
+    setBusyRow(expert.id); setError(""); setMessage("");
     if (!expert.public_contact_approved) {
       setError("این کارشناس هنوز رضایت انتشار عمومی را ثبت نکرده است؛ امکان انتشار اطلاعات او وجود ندارد.");
+      setBusyRow(null);
       return;
     }
     const existing = publishedContacts.find((contact) => contact.user_id === expert.id);
@@ -119,6 +120,7 @@ export default function PublicInfoAdmin() {
     const { error: saveError } = await createClient().from("public_contacts").upsert(payload, { onConflict: "user_id" });
     if (saveError) setError("ذخیره وضعیت انتشار اطلاعات تماس انجام نشد: " + saveError.message);
     else { setMessage(nextPublished ? "اطلاعات تماس کارشناس در صفحه عمومی منتشر شد." : "انتشار اطلاعات تماس کارشناس متوقف شد."); await load(); }
+    setBusyRow(null);
   }
 
   return (
