@@ -1,5 +1,7 @@
 "use client";
 
+import { useAlertMessages } from "@/components/system-alerts";
+
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -26,7 +28,7 @@ export default function MeetingReportsPage() {
   const [actions, setActions] = useState<ActionRow[]>([]);
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { setError } = useAlertMessages();
 
   useEffect(() => {
     let alive = true;
@@ -85,8 +87,6 @@ export default function MeetingReportsPage() {
 
         {loading ? (
           <p className="py-16 text-center text-sm text-[#818169]">در حال دریافت سوابق…</p>
-        ) : error ? (
-          <p role="alert" className="mt-6 rounded-2xl bg-red-50 p-5 text-sm leading-7 text-red-700">{error}</p>
         ) : reports.length === 0 ? (
           <div className="mt-6 rounded-2xl border border-dashed border-[#1A3537]/20 p-10 text-center text-sm text-[#818169]">
             {actions.length ? "برای اقدامات این جلسه هنوز گزارشی ثبت نشده است." : "هنوز اقدامی برای این جلسه تعریف نشده است."}
