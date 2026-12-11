@@ -55,7 +55,8 @@ export default function PublicInfoAdmin() {
 
   async function addSchedule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!date) { setError("لطفاً تاریخ برنامه را در تقویم شمسی انتخاب کنید."); return; }\n    if (!time) { setError("لطفاً ساعت برنامه را انتخاب کنید."); return; }
+    if (!date) { setError("لطفاً تاریخ برنامه را در تقویم شمسی انتخاب کنید."); return; }
+    if (!time) { setError("لطفاً ساعت برنامه را انتخاب کنید."); return; }
     setBusy(true); setError(""); setMessage("");
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
