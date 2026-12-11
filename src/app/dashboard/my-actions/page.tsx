@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -21,7 +21,7 @@ export default function MyActionsPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
 
-  async function load() {
+  const load = useCallback(async () => {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace("/login"); return; }
@@ -40,9 +40,9 @@ export default function MyActionsPage() {
       setAttachments((filesData || []) as Attachment[]);
     } else { setRows([]); setAttachments([]); }
     setLoading(false);
-  }
+  }, [router]);
 
-  useEffect(() => { void load(); }, [router]);
+  useEffect(() => { void load(); }, [load]);
 
   async function uploadAttachment(actionId: string) {
     const file = files[actionId];
