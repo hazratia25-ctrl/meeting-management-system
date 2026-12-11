@@ -2,10 +2,7 @@ name: Install VibeFarsi components
 # Re-run the official registry install and the full verification after UI integration changes.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/vibefarsi-install.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -39,9 +36,9 @@ jobs:
             variable: "--font-vazirmatn",
           });
 
-          export const dynamic = "force-dynamic";
+                    export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+          export const metadata: Metadata = {
             title: "سامانه سامان‌دهی و مدیریت جلسات",
             description: "سامانه یکپارچه ثبت، برنامه‌ریزی و پیگیری جلسات و مصوبات",
           };
