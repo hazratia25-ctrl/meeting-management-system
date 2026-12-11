@@ -40,11 +40,11 @@ export default function HomePage() {
 
       <PublicInfo section="calendar" />
 
-      <section id="features" className="bg-[#EEEFE3] px-6 py-20 lg:px-10">
+      <section id="features" className="bg-white px-6 py-20 lg:px-10">
         <div className="mx-auto max-w-7xl">
           <div className="max-w-2xl"><p className="text-sm font-bold text-[#17794F]">امکانات سامانه</p><h2 className="mt-3 text-3xl font-black leading-relaxed">یک مسیر منسجم برای مدیریت مسئولیت‌ها</h2><p className="mt-3 leading-8 text-[#6B7280]">فرایندها به‌گونه‌ای طراحی می‌شوند که تصمیم‌ها قابل پیگیری و سوابق اقدامات قابل ارزیابی باشند.</p></div>
           <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {features.map((feature) => <article key={feature.number} className="rounded-2xl border border-[#1A3537]/10 bg-[#FFFAF0] p-7"><span className="text-sm font-black text-[#F36241]">{feature.number}</span><h3 className="mt-5 text-lg font-black">{feature.title}</h3><p className="mt-3 text-sm leading-8 text-[#6B7280]">{feature.description}</p></article>)}
+            {features.map((feature) => <article key={feature.number} className="group rounded-2xl border border-[#DCE8DF] bg-white p-7 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#17794F]/35 hover:shadow-lg hover:shadow-[#1A3537]/5"><span className="inline-flex h-9 min-w-9 items-center justify-center rounded-xl bg-[#FFF1EC] px-2 text-sm font-black text-[#F36241]">{feature.number}</span><h3 className="mt-5 text-lg font-black text-[#1A3537]">{feature.title}</h3><p className="mt-3 text-sm leading-8 text-[#68756D]">{feature.description}</p><span className="mt-6 block h-1 w-10 rounded-full bg-[#17794F]/75 transition-all group-hover:w-16" /></article>)}
           </div>
         </div>
       </section>

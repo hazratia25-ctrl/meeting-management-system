@@ -90,10 +90,10 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
               <p className="mt-3 text-sm leading-8 text-[#6B7280]">روز موردنظر را در تقویم شمسی انتخاب کنید تا برنامه‌های اعلام‌شده همان روز نمایش داده شود. تعطیلات و مناسبت‌ها نیز در خود تقویم مشخص هستند.</p>
             </div>
             <div className="grid items-start gap-6 lg:grid-cols-[1.15fr_.85fr]">
-              <div className="min-w-0 rounded-3xl border border-[#1A3537]/10 bg-white p-4 shadow-sm sm:p-6">
+              <div className="min-w-0 rounded-3xl border border-[#DCE8DF] bg-white p-4 shadow-sm sm:p-6">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-black">تقویم شمسی برنامه‌ها</h2>
-                  <span className="rounded-full bg-[#F3F5F1] px-3 py-1 text-[11px] font-bold text-[#17794F]">منطقه زمانی تهران</span>
+                  <span className="rounded-full border border-[#DCE8DF] bg-[#F0F6F1] px-3 py-1 text-[11px] font-bold text-[#17794F]">منطقه زمانی تهران</span>
                 </div>
                 <EventCalendar
                   events={calendarEvents}
@@ -110,16 +110,16 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
                   <button type="button" onClick={() => chooseDate(dateFromKey(todayTehran()))} className="font-bold text-[#17794F]">رفتن به امروز</button>
                 </div>
               </div>
-              <aside className="rounded-3xl border border-[#1A3537]/10 bg-[#F7F9F6] p-5 sm:p-7">
+              <aside className="rounded-3xl border border-[#DCE8DF] bg-white p-5 shadow-sm sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div><h2 className="font-black">برنامه‌های این روز</h2><p className="mt-1 text-xs text-[#818169]">{persianLongDate(selected)}</p></div>
-                  <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#17794F]">{persianNumber.format(selectedSchedules.length)} برنامه</span>
+                  <span className="rounded-full border border-[#DCE8DF] bg-[#F0F6F1] px-3 py-1.5 text-xs font-bold text-[#17794F]">{persianNumber.format(selectedSchedules.length)} برنامه</span>
                 </div>
                 {loading ? <div className="mt-5 space-y-3"><div className="h-16 animate-pulse rounded-2xl bg-white"/><div className="h-16 animate-pulse rounded-2xl bg-white"/></div>
                   : loadError ? null
-                  : selectedSchedules.length === 0 ? <p className="mt-5 rounded-2xl border border-dashed border-[#1A3537]/15 bg-white/70 px-4 py-9 text-center text-sm text-[#818169]">برای این روز برنامه عمومی ثبت نشده است.</p>
+                  : selectedSchedules.length === 0 ? <p className="mt-5 rounded-2xl border border-dashed border-[#C9D9CF] bg-white px-4 py-9 text-center text-sm text-[#818169]">برای این روز برنامه عمومی ثبت نشده است.</p>
                   : <div className="mt-5 space-y-3">{selectedSchedules.map((item) => (
-                    <article key={item.id} className="flex items-center justify-between gap-4 rounded-2xl border border-[#1A3537]/5 bg-white p-4">
+                    <article key={item.id} className="flex items-center justify-between gap-4 rounded-2xl border border-[#E2EAE4] bg-white p-4 shadow-sm">
                       <div><h3 className="font-bold">{item.program_name}</h3><p className="mt-1 text-xs text-[#818169]">{item.status}</p></div>
                       <time className="rounded-xl bg-[#17794F] px-3 py-2 text-sm font-bold text-white" dir="ltr">{item.program_time.slice(0, 5)}</time>
                     </article>
@@ -131,7 +131,7 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
       )}
 
       {(section === "contacts" || section === "all") && (
-        <section className="bg-[#EEEFE3] px-6 py-16 lg:px-10">
+        <section className="bg-white px-6 py-16 lg:px-10">
           <div className="mx-auto max-w-7xl">
             <p className="text-sm font-bold text-[#17794F]">راه‌های ارتباطی</p>
             <h2 className="mt-2 text-2xl font-black sm:text-3xl">کارشناسان پیگیری</h2>
@@ -140,8 +140,8 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
               : loadError ? null
               : contacts.length === 0 ? <p className="mt-6 rounded-2xl border border-dashed border-[#1A3537]/20 p-8 text-center text-sm text-[#818169]">اطلاعات تماس عمومی هنوز ثبت نشده است.</p>
               : <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{contacts.map((contact) => (
-                <article key={contact.id} className="rounded-2xl border border-[#1A3537]/10 bg-white p-5">
-                  <div className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1A3537] font-black text-white">{contact.display_name.slice(0, 1)}</span><h3 className="font-black">{contact.display_name}</h3></div>
+                <article key={contact.id} className="rounded-2xl border border-[#DCE8DF] bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+                  <div className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#17794F] font-black text-white">{contact.display_name.slice(0, 1)}</span><h3 className="font-black">{contact.display_name}</h3></div>
                   <div className="mt-4 space-y-2 text-sm text-[#6B7280]">
                     {contact.phone && <p>تلفن: <b dir="ltr">{contact.phone}</b></p>}
                     {contact.internal_extension && <p>داخلی: <b dir="ltr">{contact.internal_extension}</b></p>}
