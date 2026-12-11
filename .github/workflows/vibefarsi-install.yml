@@ -90,6 +90,8 @@ jobs:
           }
           EOF
           fi
+      - name: Initialize FarsiUI registry
+        run: npx --yes farsiui@latest init
       - name: Install FarsiUI file upload component
         run: npx --yes farsiui@latest add file-upload
       - name: Install icon dependency if the registry did not add it
