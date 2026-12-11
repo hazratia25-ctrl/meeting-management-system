@@ -13,7 +13,8 @@ type ChartMeeting = { id: string; meeting_date: string; status: string };
 type ChartAction = { id: string; status: string; priority: string; due_at: string | null };
 const roleLabels: Record<Role,string> = { director_general:"مدیرکل", responsible_expert:"کارشناس مسئول", followup_expert:"کارشناس پیگیری" };
 const statusLabels: Record<string,string> = { pending_approval:"در انتظار تأیید", returned_for_revision:"نیازمند اصلاح", scheduled:"برنامه‌ریزی‌شده", in_progress:"در حال برگزاری", completed:"تکمیل‌شده", cancelled:"لغوشده", postponed:"به تعویق افتاده", rejected:"ردشده", submitted_for_review:"در انتظار بررسی نهایی", returned:"بازگشت برای اصلاح", in_progress_action:"در حال انجام" };
-const priorityLabels: Record<string,string> = { urgent:"فوری", high:"بالا", normal:"عادی", low:"پایین" };\nconst actionStatusLabels: Record<string,string> = { assigned:"ارجاع‌شده", in_progress:"در حال انجام", returned:"بازگشت برای اصلاح", submitted_for_review:"در انتظار بررسی نهایی", completed:"تکمیل‌شده" };
+const priorityLabels: Record<string,string> = { urgent:"فوری", high:"بالا", normal:"عادی", low:"پایین" };
+const actionStatusLabels: Record<string,string> = { assigned:"ارجاع‌شده", in_progress:"در حال انجام", returned:"بازگشت برای اصلاح", submitted_for_review:"در انتظار بررسی نهایی", completed:"تکمیل‌شده" };
 const dateLabel = (value:string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium",timeZone:"Asia/Tehran"}).format(new Date(value+"T12:00:00"));
 const shortcuts = [
   { title:"جلسات", description:"برنامه، وضعیت و جزئیات جلسات", href:"/dashboard/meetings/list", roles:["director_general","responsible_expert","followup_expert"] },
@@ -86,7 +87,7 @@ export default function DashboardPage() {
   const actionStatusSeries = useMemo(() => {
     const counts = new Map<string, number>();
     chartActions.forEach((action) => counts.set(action.status, (counts.get(action.status) || 0) + 1));
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [chartActions]);
   const statsCards = role === "followup_expert"
     ? [{label:"وظایف باز من",value:stats.actions,detail:"اقدامات تکمیل‌نشده",tone:"green"},{label:"مهلت‌های گذشته",value:stats.overdue,detail:"نیازمند پیگیری فوری",tone:"coral"},{label:"جلسات مرتبط",value:stats.meetings,detail:"جلسات قابل مشاهده",tone:"ink"}]
