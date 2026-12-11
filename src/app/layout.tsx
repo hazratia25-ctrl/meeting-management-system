@@ -9,6 +9,8 @@ const vazirmatn = Vazirmatn({
   variable: "--font-vazirmatn",
 });
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "سامانه سامان‌دهی و مدیریت جلسات",
   description: "سامانه یکپارچه ثبت، برنامه‌ریزی و پیگیری جلسات و مصوبات",
