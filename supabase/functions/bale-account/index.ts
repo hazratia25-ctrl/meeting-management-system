@@ -19,7 +19,7 @@ function randomCode(): string {
 
 async function codeHash(botToken: string, userId: string, purpose: string, code: string): Promise<string> {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(botToken), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${userId}:${purpose}:${code}`));
+  const message = purpose === "bale_link" ? `bale_link:${code}` : `${userId}:${purpose}:${code}`;\n  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
   return Array.from(new Uint8Array(signature)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
@@ -65,12 +65,24 @@ Deno.serve(async (req: Request) => {
       const { data: profile } = await admin.from("profiles").select("id,is_active").eq("id", user.id).maybeSingle();
       if (!profile?.is_active) return json({ error: "account_unavailable" }, 403);
 
-      const code = randomCode();
-      const hash = await codeHash(botToken, user.id, "bale_link", code);
-      const { data: codeId, error } = await admin.rpc("issue_bale_verification_code", {
-        p_user_id: user.id, p_purpose: "bale_link", p_code_hash: hash,
-      });
-      if (error || !codeId) return json({ error: "verification_rate_limited" }, 429);
+      let code = "";
+      let codeId: string | null = null;
+      for (let attempt = 0; attempt < 10 && !codeId; attempt += 1) {
+        code = randomCode();
+        const hash = await codeHash(botToken, user.id, "bale_link", code);
+        const { data: existing, error: lookupError } = await admin.from("verification_codes")
+          .select("id").eq("purpose", "bale_link").eq("code_hash", hash)
+          .is("consumed_at", null).limit(1);
+        if (lookupError) throw lookupError;
+        if (existing?.length) continue;
+        const { data: issued, error } = await admin.rpc("issue_bale_verification_code", {
+          p_user_id: user.id, p_purpose: "bale_link", p_code_hash: hash,
+        });
+        if (error?.code === "23505") continue;
+        if (error) throw error;
+        codeId = issued;
+      }
+      if (!codeId) return json({ error: "verification_rate_limited" }, 429);
       return json({ ok: true, code, bot_username: "kara1bot", expires_in_seconds: 600 });
     }
 
