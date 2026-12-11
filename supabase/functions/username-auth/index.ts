@@ -67,8 +67,9 @@ async function isThrottled(keys: string[]) {
       p_throttle_key_hash: key,
     }).maybeSingle();
     if (error) throw error;
-    if (data?.is_locked) {
-      return Math.max(1, Number(data.retry_after_seconds || 1));
+    const throttle = data as { is_locked?: boolean; retry_after_seconds?: number } | null;
+    if (throttle?.is_locked) {
+      return Math.max(1, Number(throttle.retry_after_seconds || 1));
     }
   }
   return 0;
