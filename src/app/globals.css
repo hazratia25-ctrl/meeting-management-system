@@ -23,3 +23,15 @@ body {
 button, input, textarea, select { font: inherit; }
 a { color: inherit; text-decoration: none; }
 ::selection { background: #17794f2b; }
+
+
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  html, body { background: #fff !important; color: #111 !important; }
+  body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  main { min-height: 0 !important; padding: 0 !important; background: #fff !important; }
+  table { width: 100% !important; border-collapse: collapse !important; }
+  th, td { border: 1px solid #d1d5db !important; vertical-align: top !important; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+}
