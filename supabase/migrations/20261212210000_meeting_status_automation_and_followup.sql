@@ -116,3 +116,34 @@ begin
     );
   end if;
 end $$;
+
+-- Restrict manual changes to operational statuses and preserve request review workflow.
+create or replace function public.set_meeting_status(p_meeting_id uuid, p_status text, p_reason text default null)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_current text;
+begin
+  if auth.uid() is null or not private.is_manager() then
+    raise exception 'فقط مدیرکل و کارشناس مسئول مجاز به تغییر وضعیت هستند' using errcode='42501';
+  end if;
+  if p_status not in ('scheduled','in_progress','completed','in_follow_up','closed') then
+    raise exception 'از این فهرست فقط وضعیت اجرایی جلسه قابل تغییر است؛ وضعیت‌های درخواست مسیر اختصاصی دارند' using errcode='22023';
+  end if;
+  if nullif(btrim(p_reason),'') is null then
+    raise exception 'برای تغییر دستی وضعیت، ثبت توضیح الزامی است' using errcode='22023';
+  end if;
+  select status into v_current from public.meetings where id=p_meeting_id for update;
+  if not found then raise exception 'جلسه یافت نشد' using errcode='P0002'; end if;
+  if v_current not in ('scheduled','postponed','in_progress','completed','in_follow_up','closed') then
+    raise exception 'درخواست‌های در انتظار تأیید، برگشتی یا ردشده از این بخش قابل تغییر نیستند' using errcode='22023';
+  end if;
+  perform set_config('app.audit_reason', btrim(p_reason), true);
+  update public.meetings set status=p_status where id=p_meeting_id;
+  return p_meeting_id;
+end;
+$$;
+revoke all on function public.set_meeting_status(uuid,text,text) from public, anon;
+grant execute on function public.set_meeting_status(uuid,text,text) to authenticated;
