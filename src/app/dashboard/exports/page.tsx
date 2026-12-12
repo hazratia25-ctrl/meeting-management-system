@@ -1,171 +1,179 @@
 "use client";
 
 import { useAlertMessages } from "@/components/system-alerts";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { DateRangePicker, type DateRange } from "@/components/ui/date-range-picker";
-import { createMeetingsXlsx } from "@/lib/xlsx";
+import { createWorkbookXlsx, type WorkbookSheet } from "@/lib/xlsx";
 
-type Meeting = { id: string; meeting_date: string; start_time: string; subject: string; description: string | null; status: string; cancellation_reason: string | null; postponement_reason: string | null };
-type Guest = { meeting_id: string; guest_name: string; organization: string | null; position: string | null };
-type Action = { meeting_id: string; title: string; description: string; due_at: string | null; priority: string; status: string };
-type ExportRow = Meeting & { guests: string; actions: string };
+type Meeting = { id:string; meeting_date:string; start_time:string; end_time:string|null; subject:string; description:string|null; status:string; cancellation_reason:string|null; postponement_reason:string|null };
+type Guest = { meeting_id:string; guest_name:string; organization:string|null; position:string|null };
+type Action = { id:string; meeting_id:string; title:string; description:string; created_at:string; due_at:string|null; priority:string; status:string };
+type Assignment = { action_id:string; assignee_id:string; is_current:boolean };
+type Profile = { id:string; full_name:string };
+type Report = { action_id:string; report_text:string; progress_percent:number|null; review_status:string; submitted_at:string };
+const statusLabels:Record<string,string>={pending_approval:"در انتظار تأیید",returned_for_revision:"برگشت برای اصلاح",scheduled:"برنامه‌ریزی‌شده",in_progress:"در حال برگزاری",completed:"برگزارشده",in_follow_up:"در حال پیگیری",closed:"خاتمه‌یافته",cancelled:"لغوشده",postponed:"به تعویق افتاده",rejected:"ردشده"};
+const actionStatusLabels:Record<string,string>={assigned:"ارجاع‌شده",in_progress:"در حال انجام",returned:"برگشت برای اصلاح",submitted_for_review:"در انتظار بررسی نهایی",completed:"تکمیل‌شده"};
+const priorityLabels:Record<string,string>={urgent:"فوری",high:"بالا",normal:"عادی",low:"پایین"};
+const reportStatusLabels:Record<string,string>={pending:"در انتظار بررسی",approved:"تأییدشده",returned:"برگشت برای اصلاح"};
+const faNumber=(value:number)=>new Intl.NumberFormat("fa-IR").format(value);
+const dateLabel=(value:string)=>new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"long",timeZone:"UTC"}).format(new Date(value+"T12:00:00Z"));
+const dateTimeLabel=(value:string)=>new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(value));
+const shortTime=(value:string|null)=>value?value.slice(0,5):"ثبت نشده";
 
-const statusLabels: Record<string, string> = {
-  pending_approval: "در انتظار تأیید", returned_for_revision: "برگشت برای اصلاح", scheduled: "برنامه‌ریزی‌شده",
-  in_progress: "در حال برگزاری", completed: "برگزارشده", in_follow_up: "در حال پیگیری", closed: "خاتمه‌یافته", cancelled: "لغوشده", postponed: "به تعویق افتاده", rejected: "ردشده",
-};
-const priorityLabels: Record<string, string> = { urgent: "فوری", high: "بالا", normal: "عادی", low: "پایین" };
+export default function ExportsPage(){
+ const router=useRouter();
+ const [rows,setRows]=useState<Meeting[]>([]);
+ const [guests,setGuests]=useState<Guest[]>([]);
+ const [actions,setActions]=useState<Action[]>([]);
+ const [assignments,setAssignments]=useState<Assignment[]>([]);
+ const [profiles,setProfiles]=useState<Record<string,string>>({});
+ const [reports,setReports]=useState<Record<string,Report>>({});
+ const [dateRange,setDateRange]=useState<DateRange>({from:null,to:null});
+ const [previewOpen,setPreviewOpen]=useState(false);
+ const [status,setStatus]=useState("all");
+ const [loading,setLoading]=useState(true);
+ const {setError,setMessage}=useAlertMessages();
+ const [busy,setBusy]=useState(false);
 
-function csvCell(value: unknown) {
-  const raw = String(value ?? "");
-  const safe = /^[\u0000-\u0020]*[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return '"' + safe.replace(/"/g, '""') + '"';
-}
-
-export default function ExportsPage() {
-  const router = useRouter();
-  const [rows, setRows] = useState<ExportRow[]>([]);
-  const [dateRange, setDateRange] = useState<DateRange>({ from: null, to: null });
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [status, setStatus] = useState("all");
-  const [loading, setLoading] = useState(true);
-  const { setError, setMessage } = useAlertMessages();
-  const [busy, setBusy] = useState(false);
-
-  const load = useCallback(async () => {
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { router.replace("/login"); return; }
-    const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id).eq("is_active", true);
-    if (!roles?.some((item) => item.role === "director_general")) {
-      setError("گزارش‌گیری و خروجی اطلاعات فقط برای مدیرکل مجاز است.");
-      setLoading(false);
-      return;
-    }
-    const meetingRows: Meeting[] = [];
-    for (let offset = 0; ; offset += 500) {
-      const { data, error: meetingError } = await supabase.from("meetings")
-        .select("id,meeting_date,start_time,subject,description,status,cancellation_reason,postponement_reason")
-        .order("meeting_date", { ascending: false }).range(offset, offset + 499);
-      if (meetingError) { setError("دریافت کامل جلسات برای گزارش‌گیری ممکن نشد."); setLoading(false); return; }
-      const page = (data || []) as Meeting[];
-      meetingRows.push(...page);
-      if (page.length < 500) break;
-    }
-    const ids = meetingRows.map((meeting) => meeting.id);
-    const guests: Guest[] = [];
-    const actions: Action[] = [];
-    for (let index = 0; index < ids.length; index += 100) {
-      const batch = ids.slice(index, index + 100);
-      for (let offset = 0; ; offset += 500) {
-        const [{ data: guestData, error: guestError }, { data: actionData, error: actionError }] = await Promise.all([
-          supabase.from("meeting_guests").select("meeting_id,guest_name,organization,position").in("meeting_id", batch).range(offset, offset + 499),
-          supabase.from("actions").select("meeting_id,title,description,due_at,priority,status").in("meeting_id", batch).range(offset, offset + 499),
-        ]);
-        if (guestError || actionError) { setError("دریافت مهمانان یا اقدامات مرتبط برای گزارش‌گیری ممکن نشد."); setLoading(false); return; }
-        guests.push(...((guestData || []) as Guest[]));
-        actions.push(...((actionData || []) as Action[]));
-        if ((guestData?.length ?? 0) < 500 && (actionData?.length ?? 0) < 500) break;
-      }
-    }
-    const result = meetingRows.map((meeting) => ({
-      ...meeting,
-      guests: guests.filter((guest) => guest.meeting_id === meeting.id).map((guest) => [guest.guest_name, guest.organization, guest.position].filter(Boolean).join("، ")).join(" | "),
-      actions: actions.filter((action) => action.meeting_id === meeting.id).map((action) => [action.title, statusLabels[action.status] || "وضعیت نامشخص", priorityLabels[action.priority] || "نامشخص", action.due_at ? new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeZone: "Asia/Tehran" }).format(new Date(action.due_at)) : "بدون مهلت", action.description].join(" — ")).join(" | "),
-    }));
-    setRows(result);
-    setLoading(false);
-  }, [router]);
-
-  useEffect(() => { void load(); }, [load]);
-
-  const toISODate = (date: Date | null) => date ? [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-") : "";
-  const from = toISODate(dateRange.from);
-  const to = toISODate(dateRange.to);
-  const filtered = useMemo(() => rows.filter((row) =>
-    (!from || row.meeting_date >= from) && (!to || row.meeting_date <= to) && (status === "all" || row.status === status),
-  ), [rows, from, to, status]);
-
-  async function logExport(format: "xlsx" | "csv" | "pdf") {
-    const { data: { user } } = await createClient().auth.getUser();
-    if (!user) { router.replace("/login"); return false; }
-    const { error: logError } = await createClient().from("export_logs").insert({
-      exported_by: user.id, export_format: format, filters: { from: from || null, to: to || null, status }, row_count: filtered.length,
-    });
-    if (logError) { setError("ثبت سابقه خروجی ممکن نشد؛ برای حفظ ثبت رویداد، خروجی انجام نشد."); return false; }
-    return true;
+ const load=useCallback(async()=>{
+  const supabase=createClient();
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user){router.replace("/login");return;}
+  const {data:roles}=await supabase.from("user_roles").select("role").eq("user_id",user.id).eq("is_active",true);
+  if(!roles?.some(x=>x.role==="director_general")){setError("گزارش‌گیری و خروجی اطلاعات فقط برای مدیرکل مجاز است.");setLoading(false);return;}
+  const meetingRows:Meeting[]=[];
+  for(let offset=0;;offset+=500){
+   const {data,error}=await supabase.from("meetings").select("id,meeting_date,start_time,end_time,subject,description,status,cancellation_reason,postponement_reason").order("meeting_date",{ascending:false}).range(offset,offset+499);
+   if(error){setError("دریافت کامل جلسات برای گزارش‌گیری ممکن نشد.");setLoading(false);return;}
+   const page=(data||[]) as Meeting[];meetingRows.push(...page);if(page.length<500)break;
   }
-
-  async function exportCsv() {
-    if (!previewOpen) { setError("ابتدا پیش‌نمایش گزارش را مشاهده و بررسی کنید."); return; }
-    setBusy(true); setError(""); setMessage("");
-    if (!await logExport("csv")) { setBusy(false); return; }
-    const headers = ["تاریخ", "ساعت", "موضوع جلسه", "وضعیت", "مهمانان", "توضیحات", "دلیل لغو", "دلیل تعویق", "اقدامات و مصوبات"];
-    const lines = filtered.map((row) => [
-      new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(row.meeting_date + "T12:00:00Z")), row.start_time, row.subject, statusLabels[row.status] || "وضعیت نامشخص",
-      row.guests, row.description || "", row.cancellation_reason || "", row.postponement_reason || "", row.actions,
-    ].map(csvCell).join(","));
-    const blob = new Blob(["\uFEFF", headers.map(csvCell).join(","), "\r\n", lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url; anchor.download = `meetings-export-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
-    setMessage("خروجی CSV سازگار با Excel تهیه و سابقه آن ثبت شد.");
-    setBusy(false);
-  }
-
-  async function exportXlsx() {
-    if (!previewOpen) { setError("ابتدا پیش‌نمایش گزارش را مشاهده و بررسی کنید."); return; }
-    setBusy(true); setError(""); setMessage("");
-    if (!await logExport("xlsx")) { setBusy(false); return; }
-    const headers = ["تاریخ", "ساعت", "موضوع جلسه", "وضعیت", "مهمانان", "توضیحات", "دلیل لغو", "دلیل تعویق", "اقدامات و مصوبات"];
-    const data = filtered.map((row) => [
-      new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(row.meeting_date + "T12:00:00Z")),
-      row.start_time, row.subject, statusLabels[row.status] || "وضعیت نامشخص", row.guests, row.description || "",
-      row.cancellation_reason || "", row.postponement_reason || "", row.actions,
+  const ids=meetingRows.map(x=>x.id), guestRows:Guest[]=[], actionRows:Action[]=[];
+  for(let i=0;i<ids.length;i+=100){
+   const batch=ids.slice(i,i+100);
+   for(let offset=0;;offset+=500){
+    const [{data:g,error:ge},{data:a,error:ae}]=await Promise.all([
+     supabase.from("meeting_guests").select("meeting_id,guest_name,organization,position").in("meeting_id",batch).range(offset,offset+499),
+     supabase.from("actions").select("id,meeting_id,title,description,created_at,due_at,priority,status").in("meeting_id",batch).range(offset,offset+499)
     ]);
-    const blob = createMeetingsXlsx(headers, data);
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url; anchor.download = `meetings-export-${new Date().toISOString().slice(0, 10)}.xlsx`;
-    document.body.appendChild(anchor); anchor.click(); anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setMessage("فایل واقعی XLSX تهیه و سابقه دریافت آن ثبت شد.");
-    setBusy(false);
+    if(ge||ae){setError("دریافت مهمانان یا اقدامات مرتبط برای گزارش‌گیری ممکن نشد.");setLoading(false);return;}
+    guestRows.push(...((g||[]) as Guest[]));actionRows.push(...((a||[]) as Action[]));
+    if((g?.length??0)<500&&(a?.length??0)<500)break;
+   }
   }
-
-  async function exportPdf() {
-    if (!previewOpen) { setError("ابتدا پیش‌نمایش گزارش را مشاهده و بررسی کنید."); return; }
-    setBusy(true); setError(""); setMessage("");
-    if (!await logExport("pdf")) { setBusy(false); return; }
-    setMessage("پنجره چاپ باز می‌شود؛ مقصد را «ذخیره به‌صورت PDF» انتخاب کنید.");
-    setBusy(false);
-    window.print();
+  const actionIds=actionRows.map(x=>x.id), assignmentRows:Assignment[]=[], reportRows:Report[]=[];
+  for(let i=0;i<actionIds.length;i+=100){
+   const batch=actionIds.slice(i,i+100);
+   const [{data:as,error:ase},{data:rp,error:rpe}]=await Promise.all([
+    supabase.from("action_assignments").select("action_id,assignee_id,is_current").in("action_id",batch).eq("is_current",true),
+    supabase.from("action_reports").select("action_id,report_text,progress_percent,review_status,submitted_at").in("action_id",batch).order("submitted_at",{ascending:false})
+   ]);
+   if(ase||rpe){setError("دریافت مسئولان یا گزارش پیشرفت اقدامات ممکن نشد.");setLoading(false);return;}
+   assignmentRows.push(...((as||[]) as Assignment[]));reportRows.push(...((rp||[]) as Report[]));
   }
+  const userIds=[...new Set(assignmentRows.map(x=>x.assignee_id))];
+  const people:Profile[]=[];
+  for(let i=0;i<userIds.length;i+=100){
+   const {data,error}=await supabase.from("profiles").select("id,full_name").in("id",userIds.slice(i,i+100));
+   if(error){setError("دریافت نام مسئولان اقدامات ممکن نشد.");setLoading(false);return;}
+   people.push(...((data||[]) as Profile[]));
+  }
+  const latestReports:Record<string,Report>={};
+  for(const report of reportRows){if(!latestReports[report.action_id])latestReports[report.action_id]=report;}
+  setRows(meetingRows);setGuests(guestRows);setActions(actionRows);setAssignments(assignmentRows);
+  setProfiles(Object.fromEntries(people.map(x=>[x.id,x.full_name])));setReports(latestReports);setLoading(false);
+ },[router,setError]);
 
-  return (
-    <main className="min-h-screen bg-white px-5 py-8 sm:px-8">
-      <div className="mx-auto max-w-6xl">
-        <div className="print:hidden"><button onClick={() => router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← داشبورد</button>
-          <h1 className="mt-5 text-2xl font-black">گزارش‌گیری و خروجی اطلاعات</h1>
-          <p className="mt-2 text-sm leading-7 text-[#818169]">این بخش صرفاً در اختیار مدیرکل است. تمام خروجی‌ها در سابقه سامانه ثبت می‌شوند.</p>
-          
-          
-          <section className="mt-6 grid gap-4 rounded-2xl border border-[#1A3537]/10 bg-white p-5 sm:grid-cols-2">
-            <label className="text-sm font-bold">بازه زمانی گزارش<div className="mt-2"><DateRangePicker value={dateRange} onChange={(range) => { setDateRange(range); setPreviewOpen(false); }} /></div></label>
-            <label className="text-sm font-bold">وضعیت جلسه<select value={status} onChange={(event) => { setStatus(event.target.value); setPreviewOpen(false); }} className="mt-2 w-full rounded-xl border bg-white px-3 py-3 font-normal"><option value="all">همه وضعیت‌ها</option>{Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-            <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><span className="me-auto text-sm text-[#68756D]">{new Intl.NumberFormat("fa-IR").format(filtered.length)} جلسه در نتایج</span><button disabled={busy || loading} onClick={() => { setPreviewOpen(true); setError(""); }} className="rounded-xl border border-[#17794F]/30 bg-[#F3F5F1] px-5 py-3 text-sm font-bold text-[#17794F] disabled:opacity-50">مشاهده پیش‌نمایش</button><button disabled={busy || loading || !previewOpen} onClick={() => void exportCsv()} className="rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">دریافت CSV</button><button disabled={busy || loading || !previewOpen} onClick={() => void exportXlsx()} className="rounded-xl bg-[#1A3537] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">دریافت Excel</button><button disabled={busy || loading || !previewOpen} onClick={() => void exportPdf()} className="rounded-xl border border-[#17794F]/30 px-5 py-3 text-sm font-bold text-[#17794F] disabled:opacity-40">ذخیره PDF</button></div>
-          </section>
-        </div>
-        <section className="mt-8 print:mt-0">
-          <h2 className="mb-4 text-lg font-black">پیش‌نمایش گزارش</h2>
-          {!previewOpen ? <p className="rounded-2xl border border-dashed border-[#1A3537]/20 bg-white p-10 text-center text-sm text-[#68756D]">برای مشاهده داده‌های نهایی، فیلترها را تعیین و دکمه «مشاهده پیش‌نمایش» را انتخاب کنید.</p> : loading ? <p className="py-12 text-center text-sm text-[#818169]">در حال بارگذاری…</p> : filtered.length === 0 ? <p className="rounded-xl border border-dashed p-8 text-center text-sm text-[#818169]">جلسه‌ای با این فیلترها یافت نشد.</p> :
-            <div className="overflow-x-auto rounded-2xl border border-[#1A3537]/10 bg-white print:overflow-visible"><table className="w-full min-w-[1250px] text-right text-xs print:min-w-0 print:text-[9px]"><thead className="bg-[#EEEFE3] print:bg-gray-100"><tr>{["تاریخ","ساعت","موضوع","وضعیت","مهمانان","توضیحات","دلیل لغو","دلیل تعویق","اقدامات و مصوبات"].map((item) => <th key={item} className="p-3 font-black print:p-1">{item}</th>)}</tr></thead><tbody>{filtered.map((row) => <tr key={row.id} className="border-t border-[#1A3537]/10 print:break-inside-avoid"><td className="p-3 print:p-1">{new Intl.DateTimeFormat("fa-IR-u-ca-persian").format(new Date(row.meeting_date + "T12:00:00Z"))}</td><td className="p-3 print:p-1" dir="ltr">{row.start_time.slice(0, 5)}</td><td className="p-3 font-bold print:p-1">{row.subject}</td><td className="p-3 print:p-1">{statusLabels[row.status] || "وضعیت نامشخص"}</td><td className="max-w-56 whitespace-pre-wrap p-3 print:p-1">{row.guests || "—"}</td><td className="max-w-64 whitespace-pre-wrap p-3 print:p-1">{row.description || "—"}</td><td className="max-w-48 whitespace-pre-wrap p-3 print:p-1">{row.cancellation_reason || "—"}</td><td className="max-w-48 whitespace-pre-wrap p-3 print:p-1">{row.postponement_reason || "—"}</td><td className="max-w-80 whitespace-pre-wrap p-3 print:p-1">{row.actions || "—"}</td></tr>)}</tbody></table></div>}
-        </section>
-      </div>
-    </main>
-  );
+ useEffect(()=>{void load();},[load]);
+ const toISODate=(date:Date|null)=>date?[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-"):"";
+ const from=toISODate(dateRange.from),to=toISODate(dateRange.to);
+ const filtered=useMemo(()=>rows.filter(row=>(!from||row.meeting_date>=from)&&(!to||row.meeting_date<=to)&&(status==="all"||row.status===status)),[rows,from,to,status]);
+ const filteredIds=new Set(filtered.map(x=>x.id));
+ const visibleGuests=guests.filter(x=>filteredIds.has(x.meeting_id));
+ const visibleActions=actions.filter(x=>filteredIds.has(x.meeting_id));
+ const meetingById=useMemo(()=>Object.fromEntries(rows.map(x=>[x.id,x])),[rows]);
+ const assigneeByAction=useMemo(()=>Object.fromEntries(assignments.map(x=>[x.action_id,profiles[x.assignee_id]||"نامشخص"])),[assignments,profiles]);
+
+ async function logExport(format:"xlsx"|"csv"|"pdf"){
+  const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();
+  if(!user){router.replace("/login");return false;}
+  const {error}=await supabase.from("export_logs").insert({exported_by:user.id,export_format:format,filters:{from:from||null,to:to||null,status},row_count:filtered.length});
+  if(error){setError("ثبت سابقه خروجی ممکن نشد؛ برای حفظ ثبت رویداد، خروجی انجام نشد.");return false;}return true;
+ }
+ function sheets():WorkbookSheet[]{
+  const meetingSheet:WorkbookSheet={name:"برنامه جلسات",headers:["تاریخ جلسه","ساعت شروع","ساعت پایان","موضوع جلسه","وضعیت جلسه","توضیحات","دلیل لغو","دلیل تعویق"],widths:[18,13,13,34,20,45,35,35],rows:filtered.map(m=>[dateLabel(m.meeting_date),shortTime(m.start_time),shortTime(m.end_time),m.subject,statusLabels[m.status]||"وضعیت نامشخص",m.description||"—",m.cancellation_reason||"—",m.postponement_reason||"—"])};
+  const guestSheet:WorkbookSheet={name:"مهمانان",headers:["تاریخ جلسه","موضوع جلسه","نام مهمان","سازمان","سمت"],widths:[18,34,25,28,24],rows:visibleGuests.map(g=>{const m=meetingById[g.meeting_id];return[m?dateLabel(m.meeting_date):"—",m?.subject||"—",g.guest_name,g.organization||"—",g.position||"—"];})};
+  const actionSheet:WorkbookSheet={name:"اقدامات و مصوبات",headers:["تاریخ جلسه","موضوع جلسه","عنوان اقدام","شرح اقدام","مسئول پیگیری","مهلت انجام","اولویت","وضعیت اقدام","درصد پیشرفت آخرین گزارش","آخرین گزارش پیشرفت","وضعیت بررسی گزارش"],widths:[18,32,30,42,24,20,14,20,18,42,20],rows:visibleActions.map(a=>{const m=meetingById[a.meeting_id],r=reports[a.id];return[m?dateLabel(m.meeting_date):"—",m?.subject||"—",a.title,a.description||"—",assigneeByAction[a.id]||"تعیین نشده",a.due_at?dateTimeLabel(a.due_at):"بدون مهلت",priorityLabels[a.priority]||"نامشخص",actionStatusLabels[a.status]||"وضعیت نامشخص",r?.progress_percent==null?"—":faNumber(r.progress_percent)+"٪",r?.report_text||"گزارشی ثبت نشده",r?reportStatusLabels[r.review_status]||"وضعیت نامشخص":"—"];})};
+  return [meetingSheet,guestSheet,actionSheet];
+ }
+ async function exportXlsx(){
+  if(!previewOpen){setError("ابتدا پیش‌نمایش گزارش را مشاهده و بررسی کنید.");return;}
+  setBusy(true);setError("");setMessage("");
+  if(!await logExport("xlsx")){setBusy(false);return;}
+  try{
+   const blob=createWorkbookXlsx(sheets()),url=URL.createObjectURL(blob),a=document.createElement("a");
+   a.href=url;a.download=`گزارش-جلسات-${new Date().toISOString().slice(0,10)}.xlsx`;
+   document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);
+   setMessage("فایل Excel سه‌برگه‌ای با ستون‌بندی مستقل، قالب‌بندی فارسی و سابقه خروجی تهیه شد.");
+  }catch{setError("ساخت فایل Excel با خطا مواجه شد.");}
+  setBusy(false);
+ }
+ async function exportCsv(){
+  if(!previewOpen){setError("ابتدا پیش‌نمایش گزارش را مشاهده و بررسی کنید.");return;}
+  setBusy(true);setError("");setMessage("");
+  if(!await logExport("csv")){setBusy(false);return;}
+  const headers=["تاریخ جلسه","ساعت شروع","ساعت پایان","موضوع جلسه","وضعیت جلسه","توضیحات","دلیل لغو","دلیل تعویق"];
+  const quote=(v:unknown)=>{const s=String(v??"");const safe=/^[\\u0000-\\u0020]*[=+\\-@]/.test(s)?"'"+s:s;return '"'+safe.replace(/"/g,'""')+'"';};
+  const lines=filtered.map(m=>[dateLabel(m.meeting_date),shortTime(m.start_time),shortTime(m.end_time),m.subject,statusLabels[m.status]||"وضعیت نامشخص",m.description||"",m.cancellation_reason||"",m.postponement_reason||""].map(quote).join(","));
+  const blob=new Blob(["\\uFEFF",headers.map(quote).join(","),"\\r\\n",lines.join("\\r\\n")],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="گزارش-جلسات.csv";document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  setMessage("خروجی CSV تهیه و سابقه آن ثبت شد.");setBusy(false);
+ }
+ async function exportPdf(){
+  if(!previewOpen){setError("ابتدا پیش‌نمایش گزارش را مشاهده و بررسی کنید.");return;}
+  setBusy(true);setError("");setMessage("");
+  if(!await logExport("pdf")){setBusy(false);return;}
+  setBusy(false);window.print();
+ }
+ const dateRangeText=from||to?`از ${from?dateLabel(from):"ابتدای بازه"} تا ${to?dateLabel(to):"امروز"}`:"تمام بازه‌ها";
+ const th="border border-[#1A3537]/20 bg-[#1A3537] px-2 py-2 text-right font-bold text-white";
+ const td="border border-[#1A3537]/15 px-2 py-2 align-top";
+ return <main className="min-h-screen bg-white px-5 py-8 sm:px-8">
+  <div className="mx-auto max-w-6xl print:hidden">
+   <button onClick={()=>router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← داشبورد</button>
+   <h1 className="mt-5 text-2xl font-black">گزارش‌گیری و خروجی اطلاعات</h1>
+   <p className="mt-2 text-sm leading-7 text-[#818169]">گزارش کامل جلسات، مهمانان و اقدامات؛ خروجی‌ها فقط برای مدیرکل فعال است و در سوابق سامانه ثبت می‌شود.</p>
+   <section className="mt-6 grid gap-4 rounded-2xl border border-[#1A3537]/10 bg-[#F8FAF7] p-5 sm:grid-cols-2">
+    <label className="text-sm font-bold">بازه زمانی گزارش<div className="mt-2"><DateRangePicker value={dateRange} onChange={v=>{setDateRange(v);setPreviewOpen(false);}}/></div></label>
+    <label className="text-sm font-bold">وضعیت جلسه<select value={status} onChange={e=>{setStatus(e.target.value);setPreviewOpen(false);}} className="mt-2 w-full rounded-xl border bg-white px-3 py-3 font-normal"><option value="all">همه وضعیت‌ها</option>{Object.entries(statusLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+    <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><span className="me-auto text-sm text-[#68756D]">{faNumber(filtered.length)} جلسه، {faNumber(visibleGuests.length)} مهمان و {faNumber(visibleActions.length)} اقدام</span>
+     <button disabled={busy||loading} onClick={()=>{setPreviewOpen(true);setError("");}} className="rounded-xl border border-[#17794F]/30 bg-white px-5 py-3 text-sm font-bold text-[#17794F] disabled:opacity-50">مشاهده پیش‌نمایش</button>
+     <button disabled={busy||loading||!previewOpen} onClick={()=>void exportCsv()} className="rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">دریافت CSV</button>
+     <button disabled={busy||loading||!previewOpen} onClick={()=>void exportXlsx()} className="rounded-xl bg-[#1A3537] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">دریافت Excel</button>
+     <button disabled={busy||loading||!previewOpen} onClick={()=>void exportPdf()} className="rounded-xl border border-[#17794F]/30 bg-[#EEEFE3] px-5 py-3 text-sm font-bold text-[#17794F] disabled:opacity-40">ذخیره PDF</button>
+    </div>
+   </section>
+   <section className="mt-8">
+    <h2 className="mb-4 text-lg font-black">پیش‌نمایش برنامه جلسات</h2>
+    {!previewOpen?<p className="rounded-2xl border border-dashed border-[#1A3537]/20 p-10 text-center text-sm text-[#68756D]">فیلترها را تعیین و پیش‌نمایش را انتخاب کنید.</p>:loading?<p className="py-12 text-center">در حال بارگذاری…</p>:filtered.length===0?<p className="rounded-xl border border-dashed p-8 text-center">جلسه‌ای با این فیلترها یافت نشد.</p>:
+     <div className="overflow-x-auto rounded-2xl border border-[#1A3537]/10"><table className="w-full min-w-[950px] text-right text-xs"><thead className="bg-[#EEEFE3]"><tr>{["تاریخ","شروع","پایان","موضوع","وضعیت","تعداد مهمان","تعداد اقدام","توضیحات"].map(x=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody>{filtered.map(m=><tr key={m.id} className="border-t border-[#1A3537]/10"><td className="p-3">{dateLabel(m.meeting_date)}</td><td className="p-3" dir="ltr">{shortTime(m.start_time)}</td><td className="p-3" dir="ltr">{shortTime(m.end_time)}</td><td className="p-3 font-bold">{m.subject}</td><td className="p-3">{statusLabels[m.status]||"وضعیت نامشخص"}</td><td className="p-3">{faNumber(guests.filter(g=>g.meeting_id===m.id).length)}</td><td className="p-3">{faNumber(actions.filter(a=>a.meeting_id===m.id).length)}</td><td className="p-3">{m.description||"—"}</td></tr>)}</tbody></table></div>}
+   </section>
+  </div>
+  <section className="print-report hidden">
+   <header className="mb-5 border-b-4 border-[#17794F] pb-4 text-center">
+    <p className="text-sm font-bold text-[#17794F]">سامانه سامان‌دهی و مدیریت جلسات</p>
+    <h1 className="mt-2 text-3xl font-black text-[#1A3537]">گزارش جامع برنامه جلسات</h1>
+    <p className="mt-2 text-sm text-[#68756D]">{dateRangeText} | فیلتر وضعیت: {status==="all"?"همه وضعیت‌ها":statusLabels[status]||"وضعیت نامشخص"}</p>
+    <p className="mt-1 text-xs text-[#68756D]">تعداد جلسات: {faNumber(filtered.length)} | مهمانان: {faNumber(visibleGuests.length)} | اقدامات: {faNumber(visibleActions.length)}</p>
+   </header>
+   <h2 className="mb-2 text-lg font-black text-[#17794F]">۱. برنامه جلسات</h2>
+   <table className="mb-6 w-full border-collapse text-[9pt]"><thead><tr>{["تاریخ","شروع","پایان","موضوع جلسه","وضعیت","توضیحات","دلیل لغو","دلیل تعویق"].map(x=><th className={th} key={x}>{x}</th>)}</tr></thead><tbody>{filtered.map(m=><tr key={m.id}><td className={td}>{dateLabel(m.meeting_date)}</td><td className={td} dir="ltr">{shortTime(m.start_time)}</td><td className={td} dir="ltr">{shortTime(m.end_time)}</td><td className={td}>{m.subject}</td><td className={td}>{statusLabels[m.status]||"وضعیت نامشخص"}</td><td className={td}>{m.description||"—"}</td><td className={td}>{m.cancellation_reason||"—"}</td><td className={td}>{m.postponement_reason||"—"}</td></tr>)}</tbody></table>
+   <h2 className="mb-2 text-lg font-black text-[#17794F]">۲. فهرست مهمانان</h2>
+   <table className="mb-6 w-full border-collapse text-[9pt]"><thead><tr>{["تاریخ جلسه","موضوع جلسه","نام مهمان","سازمان","سمت"].map(x=><th className={th} key={x}>{x}</th>)}</tr></thead><tbody>{visibleGuests.map((g,i)=>{const m=meetingById[g.meeting_id];return <tr key={i}><td className={td}>{m?dateLabel(m.meeting_date):"—"}</td><td className={td}>{m?.subject||"—"}</td><td className={td}>{g.guest_name}</td><td className={td}>{g.organization||"—"}</td><td className={td}>{g.position||"—"}</td></tr>;})}</tbody></table>
+   <h2 className="mb-2 text-lg font-black text-[#17794F]">۳. اقدامات و مصوبات</h2>
+   <table className="w-full border-collapse text-[9pt]"><thead><tr>{["تاریخ جلسه","موضوع جلسه","عنوان اقدام","شرح اقدام","مسئول","مهلت","اولویت","وضعیت","پیشرفت","آخرین گزارش"].map(x=><th className={th} key={x}>{x}</th>)}</tr></thead><tbody>{visibleActions.map(a=>{const m=meetingById[a.meeting_id],r=reports[a.id];return <tr key={a.id}><td className={td}>{m?dateLabel(m.meeting_date):"—"}</td><td className={td}>{m?.subject||"—"}</td><td className={td}>{a.title}</td><td className={td}>{a.description||"—"}</td><td className={td}>{assigneeByAction[a.id]||"تعیین نشده"}</td><td className={td}>{a.due_at?dateTimeLabel(a.due_at):"—"}</td><td className={td}>{priorityLabels[a.priority]||"نامشخص"}</td><td className={td}>{actionStatusLabels[a.status]||"وضعیت نامشخص"}</td><td className={td}>{r?.progress_percent==null?"—":faNumber(r.progress_percent)+"٪"}</td><td className={td}>{r?.report_text||"—"}</td></tr>;})}</tbody></table>
+   <footer className="mt-5 border-t border-[#1A3537]/20 pt-2 text-center text-[8pt] text-[#68756D]">این گزارش از سامانه مدیریت جلسات استخراج شده است.</footer>
+  </section>
+ </main>;
 }
