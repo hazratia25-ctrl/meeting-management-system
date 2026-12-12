@@ -23,7 +23,7 @@ const labels: Record<string, string> = {
   in_progress: "در حال برگزاری",
   completed: "برگزارشده",
   in_follow_up: "در حال پیگیری",
-  closed: "خاتمه‌یافته",\n  in_follow_up: "در حال پیگیری",\n  closed: "خاتمه‌یافته",
+  closed: "خاتمه‌یافته",
   cancelled: "لغوشده",
   postponed: "به تعویق افتاده",
   rejected: "ردشده",
@@ -123,7 +123,7 @@ export default function MeetingListPage() {
     {
       key: "status",
       header: "وضعیت",
-      cell: (meeting) => <span className="inline-flex rounded-full bg-[#EEEFE3] px-3 py-1.5 text-xs font-bold text-[#17794F]">{labels[meeting.status] || meeting.status}</span>,
+      cell: (meeting) => <span className="inline-flex rounded-full bg-[#EEEFE3] px-3 py-1.5 text-xs font-bold text-[#17794F]">{labels[meeting.status] || "وضعیت نامشخص"}</span>,
     },
   ];
 
