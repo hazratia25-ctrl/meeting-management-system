@@ -116,7 +116,7 @@ export default function ExportsPage(){
     joined(acts.map(x=>x.title)),joined(acts.map(x=>x.description||"—")),joined(acts.map(x=>assigneeByAction[x.id]||"تعیین نشده")),
     joined(acts.map(x=>x.due_at?dateTimeLabel(x.due_at):"بدون مهلت")),joined(acts.map(x=>priorityLabels[x.priority]||"نامشخص")),
     joined(acts.map(x=>actionStatusLabels[x.status]||"وضعیت نامشخص")),
-    joined(acts.map(x=>reports[x.id]?.progress_percent==null?"—":faNumber(reports[x.id].progress_percent)+"٪")),
+    joined(acts.map(x=>{const progress=reports[x.id]?.progress_percent;return progress==null?"—":faNumber(progress)+"٪";})),
     joined(acts.map(x=>reports[x.id]?.report_text||"گزارشی ثبت نشده")),
     joined(acts.map(x=>reports[x.id]?reportStatusLabels[reports[x.id].review_status]||"وضعیت نامشخص":"—"))
    ];
