@@ -15,6 +15,7 @@ export default function LoginPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState("");
   const [busy, setBusy] = useState(false);
   const { setError, setMessage } = useAlertMessages();
@@ -56,7 +57,7 @@ export default function LoginPage() {
       <form onSubmit={submit} className="mt-6 space-y-5">
         {mode==="signup" && <label className="block text-sm font-bold">نام و نام خانوادگی<input required minLength={3} maxLength={120} value={fullName} onChange={e=>setFullName(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal outline-none focus:border-[#17794F]" /></label>}
         <label htmlFor="login-username" className="block text-sm font-bold">نام کاربری<input id="login-username" name="username" type="text" required minLength={3} maxLength={40} autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={e=>setUsername(e.target.value.toLowerCase())} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-left font-normal outline-none focus:border-[#17794F]" placeholder="username" /></label>
-        <label htmlFor="login-password" className="block text-sm font-bold">گذرواژه شش‌رقمی<input id="login-password" name="password" type="password" required inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} autoComplete={mode==="signin"?"current-password":"new-password"} value={password} onChange={e=>setPassword(e.target.value.replace(/[^0-9]/g,"").slice(0,6))} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-left tracking-[0.4em] font-normal outline-none focus:border-[#17794F]" placeholder="••••••" /></label>
+        <div><label htmlFor="login-password" className="block text-sm font-bold">گذرواژه شش‌رقمی</label><div className="relative mt-2"><input id="login-password" name="password" type={mode==="signup" || showPassword ? "text" : "password"} required inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} autoComplete={mode==="signin"?"current-password":"new-password"} value={password} onChange={e=>setPassword(e.target.value.replace(/[^0-9]/g,"").slice(0,6))} dir="ltr" className="w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 pr-20 text-left tracking-[0.4em] font-normal outline-none focus:border-[#17794F]" placeholder="••••••" />{mode==="signin" && <button type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?"پنهان کردن رمز عبور":"نمایش رمز عبور"} className="absolute inset-y-0 right-3 my-auto h-9 rounded-lg px-2 text-xs font-bold text-[#17794F]">{showPassword?"پنهان":"نمایش"}</button>}</div></div>
         
         <button disabled={busy} className="w-full rounded-xl bg-[#17794F] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#125f3e] disabled:opacity-60">{busy?"در حال بررسی…":mode==="signin"?"ورود به سامانه":"ثبت درخواست"}</button>
       </form>
