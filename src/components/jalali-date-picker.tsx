@@ -22,7 +22,7 @@ export default function JalaliDatePicker({ value, onChange, required }: Props) {
     : "تاریخی انتخاب نشده است";
 
   return (
-    <CalendarProvider timeZone="Asia/Tehran" secondary="hijri" weekend={[6]}>
+    <CalendarProvider timeZone="Asia/Tehran" secondary={null} weekend={[6]}>
       <div className="w-full min-w-0 space-y-3">
         <section className="w-full min-w-0 overflow-hidden rounded-2xl border border-[#1A3537]/10 bg-white p-3 sm:p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
