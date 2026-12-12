@@ -141,7 +141,7 @@ export default function ChatPage() {
         </div>
         <div className="border-t border-[#1A3537]/10 p-4"><h3 className="text-xs font-black">شروع گفت‌وگوی خصوصی</h3><p className="mt-1 text-[10px] text-[#818169]">یکی از همکاران را انتخاب کنید.</p></div>
         <div className="max-h-[260px] space-y-1 overflow-y-auto px-3 pb-4">
-          {contacts.map((person) => <button key={person.user_id} onClick={() => void openPrivateChat(person.user_id)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-right transition hover:bg-[#EEEFE3]">
+          {contacts.map((person) => <button key={person.user_id} onClick={() => void openPrivateChat(person.user_id)} className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-right transition hover:bg-[#EEEFE3]">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#17794F]/10 text-xs font-black text-[#17794F]">{person.full_name.slice(0,1)}</span>
             <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold">{person.full_name}</span><span className="mt-1 block text-[10px] text-[#818169]">{roleLabels[person.role] || "کاربر"}</span></span>
             <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-xl text-[#17794F] transition group-hover:bg-white"><svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8z"/></svg></span>
