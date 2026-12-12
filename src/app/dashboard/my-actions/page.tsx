@@ -143,9 +143,9 @@ export default function MyActionsPage() {
           : rows.length === 0 ? <p className="mt-6 rounded-2xl border border-dashed p-10 text-center text-sm text-[#818169]">در حال حاضر اقدامی به شما ارجاع نشده است.</p>
           : <div className="mt-6 space-y-5">{rows.map((action) => (
             <article key={action.id} className="rounded-2xl border border-[#1A3537]/10 bg-white p-6">
-              <div className="flex flex-wrap justify-between gap-3"><h2 className="font-black">{action.title}</h2><span className="rounded-full bg-[#EEEFE3] px-3 py-1 text-xs font-bold text-[#17794F]">{states[action.status] || action.status}</span></div>
+              <div className="flex flex-wrap justify-between gap-3"><h2 className="font-black">{action.title}</h2><span className="rounded-full bg-[#EEEFE3] px-3 py-1 text-xs font-bold text-[#17794F]">{states[action.status] || "وضعیت نامشخص"}</span></div>
               <p className="mt-3 whitespace-pre-wrap text-sm leading-8 text-[#6B7280]">{action.description}</p>
-              <div className="mt-3 flex flex-wrap gap-4 text-xs text-[#818169]"><span>اولویت: {priorities[action.priority] || action.priority}</span>{action.due_at && <span>مهلت: {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeZone: "Asia/Tehran" }).format(new Date(action.due_at))}</span>}</div>
+              <div className="mt-3 flex flex-wrap gap-4 text-xs text-[#818169]"><span>اولویت: {priorities[action.priority] || "نامشخص"}</span>{action.due_at && <span>مهلت: {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeZone: "Asia/Tehran" }).format(new Date(action.due_at))}</span>}</div>
 
               <section className="mt-5 border-t border-[#1A3537]/10 pt-5">
                 <h3 className="text-sm font-bold">فایل‌های پشتیبان</h3>
