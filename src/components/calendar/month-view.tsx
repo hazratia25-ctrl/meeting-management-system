@@ -97,8 +97,8 @@ export function MonthView({
           nextLabel="هفته بعد"
         />
       )}
-      <div className="w-full overflow-hidden rounded-surface border-line bg-card">
-          <WeekdayHeader short={false} className="border-b bg-muted/40 text-[9px] leading-3 sm:text-[10px]" />
+      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-surface border-line bg-card">
+          <WeekdayHeader short={false} className="min-h-[30px] border-b bg-muted/40 text-[8px] leading-[10px] sm:min-h-[32px] sm:text-[10px] sm:leading-3" />
           <div role="grid" aria-label={`هفته ${title}`} className="grid grid-cols-7">
             {dates.map((date) => {
               const info = dayInfo(date, settings, today);
@@ -108,7 +108,7 @@ export function MonthView({
                   key={info.key}
                   role="row"
                   className={cn(
-                    "relative flex h-[54px] min-h-0 min-w-0 flex-col items-center overflow-hidden border-s px-0.5 py-0.5 first:border-s-0 sm:h-[60px] sm:px-1",
+                    "relative flex h-[42px] min-h-0 min-w-0 flex-col items-center overflow-hidden border-s px-0 py-0 first:border-s-0 sm:h-[48px] sm:px-1",
                     (info.holiday || info.isWeekend) && "bg-destructive/[0.045]",
                     selected === info.key && "bg-[#17794F]/[0.06]",
                   )}
