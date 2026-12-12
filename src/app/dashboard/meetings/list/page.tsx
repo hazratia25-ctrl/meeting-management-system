@@ -34,6 +34,7 @@ export default function MeetingListPage() {
   const { setError } = useAlertMessages();
   const [filter, setFilter] = useState("all");
   const [view, setView] = useState<"agenda" | "table">("agenda");
+  const [agendaDate, setAgendaDate] = useState<Date | null>(null);
 
   const load = useCallback(async () => {
     const supabase = createClient();
@@ -96,6 +97,8 @@ export default function MeetingListPage() {
     const [y, m, d] = earliest.split("-").map(Number);
     return new Date(y, m - 1, d, 12);
   }, [visible]);
+  useEffect(() => { setAgendaDate(agendaStart); }, [agendaStart]);
+
   const agendaDays = useMemo(() => {
     if (!visible.length) return 30;
     const latest = visible.reduce((a, b) => a.meeting_date > b.meeting_date ? a : b).meeting_date;
@@ -157,7 +160,8 @@ export default function MeetingListPage() {
             <CalendarProvider timeZone="Asia/Tehran" occasions={false}>
               <AgendaView
                 events={agendaEvents}
-                date={agendaStart}
+                date={agendaDate ?? agendaStart}
+                onDateChange={setAgendaDate}
                 days={agendaDays}
                 showOccasions={false}
                 onEventClick={(event) => router.push(`/dashboard/meetings/${event.id}`)}
