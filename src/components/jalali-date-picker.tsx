@@ -28,7 +28,7 @@ export default function JalaliDatePicker({ value, onChange, required }: Props) {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-black text-[#1A3537]">تقویم شمسی</h3>
-              <p className="mt-1 text-[11px] text-[#68756D]">جمعه‌ها، تعطیلات رسمی و مناسبت‌ها در خود تقویم مشخص شده‌اند.</p>
+              <p className="mt-1 text-[11px] text-[#68756D]">جمعه‌ها و تعطیلات با رنگ قرمز مشخص‌اند؛ فهرست مناسبت‌های این هفته زیر تقویم نمایش داده می‌شود.</p>
             </div>
             {required && <span className="text-[10px] font-bold text-[#C34D32]">انتخاب تاریخ الزامی است</span>}
           </div>
