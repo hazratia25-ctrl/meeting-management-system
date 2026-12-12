@@ -204,7 +204,8 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
                     onMonthChange={setVisibleMonth}
                     selected={selected}
                     onDayClick={(date) => chooseDate(date)}
-                    maxLanes={2}
+                    maxLanes={0}
+                    showEvents={false}
                     fixedWeeks
                     toolbar
                   />
