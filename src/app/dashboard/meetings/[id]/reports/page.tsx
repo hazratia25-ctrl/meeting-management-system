@@ -23,6 +23,8 @@ const reviewLabels: Record<string, string> = {
   pending: "در انتظار بررسی",
   approved: "تأییدشده",
   returned: "برگشت برای اصلاح",
+  rejected: "ردشده",
+  submitted_for_review: "در انتظار بررسی نهایی",
 };
 
 export default function MeetingReportsPage() {
