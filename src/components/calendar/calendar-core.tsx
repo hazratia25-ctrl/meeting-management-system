@@ -197,7 +197,7 @@ export function WeekdayHeader({ short, className }: { short?: boolean; className
   return (
     <div className={cn("grid grid-cols-7 text-center text-[11px] text-muted-foreground", className)} aria-hidden>
       {(short ? JALALI_WEEKDAYS_SHORT : JALALI_WEEKDAYS).map((d, i) => (
-        <span key={d} className={cn("py-1.5", weekend.includes(i) && "text-destructive/80")}>
+        <span key={d} className={cn("min-w-0 whitespace-normal break-words px-0.5 py-1 text-center leading-tight", weekend.includes(i) && "text-destructive/80")}>
           {d}
         </span>
       ))}
