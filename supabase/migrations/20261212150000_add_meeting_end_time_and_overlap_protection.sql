@@ -41,7 +41,7 @@ on public.meetings for each row execute function private.enforce_meeting_time_wi
 
 drop function if exists public.update_meeting_details(uuid, date, time without time zone, text, text, text[]);
 drop function if exists private.update_meeting_details(uuid, date, time without time zone, text, text, text[]);
-create function private.update_meeting_details(
+create or replace function private.update_meeting_details(
  p_meeting_id uuid,p_meeting_date date,p_start_time time without time zone,p_end_time time without time zone,
  p_subject text,p_description text,p_guest_names text[]
 ) returns uuid language plpgsql security definer set search_path = ''
@@ -89,7 +89,7 @@ begin
  return p_meeting_id;
 end;
 $$;
-create function public.update_meeting_details(
+create or replace function public.update_meeting_details(
  p_meeting_id uuid,p_meeting_date date,p_start_time time without time zone,p_end_time time without time zone,
  p_subject text,p_description text,p_guest_names text[]
 ) returns uuid language sql set search_path = ''
