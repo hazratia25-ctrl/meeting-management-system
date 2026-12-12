@@ -181,7 +181,7 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
   return (
     <>
       {(section === "calendar" || section === "all") && (
-        <section id="public-calendar" className="scroll-mt-6 bg-white px-6 py-12 sm:py-16 lg:px-10">
+        <section id="public-calendar" className="scroll-mt-6 bg-white px-2 py-12 sm:px-4 sm:py-16 lg:px-10">
           <div className="mx-auto max-w-7xl">
             <div className="mb-7 max-w-3xl">
               <p className="text-sm font-bold text-[#17794F]">تقویم عمومی</p>
@@ -192,7 +192,7 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
             </div>
 
             <div className="grid min-w-0 grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(18rem,.85fr)]">
-              <div className="w-full min-w-0 max-w-full overflow-hidden rounded-3xl border border-[#DCE8DF] bg-white p-3 shadow-sm sm:p-5">
+              <div className="w-full min-w-0 max-w-full overflow-hidden rounded-3xl border border-[#DCE8DF] bg-white p-2 shadow-sm sm:p-5">
                 <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2 sm:mb-4 sm:gap-3">
                   <h3 className="font-black text-[#1A3537]">تقویم شمسی جلسات</h3>
                   <span className="max-w-full rounded-full border border-[#DCE8DF] bg-[#F2F7F3] px-2 py-1 text-[10px] font-bold text-[#17794F] sm:px-3 sm:text-[11px]">منطقه زمانی تهران</span>
