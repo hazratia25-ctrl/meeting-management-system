@@ -102,12 +102,27 @@ export default function ExportsPage(){
   if(error){setError("ثبت سابقه خروجی ممکن نشد؛ برای حفظ ثبت رویداد، خروجی انجام نشد.");return false;}return true;
  }
  function sheets():WorkbookSheet[]{
-  const excelTitle="گزارش جامع برنامه جلسات";
-  const excelSubtitle=`${dateRangeText} | تعداد جلسات: ${faNumber(filtered.length)} | مهمانان: ${faNumber(visibleGuests.length)} | اقدامات و مصوبات: ${faNumber(visibleActions.length)}`;
-  const meetingSheet:WorkbookSheet={name:"برنامه جلسات",title:excelTitle,subtitle:excelSubtitle,headers:["تاریخ جلسه","ساعت شروع","ساعت پایان","موضوع جلسه","وضعیت جلسه","توضیحات","دلیل لغو","دلیل تعویق"],widths:[18,13,13,34,20,45,35,35],rows:filtered.map(m=>[dateLabel(m.meeting_date),shortTime(m.start_time),shortTime(m.end_time),m.subject,statusLabels[m.status]||"وضعیت نامشخص",m.description||"—",m.cancellation_reason||"—",m.postponement_reason||"—"])};
-  const guestSheet:WorkbookSheet={name:"مهمانان",title:excelTitle,subtitle:excelSubtitle,headers:["تاریخ جلسه","موضوع جلسه","نام مهمان","سازمان","سمت"],widths:[18,34,25,28,24],rows:visibleGuests.map(g=>{const m=meetingById[g.meeting_id];return[m?dateLabel(m.meeting_date):"—",m?.subject||"—",g.guest_name,g.organization||"—",g.position||"—"];})};
-  const actionSheet:WorkbookSheet={name:"اقدامات و مصوبات",title:excelTitle,subtitle:excelSubtitle,headers:["تاریخ جلسه","موضوع جلسه","عنوان اقدام","شرح اقدام","مسئول پیگیری","مهلت انجام","اولویت","وضعیت اقدام","درصد پیشرفت آخرین گزارش","آخرین گزارش پیشرفت","وضعیت بررسی گزارش"],widths:[18,32,30,42,24,20,14,20,18,42,20],rows:visibleActions.map(a=>{const m=meetingById[a.meeting_id],r=reports[a.id];return[m?dateLabel(m.meeting_date):"—",m?.subject||"—",a.title,a.description||"—",assigneeByAction[a.id]||"تعیین نشده",a.due_at?dateTimeLabel(a.due_at):"بدون مهلت",priorityLabels[a.priority]||"نامشخص",actionStatusLabels[a.status]||"وضعیت نامشخص",r?.progress_percent==null?"—":faNumber(r.progress_percent)+"٪",r?.report_text||"گزارشی ثبت نشده",r?reportStatusLabels[r.review_status]||"وضعیت نامشخص":"—"];})};
-  return [meetingSheet,guestSheet,actionSheet];
+  const excelTitle="سامانه سامان‌دهی و مدیریت جلسات";
+  const excelSubtitle=`گزارش جامع برنامه جلسات | ${dateRangeText} | تعداد جلسات: ${faNumber(filtered.length)} | مهمانان: ${faNumber(visibleGuests.length)} | اقدامات و مصوبات: ${faNumber(visibleActions.length)}`;
+  const headers=["تاریخ جلسه","ساعت شروع","ساعت پایان","موضوع جلسه","وضعیت جلسه","توضیحات و دلایل","نام مهمانان","سازمان مهمانان","سمت مهمانان","عنوان اقدامات و مصوبات","شرح اقدامات","مسئولان پیگیری","مهلت اقدامات","اولویت اقدامات","وضعیت اقدامات","درصد پیشرفت","آخرین گزارش پیشرفت","وضعیت بررسی گزارش"];
+  const widths=[18,13,13,34,20,42,30,28,24,34,42,25,22,14,20,16,42,20];
+  const rows=filtered.map(m=>{
+   const gs=visibleGuests.filter(g=>g.meeting_id===m.id);
+   const acts=visibleActions.filter(x=>x.meeting_id===m.id);
+   const notes=[m.description&&"شرح جلسه: "+m.description,m.cancellation_reason&&"دلیل لغو: "+m.cancellation_reason,m.postponement_reason&&"دلیل تعویق: "+m.postponement_reason].filter(Boolean);
+   const joined=(values:string[])=>values.length?values.join("\\n"):"—";
+   return [
+    dateLabel(m.meeting_date),shortTime(m.start_time),shortTime(m.end_time),m.subject,statusLabels[m.status]||"وضعیت نامشخص",joined(notes),
+    joined(gs.map(g=>g.guest_name)),joined(gs.map(g=>g.organization||"—")),joined(gs.map(g=>g.position||"—")),
+    joined(acts.map(x=>x.title)),joined(acts.map(x=>x.description||"—")),joined(acts.map(x=>assigneeByAction[x.id]||"تعیین نشده")),
+    joined(acts.map(x=>x.due_at?dateTimeLabel(x.due_at):"بدون مهلت")),joined(acts.map(x=>priorityLabels[x.priority]||"نامشخص")),
+    joined(acts.map(x=>actionStatusLabels[x.status]||"وضعیت نامشخص")),
+    joined(acts.map(x=>reports[x.id]?.progress_percent==null?"—":faNumber(reports[x.id].progress_percent)+"٪")),
+    joined(acts.map(x=>reports[x.id]?.report_text||"گزارشی ثبت نشده")),
+    joined(acts.map(x=>reports[x.id]?reportStatusLabels[reports[x.id].review_status]||"وضعیت نامشخص":"—"))
+   ];
+  });
+  return [{name:"گزارش جلسات",title:excelTitle,subtitle:excelSubtitle,headers,rows,widths}];
  }
  async function exportXlsx(){
   if(!previewOpen){setError("ابتدا پیش‌نمایش گزارش را مشاهده و بررسی کنید.");return;}
@@ -117,7 +132,7 @@ export default function ExportsPage(){
    const blob=createWorkbookXlsx(sheets()),url=URL.createObjectURL(blob),a=document.createElement("a");
    a.href=url;a.download=`گزارش-جلسات-${new Date().toISOString().slice(0,10)}.xlsx`;
    document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);
-   setMessage("فایل Excel سه‌برگه‌ای با ستون‌بندی مستقل، قالب‌بندی فارسی و سابقه خروجی تهیه شد.");
+   setMessage("فایل Excel تک‌برگه‌ای با همه مشخصات جلسات، مهمانان و اقدامات تهیه شد.");
   }catch{setError("ساخت فایل Excel با خطا مواجه شد.");}
   setBusy(false);
  }
