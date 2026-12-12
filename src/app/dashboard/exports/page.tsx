@@ -92,8 +92,7 @@ export default function ExportsPage(){
  const filteredIds=new Set(filtered.map(x=>x.id));
  const visibleGuests=guests.filter(x=>filteredIds.has(x.meeting_id));
  const visibleActions=actions.filter(x=>filteredIds.has(x.meeting_id));
- const meetingById=useMemo(()=>Object.fromEntries(rows.map(x=>[x.id,x])),[rows]);
- const assigneeByAction=useMemo(()=>Object.fromEntries(assignments.map(x=>[x.action_id,profiles[x.assignee_id]||"نامشخص"])),[assignments,profiles]);
+  const assigneeByAction=useMemo(()=>Object.fromEntries(assignments.map(x=>[x.action_id,profiles[x.assignee_id]||"نامشخص"])),[assignments,profiles]);
 
  async function logExport(format:"xlsx"|"csv"|"pdf"){
   const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();
@@ -109,8 +108,8 @@ export default function ExportsPage(){
   const rows=filtered.map(m=>{
    const gs=visibleGuests.filter(g=>g.meeting_id===m.id);
    const acts=visibleActions.filter(x=>x.meeting_id===m.id);
-   const notes=[m.description&&"شرح جلسه: "+m.description,m.cancellation_reason&&"دلیل لغو: "+m.cancellation_reason,m.postponement_reason&&"دلیل تعویق: "+m.postponement_reason].filter(Boolean);
-   const joined=(values:string[])=>values.length?values.join("\\n"):"—";
+   const notes=[m.description&&"شرح جلسه: "+m.description,m.cancellation_reason&&"دلیل لغو: "+m.cancellation_reason,m.postponement_reason&&"دلیل تعویق: "+m.postponement_reason].filter((note): note is string => Boolean(note));
+   const joined=(values:readonly string[])=>values.length?values.join("\\n"):"—";
    return [
     dateLabel(m.meeting_date),shortTime(m.start_time),shortTime(m.end_time),m.subject,statusLabels[m.status]||"وضعیت نامشخص",joined(notes),
     joined(gs.map(g=>g.guest_name)),joined(gs.map(g=>g.organization||"—")),joined(gs.map(g=>g.position||"—")),
