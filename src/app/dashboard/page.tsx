@@ -135,7 +135,7 @@ export default function DashboardPage() {
             minShare={2}
           />
           <PieChart
-            data={actionStatusSeries.map(([key, value]) => ({ label: actionStatusLabels[key] || key, value }))}
+            data={actionStatusSeries.map(([key, value]) => ({ label: actionStatusLabels[key] || "وضعیت نامشخص", value }))}
             title="توزیع وضعیت اقدامات"
             description="ترکیب اقدامات و مصوبات قابل پیگیری"
             variant="donut"
@@ -153,7 +153,7 @@ export default function DashboardPage() {
         </article>
         <article className="rounded-2xl border border-[#1A3537]/10 bg-white">
           <div className="flex items-center justify-between border-b border-[#1A3537]/10 p-5"><div><h2 className="font-black">{role==="followup_expert"?"وظایف من":"اقدامات باز"}</h2><p className="mt-1 text-xs text-[#68756D]">اولویت با نزدیک‌ترین مهلت‌ها</p></div><Link href="/dashboard/my-actions" className="text-xs font-bold text-[#17794F]">مشاهده همه ←</Link></div>
-          {actions.length===0?<p className="p-8 text-center text-sm text-[#68756D]">اقدام بازی برای نمایش وجود ندارد.</p>:<div className="divide-y divide-[#1A3537]/10">{actions.map(a=><div key={a.id} className="p-4"><div className="flex items-start justify-between gap-3"><p className="text-sm font-bold leading-6">{a.title}</p><span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${a.priority==="urgent"?"bg-[#F36241]/10 text-[#B7472E]":"bg-[#F3F5F1] text-[#17794F]"}`}>{priorityLabels[a.priority]||a.priority}</span></div><p className="mt-2 text-[11px] text-[#68756D]">{a.due_at?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium",timeZone:"Asia/Tehran"}).format(new Date(a.due_at)):"بدون مهلت"} · {statusLabels[a.status]||"وضعیت نامشخص"}</p></div>)}</div>}
+          {actions.length===0?<p className="p-8 text-center text-sm text-[#68756D]">اقدام بازی برای نمایش وجود ندارد.</p>:<div className="divide-y divide-[#1A3537]/10">{actions.map(a=><div key={a.id} className="p-4"><div className="flex items-start justify-between gap-3"><p className="text-sm font-bold leading-6">{a.title}</p><span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${a.priority==="urgent"?"bg-[#F36241]/10 text-[#B7472E]":"bg-[#F3F5F1] text-[#17794F]"}`}>{priorityLabels[a.priority]||"نامشخص"}</span></div><p className="mt-2 text-[11px] text-[#68756D]">{a.due_at?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium",timeZone:"Asia/Tehran"}).format(new Date(a.due_at)):"بدون مهلت"} · {statusLabels[a.status]||"وضعیت نامشخص"}</p></div>)}</div>}
         </article>
       </section>
       <section><div className="mb-4"><h2 className="text-lg font-black">دسترسی‌های کاری</h2><p className="mt-1 text-xs text-[#68756D]">امکانات متناسب با مسئولیت سازمانی شما</p></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{visibleShortcuts.map(item=><Link key={item.href} href={item.href} className="group rounded-2xl border border-[#1A3537]/10 bg-white p-4 transition hover:border-[#17794F]/40 hover:bg-[#F3F5F1]/60"><div className="flex items-center justify-between"><h3 className="text-sm font-black">{item.title}</h3><span className="text-[#17794F] transition group-hover:-translate-x-1">←</span></div><p className="mt-2 text-xs leading-6 text-[#68756D]">{item.description}</p></Link>)}</div></section>
