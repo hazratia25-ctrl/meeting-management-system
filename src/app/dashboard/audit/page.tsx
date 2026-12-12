@@ -23,7 +23,7 @@ const entityLabels: Record<string, string> = {
   verification_codes: "کدهای تأیید", attachments: "پیوست‌ها"
 };
 const fieldLabels: Record<string, string> = {
-  id: "شناسه داخلی", actor_id: "عامل ثبت", entity_id: "شناسه رکورد", entity_type: "نوع موجودیت",
+  actor_id: "عامل ثبت", entity_type: "نوع بخش",
   operation: "نوع عملیات", created_at: "زمان ایجاد", updated_at: "زمان آخرین ویرایش",
   meeting_date: "تاریخ جلسه", start_time: "ساعت شروع", end_time: "ساعت پایان",
   previous_meeting_date: "تاریخ قبلی جلسه", previous_start_time: "ساعت شروع قبلی",
