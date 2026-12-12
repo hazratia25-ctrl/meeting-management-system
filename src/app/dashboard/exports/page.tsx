@@ -74,7 +74,7 @@ export default function ExportsPage() {
     const result = meetingRows.map((meeting) => ({
       ...meeting,
       guests: guests.filter((guest) => guest.meeting_id === meeting.id).map((guest) => [guest.guest_name, guest.organization, guest.position].filter(Boolean).join("، ")).join(" | "),
-      actions: actions.filter((action) => action.meeting_id === meeting.id).map((action) => [action.title, statusLabels[action.status] || "وضعیت نامشخص", priorityLabels[action.priority] || action.priority, action.due_at ? new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeZone: "Asia/Tehran" }).format(new Date(action.due_at)) : "بدون مهلت", action.description].join(" — ")).join(" | "),
+      actions: actions.filter((action) => action.meeting_id === meeting.id).map((action) => [action.title, statusLabels[action.status] || "وضعیت نامشخص", priorityLabels[action.priority] || "نامشخص", action.due_at ? new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeZone: "Asia/Tehran" }).format(new Date(action.due_at)) : "بدون مهلت", action.description].join(" — ")).join(" | "),
     }));
     setRows(result);
     setLoading(false);
@@ -124,7 +124,7 @@ export default function ExportsPage() {
     const headers = ["تاریخ", "ساعت", "موضوع جلسه", "وضعیت", "مهمانان", "توضیحات", "دلیل لغو", "دلیل تعویق", "اقدامات و مصوبات"];
     const data = filtered.map((row) => [
       new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(row.meeting_date + "T12:00:00Z")),
-      row.start_time, row.subject, statusLabels[row.status] || row.status, row.guests, row.description || "",
+      row.start_time, row.subject, statusLabels[row.status] || "وضعیت نامشخص", row.guests, row.description || "",
       row.cancellation_reason || "", row.postponement_reason || "", row.actions,
     ]);
     const blob = createMeetingsXlsx(headers, data);
