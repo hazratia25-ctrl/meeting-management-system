@@ -165,15 +165,27 @@ export default function ExportsPage(){
     <p className="text-sm font-bold text-[#17794F]">سامانه سامان‌دهی و مدیریت جلسات</p>
     <h1 className="mt-2 text-3xl font-black text-[#1A3537]">گزارش جامع برنامه جلسات</h1>
     <p className="mt-2 text-sm text-[#68756D]">{dateRangeText} | فیلتر وضعیت: {status==="all"?"همه وضعیت‌ها":statusLabels[status]||"وضعیت نامشخص"}</p>
-    <p className="mt-1 text-xs text-[#68756D]">تعداد جلسات: {faNumber(filtered.length)} | مهمانان: {faNumber(visibleGuests.length)} | اقدامات: {faNumber(visibleActions.length)}</p>
+    <p className="mt-1 text-xs text-[#68756D]">تعداد جلسات: {faNumber(filtered.length)} | مهمانان: {faNumber(visibleGuests.length)} | اقدامات و مصوبات: {faNumber(visibleActions.length)}</p>
    </header>
-   <h2 className="mb-2 text-lg font-black text-[#17794F]">۱. برنامه جلسات</h2>
-   <table className="mb-6 w-full border-collapse text-[9pt]"><thead><tr>{["تاریخ","شروع","پایان","موضوع جلسه","وضعیت","توضیحات","دلیل لغو","دلیل تعویق"].map(x=><th className={th} key={x}>{x}</th>)}</tr></thead><tbody>{filtered.map(m=><tr key={m.id}><td className={td}>{dateLabel(m.meeting_date)}</td><td className={td} dir="ltr">{shortTime(m.start_time)}</td><td className={td} dir="ltr">{shortTime(m.end_time)}</td><td className={td}>{m.subject}</td><td className={td}>{statusLabels[m.status]||"وضعیت نامشخص"}</td><td className={td}>{m.description||"—"}</td><td className={td}>{m.cancellation_reason||"—"}</td><td className={td}>{m.postponement_reason||"—"}</td></tr>)}</tbody></table>
-   <h2 className="mb-2 text-lg font-black text-[#17794F]">۲. فهرست مهمانان</h2>
-   <table className="mb-6 w-full border-collapse text-[9pt]"><thead><tr>{["تاریخ جلسه","موضوع جلسه","نام مهمان","سازمان","سمت"].map(x=><th className={th} key={x}>{x}</th>)}</tr></thead><tbody>{visibleGuests.map((g,i)=>{const m=meetingById[g.meeting_id];return <tr key={i}><td className={td}>{m?dateLabel(m.meeting_date):"—"}</td><td className={td}>{m?.subject||"—"}</td><td className={td}>{g.guest_name}</td><td className={td}>{g.organization||"—"}</td><td className={td}>{g.position||"—"}</td></tr>;})}</tbody></table>
-   <h2 className="mb-2 text-lg font-black text-[#17794F]">۳. اقدامات و مصوبات</h2>
-   <table className="w-full border-collapse text-[9pt]"><thead><tr>{["تاریخ جلسه","موضوع جلسه","عنوان اقدام","شرح اقدام","مسئول","مهلت","اولویت","وضعیت","پیشرفت","آخرین گزارش"].map(x=><th className={th} key={x}>{x}</th>)}</tr></thead><tbody>{visibleActions.map(a=>{const m=meetingById[a.meeting_id],r=reports[a.id];return <tr key={a.id}><td className={td}>{m?dateLabel(m.meeting_date):"—"}</td><td className={td}>{m?.subject||"—"}</td><td className={td}>{a.title}</td><td className={td}>{a.description||"—"}</td><td className={td}>{assigneeByAction[a.id]||"تعیین نشده"}</td><td className={td}>{a.due_at?dateTimeLabel(a.due_at):"—"}</td><td className={td}>{priorityLabels[a.priority]||"نامشخص"}</td><td className={td}>{actionStatusLabels[a.status]||"وضعیت نامشخص"}</td><td className={td}>{r?.progress_percent==null?"—":faNumber(r.progress_percent)+"٪"}</td><td className={td}>{r?.report_text||"—"}</td></tr>;})}</tbody></table>
-   <footer className="mt-5 border-t border-[#1A3537]/20 pt-2 text-center text-[8pt] text-[#68756D]">این گزارش از سامانه مدیریت جلسات استخراج شده است.</footer>
+   <table className="w-full border-collapse text-[8.5pt]">
+    <thead><tr>{["تاریخ","زمان جلسه","موضوع و وضعیت","توضیحات و دلایل","مهمانان","اقدامات و مصوبات","مسئولان و مهلت‌ها","پیشرفت و گزارش آخر"].map(x=><th className={th} key={x}>{x}</th>)}</tr></thead>
+    <tbody>{filtered.map(m=>{
+     const meetingGuests=visibleGuests.filter(g=>g.meeting_id===m.id);
+     const meetingActions=visibleActions.filter(a=>a.meeting_id===m.id);
+     const notes=[m.description&&"شرح: "+m.description,m.cancellation_reason&&"دلیل لغو: "+m.cancellation_reason,m.postponement_reason&&"دلیل تعویق: "+m.postponement_reason].filter(Boolean);
+     return <tr key={m.id}>
+      <td className={td}>{dateLabel(m.meeting_date)}</td>
+      <td className={td}><span dir="ltr">{shortTime(m.start_time)} تا {shortTime(m.end_time)}</span></td>
+      <td className={td}><strong>{m.subject}</strong><br/>{statusLabels[m.status]||"وضعیت نامشخص"}</td>
+      <td className={td}>{notes.length?notes.join(" | "):"—"}</td>
+      <td className={td}>{meetingGuests.length?meetingGuests.map(g=>[g.guest_name,g.organization,g.position].filter(Boolean).join(" ـ ")).join("؛ "):"مهمانی ثبت نشده است"}</td>
+      <td className={td}>{meetingActions.length?meetingActions.map(a=>a.title+" ("+(actionStatusLabels[a.status]||"وضعیت نامشخص")+")").join("؛ "):"اقدامی ثبت نشده است"}</td>
+      <td className={td}>{meetingActions.length?meetingActions.map(a=>(assigneeByAction[a.id]||"تعیین نشده")+"؛ مهلت: "+(a.due_at?dateTimeLabel(a.due_at):"بدون مهلت")).join(" | "):"—"}</td>
+      <td className={td}>{meetingActions.length?meetingActions.map(a=>{const r=reports[a.id];return a.title+": "+(r?.progress_percent==null?"پیشرفتی ثبت نشده":faNumber(r.progress_percent)+"٪")+(r?.report_text?"؛ "+r.report_text:"");}).join(" | "):"—"}</td>
+     </tr>;
+    })}</tbody>
+   </table>
+   <footer className="mt-5 border-t border-[#1A3537]/20 pt-2 text-center text-[8pt] text-[#68756D]">این گزارش از سامانه سامان‌دهی و مدیریت جلسات استخراج شده است.</footer>
   </section>
  </main>;
 }
