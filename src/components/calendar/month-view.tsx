@@ -5,8 +5,6 @@ import { cn, fa } from "@/lib/utils";
 import { toJalali } from "@/lib/jalali";
 import {
   addDays,
-  dayKey,
-  eventColor,
   formatTime,
   monthTitle,
   shortDay,
@@ -39,6 +37,8 @@ export interface MonthViewProps {
   onEventClick?: (event: CalendarEvent) => void;
   /** Kept for API compatibility; week view shows up to this many event chips per day. */
   maxLanes?: number;
+  /** Hide event chips when a separate selected-day panel displays the schedule. */
+  showEvents?: boolean;
   /** Kept for API compatibility with previous month view. */
   fixedWeeks?: boolean;
   /** Show the built-in title and arrows. */
@@ -58,7 +58,8 @@ export function MonthView({
   selected,
   onDayClick,
   onEventClick,
-  maxLanes = 2,
+  maxLanes = 1,
+  showEvents = true,
   toolbar = true,
   className,
 }: MonthViewProps) {
@@ -108,7 +109,7 @@ export function MonthView({
                   key={info.key}
                   role="row"
                   className={cn(
-                    "relative flex min-h-[132px] min-w-0 flex-col border-s p-2 first:border-s-0",
+                    "relative flex h-[84px] min-h-0 min-w-0 flex-col overflow-hidden border-s p-1 first:border-s-0 sm:h-[92px] sm:p-1.5",
                     (info.holiday || info.isWeekend) && "bg-destructive/[0.045]",
                     selected === info.key && "bg-[#17794F]/[0.06]",
                   )}
@@ -119,11 +120,11 @@ export function MonthView({
                     aria-selected={selected === info.key}
                     aria-label={info.label + (dayEvents.length ? `، ${fa(dayEvents.length)} جلسه` : "")}
                     onClick={() => onDayClick?.(date, info)}
-                    className="flex w-full items-center justify-center rounded-lg py-1 outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex w-full shrink-0 items-center justify-center rounded-lg py-0.5 outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <DayNumber info={info} selected={selected === info.key} size="md" />
                   </button>
-                  <div className="mt-2 space-y-1">
+                  {showEvents && <div className="mt-1 min-h-0 space-y-0.5 overflow-hidden">
                     {dayEvents.slice(0, visibleEvents).map((event, index) => (
                       <EventChip
                         key={event.id}
@@ -142,7 +143,7 @@ export function MonthView({
                         {fa(dayEvents.length - visibleEvents)} جلسه دیگر
                       </p>
                     )}
-                  </div>
+                  </div>}
                 </div>
               );
             })}
