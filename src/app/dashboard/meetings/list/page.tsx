@@ -21,7 +21,9 @@ const labels: Record<string, string> = {
   returned_for_revision: "نیازمند اصلاح",
   scheduled: "برنامه‌ریزی‌شده",
   in_progress: "در حال برگزاری",
-  completed: "برگزارشده",\n  in_follow_up: "در حال پیگیری",\n  closed: "خاتمه‌یافته",
+  completed: "برگزارشده",
+  in_follow_up: "در حال پیگیری",
+  closed: "خاتمه‌یافته",\n  in_follow_up: "در حال پیگیری",\n  closed: "خاتمه‌یافته",
   cancelled: "لغوشده",
   postponed: "به تعویق افتاده",
   rejected: "ردشده",
@@ -69,7 +71,7 @@ export default function MeetingListPage() {
 
   const displayRows = useMemo<MeetingTableRow[]>(() => visible.map((meeting) => ({
     ...meeting,
-    status_label: labels[meeting.status] || meeting.status,
+    status_label: labels[meeting.status] || "وضعیت نامشخص",
     meeting_date_label: new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(meeting.meeting_date + "T12:00:00Z")),
   })), [visible]);
 
@@ -83,7 +85,7 @@ export default function MeetingListPage() {
       : new Date(start.getTime() + 60_000);
     return {
       id: meeting.id,
-      title: `${meeting.subject} · ${labels[meeting.status] || meeting.status}`,
+      title: `${meeting.subject} · ${labels[meeting.status] || "وضعیت نامشخص"}`,
       start,
       end,
       timeLabel: meeting.end_time ? `${formatTime(start, "Asia/Tehran")} تا ${formatTime(end, "Asia/Tehran")}` : `${formatTime(start, "Asia/Tehran")} · پایان نامشخص`,
