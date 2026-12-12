@@ -109,7 +109,7 @@ export function KanbanBoard({ items, onMove }: Props) {
                         </div>
                         {item.meeting && <p className="mt-1 truncate text-[10px] text-[#818169]">{item.meeting}</p>}
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px]">
-                          <span className={item.priority === "urgent" ? "font-bold text-[#C34D32]" : "text-[#818169]"}>{priorities[item.priority] || item.priority}</span>
+                          <span className={item.priority === "urgent" ? "font-bold text-[#C34D32]" : "text-[#818169]"}>{priorities[item.priority] || "نامشخص"}</span>
                           <span className="text-[#818169]">{dateLabel(item.dueAt)}</span>
                         </div>
                         {item.assignee && <p className="mt-2 border-t border-[#1A3537]/5 pt-2 text-[10px] text-[#68756D]">مسئول: {item.assignee}</p>}
