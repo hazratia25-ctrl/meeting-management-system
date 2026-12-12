@@ -165,7 +165,7 @@ export default function ActionManagementPage() {
         
         
         {loading ? <p className="py-16 text-center text-sm text-[#818169]">در حال بارگذاری اطلاعات…</p> : <>
-          <form onSubmit={createAction} className="mt-7 space-y-5 rounded-3xl border border-[#1A3537]/10 bg-white p-6 sm:p-8">
+          <form onSubmit={createAction} className="mt-7 space-y-6 rounded-3xl border border-[#DCE8DF] bg-white p-4 shadow-sm sm:p-7 lg:p-8">
             <h2 className="text-lg font-black">ثبت اقدام جدید</h2>
             <label className="block text-sm font-bold">جلسه مرتبط
               <select required value={meetingId} onChange={(e) => setMeetingId(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 bg-white px-4 py-3 font-normal">
@@ -179,19 +179,22 @@ export default function ActionManagementPage() {
             <label className="block text-sm font-bold">شرح اقدام یا مصوبه
               <textarea required rows={4} value={description} onChange={(e) => setDescription(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" />
             </label>
-            <div className="grid gap-5 sm:grid-cols-3">
-              <div className="block text-sm font-bold">مهلت انجام<div className="mt-2"><JalaliDatePicker value={dueDate} onChange={setDueDate} /></div><div className="mt-3 text-xs font-normal">ساعت تحویل<div className="mt-2"><TimePicker value={dueTime || null} onChange={(value) => setDueTime(value || "")} step={5}/></div></div></div>
-              <label className="block text-sm font-bold">اولویت
+            <section className="space-y-4 rounded-2xl border border-[#E1EAE4] bg-[#FCFEFC] p-3 sm:p-5">
+              <div className="text-sm font-bold text-[#1A3537]">تاریخ مهلت انجام<div className="mt-3"><JalaliDatePicker value={dueDate} onChange={setDueDate} /></div></div>
+              <div className="grid gap-4 border-t border-[#E5ECE6] pt-4 sm:grid-cols-2 lg:grid-cols-3">
+                <label className="block text-sm font-bold">ساعت تحویل<div className="mt-2"><TimePicker value={dueTime || null} onChange={(value) => setDueTime(value || "")} step={5}/></div></label>
+                <label className="block text-sm font-bold">اولویت
                 <select value={priority} onChange={(e) => setPriority(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 bg-white px-3 py-3 font-normal">
                   <option value="urgent">فوری</option><option value="high">بالا</option><option value="normal">عادی</option><option value="low">پایین</option>
                 </select>
-              </label>
-              <label className="block text-sm font-bold">کارشناس پیگیری
+                </label>
+                <label className="block text-sm font-bold">کارشناس پیگیری
                 <select required value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 bg-white px-3 py-3 font-normal">
                   <option value="">انتخاب مسئول</option>{experts.map((item) => <option key={item.user_id} value={item.user_id}>{item.full_name}</option>)}
                 </select>
-              </label>
-            </div>
+                </label>
+              </div>
+            </section>
             <label className="block text-sm font-bold">توضیح ارجاع اولیه
               <textarea required rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="شرح مأموریت یا توضیح ارجاع به کارشناس…" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" />
             </label>
