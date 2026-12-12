@@ -8,10 +8,13 @@ import { createClient } from "@/lib/supabase/client";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Combobox } from "@/components/ui/combobox";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
+import { AgendaView } from "@/components/calendar/agenda-view";
+import { CalendarProvider } from "@/components/calendar/calendar-core";
+import { zonedDate } from "@/lib/calendar-utils";
 
 const LIVE_TABLES = ["meetings", "meeting_guests", "meeting_status_history"] as const;
 
-type Meeting = { id: string; meeting_date: string; start_time: string; subject: string; status: string; description: string | null };
+type Meeting = { id: string; meeting_date: string; start_time: string; end_time: string | null; subject: string; status: string; description: string | null };
 type MeetingTableRow = Meeting & { status_label: string; meeting_date_label: string };
 const labels: Record<string, string> = {
   pending_approval: "در انتظار تأیید",
@@ -30,6 +33,7 @@ export default function MeetingListPage() {
   const [loading, setLoading] = useState(true);
   const { setError } = useAlertMessages();
   const [filter, setFilter] = useState("all");
+  const [view, setView] = useState<"agenda" | "table">("agenda");
 
   const load = useCallback(async () => {
     const supabase = createClient();
@@ -39,7 +43,7 @@ export default function MeetingListPage() {
     for (let offset = 0; ; offset += 500) {
       const { data, error: loadError } = await supabase
         .from("meetings")
-        .select("id,meeting_date,start_time,subject,status,description")
+        .select("id,meeting_date,start_time,end_time,subject,status,description")
         .order("meeting_date", { ascending: false })
         .order("start_time", { ascending: false })
         .range(offset, offset + 499);
@@ -67,6 +71,36 @@ export default function MeetingListPage() {
     status_label: labels[meeting.status] || meeting.status,
     meeting_date_label: new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(meeting.meeting_date + "T12:00:00Z")),
   })), [visible]);
+
+  const agendaEvents = useMemo(() => visible.map((meeting) => {
+    const [year, month, day] = meeting.meeting_date.split("-").map(Number);
+    const [startHour, startMinute] = meeting.start_time.slice(0, 5).split(":").map(Number);
+    const [endHour, endMinute] = (meeting.end_time || meeting.start_time).slice(0, 5).split(":").map(Number);
+    const start = zonedDate(year, month, day, startHour, startMinute, "Asia/Tehran");
+    const end = meeting.end_time
+      ? zonedDate(year, month, day, endHour, endMinute, "Asia/Tehran")
+      : new Date(start.getTime() + 60_000);
+    return {
+      id: meeting.id,
+      title: meeting.end_time ? meeting.subject : meeting.subject + " (پایان نامشخص)",
+      start,
+      end,
+      color: meeting.status === "cancelled" || meeting.status === "rejected" ? "#9CA3AF" : meeting.status === "pending_approval" ? "#F59E0B" : "#17794F",
+    };
+  }), [visible]);
+
+  const agendaStart = useMemo(() => {
+    if (!visible.length) return new Date();
+    const earliest = visible.reduce((a, b) => a.meeting_date < b.meeting_date ? a : b).meeting_date;
+    const [y, m, d] = earliest.split("-").map(Number);
+    return new Date(y, m - 1, d, 12);
+  }, [visible]);
+  const agendaDays = useMemo(() => {
+    if (!visible.length) return 30;
+    const latest = visible.reduce((a, b) => a.meeting_date > b.meeting_date ? a : b).meeting_date;
+    const [y, m, d] = latest.split("-").map(Number);
+    return Math.min(3650, Math.max(30, Math.ceil((new Date(y, m - 1, d, 12).getTime() - agendaStart.getTime()) / 86400000) + 14));
+  }, [visible, agendaStart]);
 
   const columns: Column<MeetingTableRow>[] = [
     {
@@ -111,18 +145,38 @@ export default function MeetingListPage() {
             }} strict placeholder="انتخاب وضعیت جلسه…" />
           </div>
           
-          <DataTable
-            rows={displayRows}
-            columns={columns}
-            rowKey={(meeting) => meeting.id}
-            searchKeys={["subject", "meeting_date_label", "status_label"]}
-            searchPlaceholder="جست‌وجو در موضوع، تاریخ یا وضعیت…"
-            pageSize={10}
-            loading={loading}
-            emptyTitle="جلسه‌ای پیدا نشد"
-            emptyDescription="عبارت جست‌وجو یا فیلتر وضعیت را تغییر دهید."
-            onRowClick={(meeting) => router.push(`/dashboard/meetings/${meeting.id}`)}
-          />
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-[#68756D]">نمایش جلسات به ترتیب روز و ساعت؛ انتخاب هر جلسه، جزئیات آن را باز می‌کند.</p>
+            <div className="flex rounded-xl bg-[#F2F7F3] p-1">
+              <button type="button" onClick={() => setView("agenda")} className={`rounded-lg px-3 py-2 text-xs font-bold ${view === "agenda" ? "bg-white text-[#17794F] shadow-sm" : "text-[#68756D]"}`}>دستورکار</button>
+              <button type="button" onClick={() => setView("table")} className={`rounded-lg px-3 py-2 text-xs font-bold ${view === "table" ? "bg-white text-[#17794F] shadow-sm" : "text-[#68756D]"}`}>جدول</button>
+            </div>
+          </div>
+          {view === "agenda" ? (
+            <CalendarProvider timeZone="Asia/Tehran" occasions={false}>
+              <AgendaView
+                events={agendaEvents}
+                date={agendaStart}
+                days={agendaDays}
+                showOccasions={false}
+                onEventClick={(event) => router.push(`/dashboard/meetings/${event.id}`)}
+                emptyText="در این بازه جلسه‌ای ثبت نشده است."
+              />
+            </CalendarProvider>
+          ) : (
+            <DataTable
+              rows={displayRows}
+              columns={columns}
+              rowKey={(meeting) => meeting.id}
+              searchKeys={["subject", "meeting_date_label", "status_label"]}
+              searchPlaceholder="جست‌وجو در موضوع، تاریخ یا وضعیت…"
+              pageSize={10}
+              loading={loading}
+              emptyTitle="جلسه‌ای پیدا نشد"
+              emptyDescription="عبارت جست‌وجو یا فیلتر وضعیت را تغییر دهید."
+              onRowClick={(meeting) => router.push(`/dashboard/meetings/${meeting.id}`)}
+            />
+          )}
         </section>
       </div>
     </main>
