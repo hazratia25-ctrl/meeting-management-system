@@ -14,13 +14,13 @@ type Profile = { id: string; full_name: string; username: string };
 const operationLabels: Record<string, string> = { INSERT: "ایجاد", UPDATE: "ویرایش", DELETE: "حذف" };
 const entityLabels: Record<string, string> = {
   meetings: "جلسات", meeting_guests: "مهمانان جلسه", actions: "اقدامات و مصوبات",
-  action_assignments: "ارجاع اقدامات", action_reports: "گزارش‌های پیشرفت",
+  action_assignments: "ارجاع اقدامات", assignment_history: "تاریخچه ارجاع اقدامات", action_reports: "گزارش‌های پیشرفت",
   meeting_reviews: "بررسی درخواست جلسات", meeting_status_history: "تاریخچه وضعیت جلسات",
   profiles: "پروفایل کاربران", user_roles: "نقش‌های کاربران", user_requests: "درخواست‌های عضویت",
   notifications: "اعلان‌ها", messenger_connections: "اتصال پیام‌رسان", public_contacts: "اطلاعات تماس عمومی",
   public_schedules: "برنامه‌های عمومی", chat_conversations: "گفت‌وگوها",
   chat_conversation_members: "اعضای گفت‌وگو", chat_messages: "پیام‌ها",
-  verification_codes: "کدهای تأیید", attachments: "پیوست‌ها"
+  verification_codes: "کدهای تأیید", attachments: "پیوست‌ها", file_attachments: "پیوست‌های فایل", login_throttles: "محدودیت تلاش‌های ورود"
 };
 const fieldLabels: Record<string, string> = {
   actor_id: "عامل ثبت", entity_type: "نوع بخش",
@@ -64,7 +64,7 @@ const formatDate = (value: string) => {
 function translatedValue(key: string, value: unknown): unknown {
   if (value === null || value === undefined || value === "") return "—";
   if (Array.isArray(value)) return value.map((item) => translatedValue(key, item));
-  if (typeof value === "object") return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([childKey, childValue]) => [fieldLabels[childKey] || childKey, translatedValue(childKey, childValue)]));
+  if (typeof value === "object") return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([childKey, childValue]) => [fieldLabels[childKey] || "سایر مشخصات", translatedValue(childKey, childValue)]));
   if (typeof value === "boolean") return value ? "بله" : "خیر";
   if (typeof value === "string") {
     if (enumFields.has(key)) return valueLabels[value] || "نامشخص";
@@ -76,7 +76,7 @@ function translatedValue(key: string, value: unknown): unknown {
 }
 function prettyData(data: Record<string, unknown> | null) {
   if (!data) return "اطلاعاتی برای این بخش ثبت نشده است.";
-  const translated = Object.fromEntries(Object.entries(data).filter(([key]) => !["id", "entity_id", "actor_id", "request_id"].includes(key)).map(([key, value]) => [fieldLabels[key] || key, translatedValue(key, value)]));
+  const translated = Object.fromEntries(Object.entries(data).filter(([key]) => !["id", "entity_id", "actor_id", "request_id"].includes(key)).map(([key, value]) => [fieldLabels[key] || "سایر مشخصات", translatedValue(key, value)]));
   return JSON.stringify(translated, null, 2);
 }
 
