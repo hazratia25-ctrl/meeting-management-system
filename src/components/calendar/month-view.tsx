@@ -97,9 +97,8 @@ export function MonthView({
           nextLabel="هفته بعد"
         />
       )}
-      <div className="overflow-x-auto rounded-surface border-line bg-card">
-        <div className="min-w-[700px]">
-          <WeekdayHeader short={false} className="border-b bg-muted/40" />
+      <div className="w-full overflow-hidden rounded-surface border-line bg-card">
+          <WeekdayHeader short={false} className="border-b bg-muted/40 text-[9px] leading-3 sm:text-[10px]" />
           <div role="grid" aria-label={`هفته ${title}`} className="grid grid-cols-7">
             {dates.map((date) => {
               const info = dayInfo(date, settings, today);
@@ -109,7 +108,7 @@ export function MonthView({
                   key={info.key}
                   role="row"
                   className={cn(
-                    "relative flex h-[84px] min-h-0 min-w-0 flex-col overflow-hidden border-s p-1 first:border-s-0 sm:h-[92px] sm:p-1.5",
+                    "relative flex h-[54px] min-h-0 min-w-0 flex-col items-center overflow-hidden border-s px-0.5 py-0.5 first:border-s-0 sm:h-[60px] sm:px-1",
                     (info.holiday || info.isWeekend) && "bg-destructive/[0.045]",
                     selected === info.key && "bg-[#17794F]/[0.06]",
                   )}
@@ -120,11 +119,11 @@ export function MonthView({
                     aria-selected={selected === info.key}
                     aria-label={info.label + (dayEvents.length ? `، ${fa(dayEvents.length)} جلسه` : "")}
                     onClick={() => onDayClick?.(date, info)}
-                    className="flex w-full shrink-0 items-center justify-center rounded-lg py-0.5 outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex w-full shrink-0 items-center justify-center rounded-md py-0 outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <DayNumber info={info} selected={selected === info.key} size="md" />
+                    <DayNumber info={info} selected={selected === info.key} size="sm" />
                   </button>
-                  {showEvents && <div className="mt-1 min-h-0 space-y-0.5 overflow-hidden">
+                  {showEvents && <div className="mt-0.5 min-h-0 w-full space-y-0.5 overflow-hidden">
                     {dayEvents.slice(0, visibleEvents).map((event, index) => (
                       <EventChip
                         key={event.id}
@@ -149,7 +148,6 @@ export function MonthView({
             })}
           </div>
         </div>
-      </div>
       <OccasionsList
         range="week"
         date={cursor}
