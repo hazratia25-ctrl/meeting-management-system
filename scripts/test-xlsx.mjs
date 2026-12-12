@@ -2,9 +2,7 @@ import assert from "node:assert/strict";
 import { createMeetingsXlsx, createWorkbookXlsx } from "../src/lib/xlsx.ts";
 
 const workbook = createWorkbookXlsx([
-  { name: "برنامه جلسات", title: "گزارش جامع برنامه جلسات", subtitle: "بازه آزمون | تعداد جلسات: ۱", headers: ["تاریخ", "موضوع"], rows: [["۱۴۰۵/۰۹/۲۰", "جلسه آزمون & بررسی <نهایی>"]], widths: [18, 40] },
-  { name: "مهمانان", headers: ["نام مهمان", "سازمان"], rows: [["علی رضایی", "معاونت آزمون"]] },
-  { name: "اقدامات", headers: ["عنوان", "مسئول"], rows: [["پیگیری مصوبه", "کارشناس پیگیری"]] },
+  { name: "گزارش جلسات", title: "سامانه سامان‌دهی و مدیریت جلسات", subtitle: "گزارش جامع برنامه جلسات | بازه آزمون | تعداد جلسات: ۱", headers: ["تاریخ", "موضوع", "مهمانان", "اقدامات"], rows: [["۱۴۰۵/۰۹/۲۰", "جلسه آزمون & بررسی <نهایی>", "علی رضایی", "پیگیری مصوبه"]], widths: [18, 40, 25, 35] },
 ]);
 assert.equal(workbook.type, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
@@ -50,9 +48,10 @@ assert.equal(centralEntries, files.size, "Central directory indexes every workbo
 assert.equal(view.getUint32(centralOffset, true), 0x06054b50, "ZIP end-of-central-directory signature");
 
 const workbookXml = files.get("xl/workbook.xml");
-assert.ok(workbookXml.includes('name="برنامه جلسات"'));
-assert.ok(workbookXml.includes('name="مهمانان"'));
-assert.ok(workbookXml.includes('name="اقدامات"'));
+assert.ok(workbookXml.includes('name="گزارش جلسات"'));
+assert.equal((workbookXml.match(/<sheet /g)||[]).length,1,"Workbook contains exactly one worksheet");
+assert.ok(!files.has("xl/worksheets/sheet2.xml"));
+assert.ok(!files.has("xl/worksheets/sheet3.xml"));
 const sheet = files.get("xl/worksheets/sheet1.xml");
 assert.ok(sheet.includes('rightToLeft="1"'));
 assert.ok(sheet.includes('state="frozen"'));
@@ -61,8 +60,10 @@ assert.ok(sheet.includes("جلسه آزمون &amp; بررسی &lt;نهایی&gt
 assert.ok(sheet.includes('autoFilter ref="A4:B5"'));
 assert.ok(sheet.includes('pane ySplit="4" topLeftCell="A5"'));
 assert.ok(sheet.includes('mergeCell ref="A1:B1"'));
+assert.ok(sheet.includes("سامانه سامان‌دهی و مدیریت جلسات"));
 assert.ok(sheet.includes("گزارش جامع برنامه جلسات"));
 assert.ok(sheet.includes("بازه آزمون | تعداد جلسات: ۱"));
+assert.ok(sheet.includes("پیگیری مصوبه"));
 assert.ok(files.get("xl/styles.xml").includes("FF1A3537"));
 
 const legacy = createMeetingsXlsx(["تاریخ", "موضوع"], [["۱۴۰۵/۰۹/۲۰", "آزمون"]]);
