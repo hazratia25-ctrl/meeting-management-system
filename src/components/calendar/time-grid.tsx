@@ -24,7 +24,6 @@ import {
   CalendarToolbar,
   DayNumber,
   EventChip,
-  OccasionLine,
   dayInfo,
   secondaryMonthTitle,
   useCalendar,
@@ -32,6 +31,7 @@ import {
   useNow,
   useToday,
 } from "@/components/calendar/calendar-core";
+import { OccasionsList } from "@/components/calendar/occasions-list";
 
 export interface TimeGridProps {
   events?: CalendarEvent[];
@@ -209,7 +209,6 @@ export function TimeGrid({
                   <div key={info.key} className={cn("flex min-w-0 flex-col items-center gap-0.5 border-s px-1 py-1.5", (info.holiday || info.isWeekend) && "bg-destructive/[0.04]")}>
                     <span className={cn("text-[11px] text-muted-foreground", (info.holiday || info.isWeekend) && "text-destructive/80")}>{JALALI_WEEKDAYS[jalaliWeekday(d)]}</span>
                     <DayNumber info={info} />
-                    <OccasionLine info={info} className="w-full text-center" />
                   </div>
                 );
               })}
@@ -323,6 +322,13 @@ export function TimeGrid({
           </div>
         </div>
       </div>
+      <OccasionsList
+        range={days === 7 ? "week" : "today"}
+        date={cursor}
+        showHijri={false}
+        title={days === 7 ? "مناسبت‌های این هفته" : "مناسبت‌های این روز"}
+        className="mt-3"
+      />
     </div>
   );
 }
