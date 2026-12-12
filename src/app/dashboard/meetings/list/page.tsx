@@ -14,7 +14,7 @@ import { zonedDate, formatTime } from "@/lib/calendar-utils";
 
 const LIVE_TABLES = ["meetings", "meeting_guests", "meeting_status_history"] as const;
 
-type Meeting = { id: string; meeting_date: string; start_time: string; end_time: string | null; subject: string; status: string; description: string | null };
+ type Meeting = { id: string; meeting_date: string; start_time: string; end_time: string | null; subject: string; status: string; description: string | null };
 type MeetingTableRow = Meeting & { status_label: string; meeting_date_label: string };
 const labels: Record<string, string> = {
   pending_approval: "در انتظار تأیید",
@@ -63,7 +63,7 @@ export default function MeetingListPage() {
   useEffect(() => { void load(); }, [load]);
   useRealtimeRefresh(LIVE_TABLES, load);
 
-    const options = useMemo(() => ["همه جلسات", ...Object.values(labels)], []);
+  const options = useMemo(() => ["همه جلسات", ...Object.values(labels)], []);
   const selectedOption = filter === "all" ? "همه جلسات" : labels[filter] || "همه جلسات";
   const visible = useMemo(() => filter === "all" ? rows : rows.filter((meeting) => meeting.status === filter), [rows, filter]);
 
@@ -98,13 +98,6 @@ export default function MeetingListPage() {
     return new Date(y, m - 1, d, 12);
   }, [visible]);
   useEffect(() => { setAgendaDate(agendaStart); }, [agendaStart]);
-
-  const agendaDays = useMemo(() => {
-    if (!visible.length) return 30;
-    const latest = visible.reduce((a, b) => a.meeting_date > b.meeting_date ? a : b).meeting_date;
-    const [y, m, d] = latest.split("-").map(Number);
-    return Math.min(3650, Math.max(30, Math.ceil((new Date(y, m - 1, d, 12).getTime() - agendaStart.getTime()) / 86400000) + 14));
-  }, [visible, agendaStart]);
 
   const columns: Column<MeetingTableRow>[] = [
     {
@@ -148,7 +141,6 @@ export default function MeetingListPage() {
               setFilter(label === "همه جلسات" ? "all" : next);
             }} strict placeholder="انتخاب وضعیت جلسه…" />
           </div>
-          
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[#68756D]">نمایش جلسات به ترتیب روز و ساعت؛ انتخاب هر جلسه، جزئیات آن را باز می‌کند.</p>
             <div className="flex rounded-xl bg-[#F2F7F3] p-1">
@@ -162,10 +154,10 @@ export default function MeetingListPage() {
                 events={agendaEvents}
                 date={agendaDate ?? agendaStart}
                 onDateChange={setAgendaDate}
-                days={agendaDays}
+                days={7}
                 showOccasions={false}
                 onEventClick={(event) => router.push(`/dashboard/meetings/${event.id}`)}
-                emptyText="در این بازه جلسه‌ای ثبت نشده است."
+                emptyText="در این هفته جلسه‌ای ثبت نشده است."
               />
             </CalendarProvider>
           ) : (
