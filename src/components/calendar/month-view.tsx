@@ -11,6 +11,7 @@ import {
   monthTitle,
   shortDay,
   weekDates,
+  zonedKey,
   type CalendarEvent,
 } from "@/lib/calendar-utils";
 import {
@@ -68,16 +69,17 @@ export function MonthView({
   const eventsByDay = React.useMemo(() => {
     const map = new Map<string, CalendarEvent[]>();
     for (const event of events) {
-      const key = dayKey(event.start);
+      const key = zonedKey(event.start, settings.timeZone);
       const list = map.get(key) ?? [];
       list.push(event);
       map.set(key, list);
     }
     return map;
-  }, [events]);
+  }, [events, settings.timeZone]);
   const { jy, jm } = toJalali(dates[0]);
   const title = `${shortDay(dates[0])} تا ${shortDay(dates[6])}`;
-  const subtitle = monthTitle(jy, jm);
+  const { jy: endYear, jm: endMonth } = toJalali(dates[6]);
+  const subtitle = endYear === jy && endMonth === jm ? monthTitle(jy, jm) : `${monthTitle(jy, jm)} تا ${monthTitle(endYear, endMonth)}`;
   const visibleEvents = Math.max(0, maxLanes);
 
   return (
@@ -101,7 +103,6 @@ export function MonthView({
             {dates.map((date) => {
               const info = dayInfo(date, settings, today);
               const dayEvents = eventsByDay.get(info.key) ?? [];
-              const outsideMonth = toJalali(date).jm !== jm || toJalali(date).jy !== jy;
               return (
                 <div
                   key={info.key}
@@ -110,7 +111,6 @@ export function MonthView({
                     "relative flex min-h-[132px] min-w-0 flex-col border-s p-2 first:border-s-0",
                     (info.holiday || info.isWeekend) && "bg-destructive/[0.045]",
                     selected === info.key && "bg-[#17794F]/[0.06]",
-                    outsideMonth && "opacity-75",
                   )}
                 >
                   <button
