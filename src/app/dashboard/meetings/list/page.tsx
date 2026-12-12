@@ -21,7 +21,7 @@ const labels: Record<string, string> = {
   returned_for_revision: "نیازمند اصلاح",
   scheduled: "برنامه‌ریزی‌شده",
   in_progress: "در حال برگزاری",
-  completed: "برگزارشده",
+  completed: "برگزارشده",\n  in_follow_up: "در حال پیگیری",\n  closed: "خاتمه‌یافته",
   cancelled: "لغوشده",
   postponed: "به تعویق افتاده",
   rejected: "ردشده",
