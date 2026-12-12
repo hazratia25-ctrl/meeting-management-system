@@ -26,6 +26,8 @@ export default function ForgotPasswordPage() {
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const { setError, setMessage } = useAlertMessages();
@@ -70,12 +72,8 @@ export default function ForgotPasswordPage() {
         <label className="block text-sm font-bold">کد شش‌رقمی دریافت‌شده
           <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-center tracking-[0.5em] font-normal"/>
         </label>
-        <label className="block text-sm font-bold">رمز جدید شش‌رقمی
-          <input required type="password" autoComplete="new-password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={password} onChange={e=>setPassword(e.target.value.replace(/\D/g,"").slice(0,6))} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-center tracking-[0.5em] font-normal"/>
-        </label>
-        <label className="block text-sm font-bold">تکرار رمز جدید
-          <input required type="password" autoComplete="new-password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={confirm} onChange={e=>setConfirm(e.target.value.replace(/\D/g,"").slice(0,6))} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-center tracking-[0.5em] font-normal"/>
-        </label>
+        <div><label className="block text-sm font-bold" htmlFor="recovery-new-password">رمز جدید شش‌رقمی</label><div className="relative mt-2"><input id="recovery-new-password" required type={showNewPassword?"text":"password"} autoComplete="new-password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={password} onChange={e=>setPassword(e.target.value.replace(/\D/g,"").slice(0,6))} dir="ltr" className="w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 pr-20 text-center tracking-[0.5em] font-normal"/><button type="button" onClick={()=>setShowNewPassword(v=>!v)} aria-label={showNewPassword?"پنهان کردن رمز جدید":"نمایش رمز جدید"} className="absolute inset-y-0 right-3 my-auto h-9 rounded-lg px-2 text-xs font-bold text-[#17794F]">{showNewPassword?"پنهان":"نمایش"}</button></div></div>
+        <div><label className="block text-sm font-bold" htmlFor="recovery-confirm-password">تکرار رمز جدید</label><div className="relative mt-2"><input id="recovery-confirm-password" required type={showConfirmPassword?"text":"password"} autoComplete="new-password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={confirm} onChange={e=>setConfirm(e.target.value.replace(/\D/g,"").slice(0,6))} dir="ltr" className="w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 pr-20 text-center tracking-[0.5em] font-normal"/><button type="button" onClick={()=>setShowConfirmPassword(v=>!v)} aria-label={showConfirmPassword?"پنهان کردن تکرار رمز":"نمایش تکرار رمز"} className="absolute inset-y-0 right-3 my-auto h-9 rounded-lg px-2 text-xs font-bold text-[#17794F]">{showConfirmPassword?"پنهان":"نمایش"}</button></div></div>
         <button disabled={busy} className="w-full rounded-xl bg-[#17794F] px-5 py-4 text-sm font-bold text-white disabled:opacity-50">{busy?"در حال تغییر رمز…":"تأیید کد و تغییر رمز"}</button>
         <button type="button" onClick={()=>{setSent(false);setCode("");setError("");setMessage("");}} className="w-full text-xs font-bold text-[#818169]">درخواست کد تازه</button>
       </form>}
