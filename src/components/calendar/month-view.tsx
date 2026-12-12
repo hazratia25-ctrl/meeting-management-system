@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn, fa } from "@/lib/utils";
 import { toGregorian, toJalali } from "@/lib/jalali";
-import { addJalaliMonths, dayKey, eventColor, formatTime, fromKey, layoutSpans, monthGrid, monthTitle, shortDay, type CalendarEvent } from "@/lib/calendar-utils";
+import { addJalaliMonths, dayKey, eventColor, formatTime, fromKey, layoutSpans, monthGrid, monthTitle, type CalendarEvent } from "@/lib/calendar-utils";
 import { Popover } from "@/components/ui/popover";
 import {
   CalendarToolbar,
@@ -40,7 +40,7 @@ export interface MonthViewProps {
   className?: string;
 }
 
-const HEAD = 46;
+const HEAD = 58;
 const LANE = 22;
 
 /**
@@ -63,8 +63,6 @@ export function MonthView({ events = [], month, defaultMonth, onMonthChange, sel
     if (j.jy !== jy || j.jm !== jm) setCursor(fromKey(k));
   });
   const firstKey = dayKey(toGregorian(jy, jm, 1));
-  // Below ~560px cells have no room for names, so the month's occasions are listed under the grid.
-  const monthOccasions = compact && settings.occasions ? weeks.flat().filter((d) => toJalali(d).jm === jm).flatMap((d) => settings.occasions!(dayKey(d))) : [];
   const visible = new Set(weeks.flat().map(dayKey));
   const tabKey = visible.has(focusKey) && toJalali(fromKey(focusKey)).jm === jm ? focusKey : selected && visible.has(selected) ? selected : firstKey;
 
@@ -100,7 +98,7 @@ export function MonthView({ events = [], month, defaultMonth, onMonthChange, sel
                     <div
                       key={info.key}
                       className={cn("relative flex flex-col", c > 0 && "border-s", (info.holiday || info.isWeekend) && "bg-destructive/[0.04]")}
-                      style={{ minHeight: compact ? 64 : HEAD + lanes * LANE + 20 }}
+                      style={{ minHeight: compact ? 82 : HEAD + lanes * LANE + 20 }}
                     >
                       <button
                         type="button"
@@ -115,9 +113,9 @@ export function MonthView({ events = [], month, defaultMonth, onMonthChange, sel
                         }}
                         className="absolute inset-0 cursor-pointer outline-none transition-colors hover:bg-accent/50 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       />
-                      <div className="pointer-events-none relative flex flex-col items-center px-1 pt-1.5" style={{ height: compact ? undefined : HEAD }}>
-                        <DayNumber info={info} outside={outside} selected={selected === info.key} size={compact ? "sm" : "md"} />
-                        {!compact && <OccasionLine info={info} className={cn("w-full text-center", outside && "opacity-40")} />}
+                      <div className="pointer-events-none relative flex flex-col items-center px-1 pt-1.5" style={{ height: compact ? 74 : HEAD }}>
+                        <DayNumber info={info} outside={outside} selected={selected === info.key} size="md" />
+                        <OccasionLine info={info} className={cn("w-full text-center", compact && "text-[9px] leading-3", outside && "opacity-40")} />
                       </div>
                       {compact && dayBars.length > 0 && (
                         <div className="pointer-events-none relative mt-1 flex justify-center gap-0.5" aria-hidden>
@@ -188,19 +186,6 @@ export function MonthView({ events = [], month, defaultMonth, onMonthChange, sel
           })}
         </div>
       </div>
-      {compact && monthOccasions.length > 0 && (
-        <ul className="mt-2 space-y-0.5 text-[11px]">
-          {monthOccasions.map((o) => (
-            <li key={o.key + o.title} className={cn("flex gap-2", o.holiday ? "text-destructive" : "text-muted-foreground")}>
-              <span className="w-12 shrink-0 tabular-nums">{shortDay(o.date)}</span>
-              <span className="truncate">
-                {o.title}
-                {o.approximate && " (تقریبی)"}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
