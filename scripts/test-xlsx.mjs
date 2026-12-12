@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createMeetingsXlsx, createWorkbookXlsx } from "../src/lib/xlsx.ts";
 
 const workbook = createWorkbookXlsx([
-  { name: "برنامه جلسات", headers: ["تاریخ", "موضوع"], rows: [["۱۴۰۵/۰۹/۲۰", "جلسه آزمون & بررسی <نهایی>"]], widths: [18, 40] },
+  { name: "برنامه جلسات", title: "گزارش جامع برنامه جلسات", subtitle: "بازه آزمون | تعداد جلسات: ۱", headers: ["تاریخ", "موضوع"], rows: [["۱۴۰۵/۰۹/۲۰", "جلسه آزمون & بررسی <نهایی>"]], widths: [18, 40] },
   { name: "مهمانان", headers: ["نام مهمان", "سازمان"], rows: [["علی رضایی", "معاونت آزمون"]] },
   { name: "اقدامات", headers: ["عنوان", "مسئول"], rows: [["پیگیری مصوبه", "کارشناس پیگیری"]] },
 ]);
@@ -42,7 +42,11 @@ assert.ok(sheet.includes('rightToLeft="1"'));
 assert.ok(sheet.includes('state="frozen"'));
 assert.ok(sheet.includes("۱۴۰۵/۰۹/۲۰"));
 assert.ok(sheet.includes("جلسه آزمون &amp; بررسی &lt;نهایی&gt;"));
-assert.ok(sheet.includes('autoFilter ref="A1:B2"'));
+assert.ok(sheet.includes('autoFilter ref="A4:B5"'));
+assert.ok(sheet.includes('pane ySplit="4" topLeftCell="A5"'));
+assert.ok(sheet.includes('mergeCell ref="A1:B1"'));
+assert.ok(sheet.includes("گزارش جامع برنامه جلسات"));
+assert.ok(sheet.includes("بازه آزمون | تعداد جلسات: ۱"));
 assert.ok(files.get("xl/styles.xml").includes("FF1A3537"));
 
 const legacy = createMeetingsXlsx(["تاریخ", "موضوع"], [["۱۴۰۵/۰۹/۲۰", "آزمون"]]);
