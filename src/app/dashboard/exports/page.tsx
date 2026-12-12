@@ -124,9 +124,9 @@ export default function ExportsPage(){
   setBusy(true);setError("");setMessage("");
   if(!await logExport("csv")){setBusy(false);return;}
   const headers=["تاریخ جلسه","ساعت شروع","ساعت پایان","موضوع جلسه","وضعیت جلسه","توضیحات","دلیل لغو","دلیل تعویق"];
-  const quote=(v:unknown)=>{const s=String(v??"");const safe=/^[\\u0000-\\u0020]*[=+\\-@]/.test(s)?"'"+s:s;return '"'+safe.replace(/"/g,'""')+'"';};
+  const quote=(v:unknown)=>{const s=String(v??"");const safe=/^\s*[=+@-]/.test(s)?"'"+s:s;return '"'+safe.replace(/"/g,'""')+'"';};
   const lines=filtered.map(m=>[dateLabel(m.meeting_date),shortTime(m.start_time),shortTime(m.end_time),m.subject,statusLabels[m.status]||"وضعیت نامشخص",m.description||"",m.cancellation_reason||"",m.postponement_reason||""].map(quote).join(","));
-  const blob=new Blob(["\\uFEFF",headers.map(quote).join(","),"\\r\\n",lines.join("\\r\\n")],{type:"text/csv;charset=utf-8"});
+  const blob=new Blob(["\uFEFF",headers.map(quote).join(","),"\r\n",lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="گزارش-جلسات.csv";document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   setMessage("خروجی CSV تهیه و سابقه آن ثبت شد.");setBusy(false);
  }
