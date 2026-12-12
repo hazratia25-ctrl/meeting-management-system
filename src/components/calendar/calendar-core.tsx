@@ -24,7 +24,7 @@ export type CalendarSettings = {
   weekend: number[];
 };
 
-const Ctx = React.createContext<CalendarSettings>({ timeZone: TEHRAN, occasions: iranOccasions, secondary: "hijri", weekend: [6] });
+const Ctx = React.createContext<CalendarSettings>({ timeZone: TEHRAN, occasions: iranOccasions, secondary: null, weekend: [6] });
 
 export interface CalendarProviderProps extends Partial<Omit<CalendarSettings, "occasions">> {
   /** Built-in Iranian holidays by default; pass your own provider, or false to hide them. */
@@ -36,7 +36,7 @@ export interface CalendarProviderProps extends Partial<Omit<CalendarSettings, "o
  * Shared settings for every calendar view below it: time zone, holidays,
  * the secondary date and the weekend. Every view also works without it.
  */
-export function CalendarProvider({ timeZone = TEHRAN, occasions = iranOccasions, secondary = "hijri", weekend = [6], children }: CalendarProviderProps) {
+export function CalendarProvider({ timeZone = TEHRAN, occasions = iranOccasions, secondary = null, weekend = [6], children }: CalendarProviderProps) {
   const weekendKey = weekend.join(",");
   const value = React.useMemo(
     () => ({ timeZone, occasions: occasions || null, secondary, weekend: weekendKey ? weekendKey.split(",").map(Number) : [] }),
@@ -220,10 +220,7 @@ export interface DayNumberProps {
  * only cue. The secondary date sits under it.
  */
 export function DayNumber({ info, outside, selected, size = "md", className }: DayNumberProps) {
-  const { secondary } = useCalendar();
   const off = !!info.holiday || info.isWeekend;
-  const second = secondaryDay(info.date, secondary);
-  const approx = info.occasions.some((o) => o.approximate);
   return (
     <span className={cn("inline-flex flex-col items-center leading-none", outside && "opacity-40", className)}>
       <span
@@ -231,15 +228,12 @@ export function DayNumber({ info, outside, selected, size = "md", className }: D
           "relative flex items-center justify-center rounded-full tabular-nums",
           size === "sm" ? "size-6 text-[11px]" : "size-7 text-sm",
           selected ? "bg-[#F36241] font-bold text-white shadow-sm" : info.isToday ? "font-bold ring-2 ring-inset ring-[#F36241]" : "",
-          !selected && off && "text-destructive",
+          !selected && off && "font-semibold text-destructive",
         )}
       >
         {fa(toJalali(info.date).jd)}
         {info.holiday && <span aria-hidden className="absolute -bottom-0.5 size-1 rounded-full bg-destructive" />}
       </span>
-      {second && size === "md" && (
-        <span className={cn("mt-0.5 text-[9px] tabular-nums text-muted-foreground", approx && "italic")}>{second}</span>
-      )}
     </span>
   );
 }
