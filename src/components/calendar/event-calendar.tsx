@@ -57,7 +57,7 @@ export function EventCalendar({
   views = ["month", "week", "day", "agenda"],
   timeZone,
   occasions,
-  secondary = "hijri",
+  secondary = null,
   weekend,
   startHour,
   endHour,
