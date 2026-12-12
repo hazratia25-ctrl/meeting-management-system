@@ -10,7 +10,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { AgendaView } from "@/components/calendar/agenda-view";
 import { CalendarProvider } from "@/components/calendar/calendar-core";
-import { zonedDate } from "@/lib/calendar-utils";
+import { zonedDate, formatTime } from "@/lib/calendar-utils";
 
 const LIVE_TABLES = ["meetings", "meeting_guests", "meeting_status_history"] as const;
 
@@ -82,9 +82,10 @@ export default function MeetingListPage() {
       : new Date(start.getTime() + 60_000);
     return {
       id: meeting.id,
-      title: meeting.end_time ? meeting.subject : meeting.subject + " (پایان نامشخص)",
+      title: `${meeting.subject} · ${labels[meeting.status] || meeting.status}`,
       start,
       end,
+      timeLabel: meeting.end_time ? `${formatTime(start, "Asia/Tehran")} تا ${formatTime(end, "Asia/Tehran")}` : `${formatTime(start, "Asia/Tehran")} · پایان نامشخص`,
       color: meeting.status === "cancelled" || meeting.status === "rejected" ? "#9CA3AF" : meeting.status === "pending_approval" ? "#F59E0B" : "#17794F",
     };
   }), [visible]);
@@ -117,9 +118,9 @@ export default function MeetingListPage() {
     },
     {
       key: "start_time",
-      header: "ساعت",
+      header: "ساعت جلسه",
       sortable: true,
-      cell: (meeting) => <span dir="ltr" className="inline-block tabular-nums">{meeting.start_time.slice(0, 5).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}</span>,
+      cell: (meeting) => <span dir="ltr" className="inline-block tabular-nums">{`${meeting.start_time.slice(0, 5)} – ${meeting.end_time?.slice(0, 5) || "—"}`.replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}</span>,
     },
     {
       key: "status",
