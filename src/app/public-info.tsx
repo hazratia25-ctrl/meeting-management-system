@@ -197,7 +197,7 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
                   <h3 className="font-black text-[#1A3537]">تقویم شمسی جلسات</h3>
                   <span className="rounded-full border border-[#DCE8DF] bg-[#F2F7F3] px-3 py-1 text-[11px] font-bold text-[#17794F]">منطقه زمانی تهران</span>
                 </div>
-                <CalendarProvider timeZone="Asia/Tehran" secondary="hijri" weekend={[6]}>
+                <CalendarProvider timeZone="Asia/Tehran" secondary={null} weekend={[6]}>
                   <MonthView
                     events={calendarEvents}
                     month={visibleMonth}
