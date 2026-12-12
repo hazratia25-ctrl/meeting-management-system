@@ -223,11 +223,11 @@ export default function ActionManagementPage() {
                 return <article key={item.id} className="rounded-2xl border border-[#1A3537]/10 bg-white p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div><h3 className="font-black text-[#1A3537]">{item.title}</h3><p className="mt-1 text-xs text-[#818169]">{meetingName(item.meeting_id)}</p></div>
-                    <span className="rounded-full bg-[#EEEFE3] px-3 py-1.5 text-xs font-bold text-[#17794F]">{statusLabels[item.status] || item.status}</span>
+                    <span className="rounded-full bg-[#EEEFE3] px-3 py-1.5 text-xs font-bold text-[#17794F]">{statusLabels[item.status] || "وضعیت نامشخص"}</span>
                   </div>
                   <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#6B7280]">{item.description}</p>
                   <div className="mt-3 flex flex-wrap gap-4 text-xs text-[#818169]">
-                    <span>اولویت: {priorityLabels[item.priority] || item.priority}</span>
+                    <span>اولویت: {priorityLabels[item.priority] || "نامشخص"}</span>
                     <span>مسئول فعلی: {expertName(current || null)}</span>
                     {item.due_at && <span>مهلت: {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(item.due_at))}</span>}
                   </div>
