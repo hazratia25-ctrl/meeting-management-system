@@ -33,6 +33,22 @@ while (offset + 30 <= bytes.length && view.getUint32(offset, true) === 0x04034b5
 for (const required of ["[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml", "xl/worksheets/sheet3.xml", "xl/styles.xml"]) {
   assert.ok(files.has(required), `Missing XLSX part: ${required}`);
 }
+// Validate the ZIP central directory structure (the XLSX container index).
+assert.equal(view.getUint32(offset, true), 0x02014b50, "ZIP central directory signature");
+let centralOffset = offset;
+let centralEntries = 0;
+while (centralOffset + 46 <= bytes.length && view.getUint32(centralOffset, true) === 0x02014b50) {
+  const nameLength = view.getUint16(centralOffset + 28, true);
+  const extraLength = view.getUint16(centralOffset + 30, true);
+  const commentLength = view.getUint16(centralOffset + 32, true);
+  const localHeaderOffset = view.getUint32(centralOffset + 42, true);
+  assert.equal(view.getUint32(localHeaderOffset, true), 0x04034b50, "Central entry points to a local ZIP header");
+  centralOffset += 46 + nameLength + extraLength + commentLength;
+  centralEntries += 1;
+}
+assert.equal(centralEntries, files.size, "Central directory indexes every workbook part");
+assert.equal(view.getUint32(centralOffset, true), 0x06054b50, "ZIP end-of-central-directory signature");
+
 const workbookXml = files.get("xl/workbook.xml");
 assert.ok(workbookXml.includes('name="برنامه جلسات"'));
 assert.ok(workbookXml.includes('name="مهمانان"'));
