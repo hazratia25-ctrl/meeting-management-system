@@ -191,11 +191,11 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
               </p>
             </div>
 
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(19rem,.8fr)]">
-              <div className="min-w-0 rounded-3xl border border-[#DCE8DF] bg-white p-4 shadow-sm sm:p-6">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="grid min-w-0 grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(18rem,.85fr)]">
+              <div className="w-full min-w-0 max-w-full overflow-hidden rounded-3xl border border-[#DCE8DF] bg-white p-3 shadow-sm sm:p-5">
+                <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2 sm:mb-4 sm:gap-3">
                   <h3 className="font-black text-[#1A3537]">تقویم شمسی جلسات</h3>
-                  <span className="rounded-full border border-[#DCE8DF] bg-[#F2F7F3] px-3 py-1 text-[11px] font-bold text-[#17794F]">منطقه زمانی تهران</span>
+                  <span className="max-w-full rounded-full border border-[#DCE8DF] bg-[#F2F7F3] px-2 py-1 text-[10px] font-bold text-[#17794F] sm:px-3 sm:text-[11px]">منطقه زمانی تهران</span>
                 </div>
                 <CalendarProvider timeZone="Asia/Tehran" secondary={null} weekend={[6]}>
                   <MonthView
