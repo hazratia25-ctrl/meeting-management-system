@@ -23,6 +23,8 @@ export type CalendarEvent = {
   color?: number | string;
   resourceId?: string;
   location?: string;
+  /** Optional display override for agenda rows (e.g. unknown legacy end time). */
+  timeLabel?: string;
 };
 
 export type Resource = { id: string; title: string; subtitle?: string; avatar?: string };
