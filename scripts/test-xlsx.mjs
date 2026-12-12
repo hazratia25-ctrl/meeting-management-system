@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { createMeetingsXlsx } from "../src/lib/xlsx.ts";
+import { createMeetingsXlsx, createWorkbookXlsx } from "../src/lib/xlsx.ts";
 
-const workbook = createMeetingsXlsx(
-  ["تاریخ", "موضوع"],
-  [["۱۴۰۵/۰۹/۲۰", "جلسه آزمون & بررسی <نهایی>"]],
-);
+const workbook = createWorkbookXlsx([
+  { name: "برنامه جلسات", headers: ["تاریخ", "موضوع"], rows: [["۱۴۰۵/۰۹/۲۰", "جلسه آزمون & بررسی <نهایی>"]], widths: [18, 40] },
+  { name: "مهمانان", headers: ["نام مهمان", "سازمان"], rows: [["علی رضایی", "معاونت آزمون"]] },
+  { name: "اقدامات", headers: ["عنوان", "مسئول"], rows: [["پیگیری مصوبه", "کارشناس پیگیری"]] },
+]);
 assert.equal(workbook.type, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
 const bytes = new Uint8Array(await workbook.arrayBuffer());
@@ -15,6 +16,7 @@ const decoder = new TextDecoder();
 const files = new Map();
 let offset = 0;
 while (offset + 30 <= bytes.length && view.getUint32(offset, true) === 0x04034b50) {
+  const flags = view.getUint16(offset + 6, true);
   const method = view.getUint16(offset + 8, true);
   const compressedSize = view.getUint32(offset + 18, true);
   const nameLength = view.getUint16(offset + 26, true);
@@ -24,15 +26,25 @@ while (offset + 30 <= bytes.length && view.getUint32(offset, true) === 0x04034b5
   const name = decoder.decode(bytes.slice(nameStart, nameStart + nameLength));
   const data = bytes.slice(dataStart, dataStart + compressedSize);
   assert.equal(method, 0, "Workbook uses valid ZIP store entries");
+  assert.equal(flags & 0x0800, 0x0800, "ZIP entries declare UTF-8 names");
   files.set(name, decoder.decode(data));
   offset = dataStart + compressedSize;
 }
-for (const required of ["[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/worksheets/sheet1.xml", "xl/styles.xml"]) {
+for (const required of ["[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml", "xl/worksheets/sheet3.xml", "xl/styles.xml"]) {
   assert.ok(files.has(required), `Missing XLSX part: ${required}`);
 }
+const workbookXml = files.get("xl/workbook.xml");
+assert.ok(workbookXml.includes('name="برنامه جلسات"'));
+assert.ok(workbookXml.includes('name="مهمانان"'));
+assert.ok(workbookXml.includes('name="اقدامات"'));
 const sheet = files.get("xl/worksheets/sheet1.xml");
 assert.ok(sheet.includes('rightToLeft="1"'));
+assert.ok(sheet.includes('state="frozen"'));
 assert.ok(sheet.includes("۱۴۰۵/۰۹/۲۰"));
 assert.ok(sheet.includes("جلسه آزمون &amp; بررسی &lt;نهایی&gt;"));
 assert.ok(sheet.includes('autoFilter ref="A1:B2"'));
-console.log("XLSX workbook smoke test passed.");
+assert.ok(files.get("xl/styles.xml").includes("FF1A3537"));
+
+const legacy = createMeetingsXlsx(["تاریخ", "موضوع"], [["۱۴۰۵/۰۹/۲۰", "آزمون"]]);
+assert.equal(legacy.type, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+console.log("XLSX multi-sheet workbook smoke test passed.");
