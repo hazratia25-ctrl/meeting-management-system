@@ -87,24 +87,52 @@ Deno.serve(async (req: Request) => {
 
     if (action === "request_recovery") {
       const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
-      if (!/^[a-z0-9_.-]{3,40}$/.test(username)) return json({ ok: true, message: "اگر حساب واجد شرایط باشد، کد بازیابی به بله ارسال می‌شود." });
-      const { data: profile } = await admin.from("profiles").select("id,is_active").eq("username", username).maybeSingle();
-      if (profile?.is_active) {
-        const { data: connection } = await admin.from("messenger_connections")
-          .select("chat_id,is_verified").eq("user_id", profile.id).eq("provider", "bale").maybeSingle();
-        if (connection?.is_verified && connection.chat_id) {
-          const code = randomCode();
-          const hash = await codeHash(botToken, profile.id, "password_recovery", code);
-          const { data: codeId } = await admin.rpc("issue_bale_verification_code", {
-            p_user_id: profile.id, p_purpose: "password_recovery", p_code_hash: hash,
-          });
-          if (codeId) {
-            try { await sendBale(connection.chat_id, `کد بازیابی رمز سامانه جلسات: ${code}\nاین کد تا ۱۰ دقیقه معتبر است و فقط یک‌بار استفاده می‌شود. آن را در اختیار هیچ‌کس قرار ندهید.`); }
-            catch { console.error("Bale recovery delivery failed"); }
-          }
-        }
+      if (!/^[a-z0-9_.-]{3,40}$/.test(username)) {
+        return json({ ok: true, message: "اگر حساب واجد شرایط باشد، کد بازیابی به بله ارسال می‌شود." });
       }
-      return json({ ok: true, message: "اگر حساب واجد شرایط باشد، کد بازیابی به بله ارسال می‌شود." });
+      const { data: profile, error: profileError } = await admin.from("profiles")
+        .select("id,is_active").eq("username", username).maybeSingle();
+      if (profileError) {
+        console.error("Recovery profile lookup failed");
+        return json({ error: "بررسی حساب انجام نشد؛ کمی بعد دوباره تلاش کنید." }, 503);
+      }
+      if (!profile?.is_active) {
+        return json({ ok: true, message: "اگر حساب واجد شرایط باشد، کد بازیابی به بله ارسال می‌شود." });
+      }
+
+      const { data: connection, error: connectionError } = await admin.from("messenger_connections")
+        .select("chat_id,is_verified").eq("user_id", profile.id).eq("provider", "bale").maybeSingle();
+      if (connectionError) {
+        console.error("Recovery Bale connection lookup failed");
+        return json({ error: "وضعیت اتصال بله بررسی نشد؛ کمی بعد دوباره تلاش کنید." }, 503);
+      }
+      if (!connection?.is_verified || !connection.chat_id?.trim()) {
+        return json({ error: "اتصال تأییدشده بله برای این حساب فعال نیست. ابتدا اتصال را از پروفایل بررسی کنید." }, 409);
+      }
+
+      const code = randomCode();
+      const hash = await codeHash(botToken, profile.id, "password_recovery", code);
+      const { data: codeId, error: issueError } = await admin.rpc("issue_bale_verification_code", {
+        p_user_id: profile.id, p_purpose: "password_recovery", p_code_hash: hash,
+      });
+      if (issueError) {
+        console.error("Recovery OTP issuance failed", issueError.message);
+        return json({ error: "ثبت کد بازیابی در سامانه انجام نشد؛ کمی بعد دوباره تلاش کنید." }, 503);
+      }
+      if (!codeId) {
+        return json({ error: "محدودیت درخواست کد بازیابی فعال است. ۱۵ دقیقه بعد دوباره تلاش کنید." }, 429);
+      }
+
+      try {
+        await sendBale(connection.chat_id, `کد بازیابی رمز سامانه جلسات: ${code}
+این کد تا ۱۰ دقیقه معتبر است و فقط یک‌بار استفاده می‌شود. آن را در اختیار هیچ‌کس قرار ندهید.`);
+      } catch (deliveryError) {
+        await admin.from("verification_codes").update({ consumed_at: new Date().toISOString() })
+          .eq("id", codeId).is("consumed_at", null);
+        console.error("Bale recovery delivery failed", deliveryError instanceof Error ? deliveryError.message : "unknown");
+        return json({ error: "کد در سامانه ساخته شد، اما ارسال پیام به بله ناموفق بود. اتصال ربات یا گفت‌وگوی بله را بررسی کنید و دوباره تلاش کنید." }, 502);
+      }
+      return json({ ok: true, message: "کد بازیابی به گفت‌وگوی تأییدشده بله ارسال شد. پیام‌های ربات را بررسی کنید." });
     }
 
     if (action === "complete_recovery") {
