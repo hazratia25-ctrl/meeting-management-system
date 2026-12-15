@@ -10,7 +10,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { AgendaView } from "@/components/calendar/agenda-view";
 import { CalendarProvider } from "@/components/calendar/calendar-core";
-import { zonedDate, formatTime } from "@/lib/calendar-utils";
+import { zonedDate, formatTime, startOfJalaliWeek } from "@/lib/calendar-utils";
 
 const LIVE_TABLES = ["meetings", "meeting_guests", "meeting_status_history"] as const;
 
@@ -94,11 +94,16 @@ export default function MeetingListPage() {
   }), [visible]);
 
   const agendaStart = useMemo(() => {
-    if (!visible.length) return new Date();
-    const earliest = visible.reduce((a, b) => a.meeting_date < b.meeting_date ? a : b).meeting_date;
-    const [y, m, d] = earliest.split("-").map(Number);
-    return new Date(y, m - 1, d, 12);
-  }, [visible]);
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Tehran",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "0";
+    const tehranToday = new Date(Number(part("year")), Number(part("month")) - 1, Number(part("day")), 12);
+    return startOfJalaliWeek(tehranToday);
+  }, []);
   useEffect(() => { setAgendaDate(agendaStart); }, [agendaStart]);
 
   const columns: Column<MeetingTableRow>[] = [
