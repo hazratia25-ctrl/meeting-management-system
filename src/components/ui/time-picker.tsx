@@ -26,14 +26,6 @@ const toMinutes = (t: string) => { const [h, m] = t.split(":").map(Number); retu
 const parseTime = (t: string | null | undefined) => (t && /^\d{1,2}:\d{2}$/.test(t) ? { h: pad(t.split(":")[0]), m: t.split(":")[1] } : { h: "", m: "" });
 /** «14:30» when both segments are complete, otherwise null. */
 const segValue = (s: { h: string; m: string }) => (s.h.length === 2 && s.m.length === 2 ? `${s.h}:${s.m}` : null);
-/** Typing into a full segment starts it over with the new digit, wherever the caret was. */
-function typedInto(old: string, next: string) {
-  if (next.length <= 2 || old.length < 2) return next.slice(0, 2);
-  let i = 0;
-  while (i < old.length && old[i] === next[i]) i++;
-  return next.slice(i, i + next.length - old.length).slice(0, 2);
-}
-
 /** «۱۴:۳۰» — Persian digits, 24-hour clock, for showing a stored «14:30». */
 export function formatTime(value: string | null | undefined) {
   if (!value) return "";
@@ -84,13 +76,15 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
 
   /** Types into a segment the way a native time input does: a high first digit pads itself. */
   function typeInto(kind: "h" | "m", raw: string) {
-    const d = typedInto(seg[kind], en(raw).replace(/\D/g, ""));
+    // The browser supplies the complete edited value for this segment.
+    // Keep it intact so typing "1" then "0" produces "10", not "01".
+    const digits = en(raw).replace(/\D/g, "").slice(0, 2);
     const limit = kind === "h" ? 23 : 59;
     const firstMax = kind === "h" ? 2 : 5;
-    let out = d;
+    let out = digits;
     let done = false;
-    if (d.length === 1 && Number(d) > firstMax) { out = pad(d); done = true; }
-    if (d.length === 2) { out = pad(Math.min(Number(d), limit)); done = true; }
+    if (digits.length === 1 && Number(digits) > firstMax) { out = pad(digits); done = true; }
+    if (digits.length === 2) { out = pad(Math.min(Number(digits), limit)); done = true; }
     if (kind === "h") { setSegments(out, seg.m); if (done) minuteRef.current?.focus(); }
     else setSegments(seg.h, out);
   }
