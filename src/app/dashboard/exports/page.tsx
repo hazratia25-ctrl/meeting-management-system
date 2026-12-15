@@ -109,7 +109,7 @@ export default function ExportsPage(){
    const gs=visibleGuests.filter(g=>g.meeting_id===m.id);
    const acts=visibleActions.filter(x=>x.meeting_id===m.id);
    const notes=[m.description&&"شرح جلسه: "+m.description,m.cancellation_reason&&"دلیل لغو: "+m.cancellation_reason,m.postponement_reason&&"دلیل تعویق: "+m.postponement_reason].filter((note): note is string => Boolean(note));
-   const joined=(values:readonly string[])=>values.length?values.join("\\n"):"—";
+   const joined=(values:readonly string[])=>values.length?values.join("\n"):"—";
    return [
     dateLabel(m.meeting_date),shortTime(m.start_time),shortTime(m.end_time),m.subject,statusLabels[m.status]||"وضعیت نامشخص",joined(notes),
     joined(gs.map(g=>g.guest_name)),joined(gs.map(g=>g.organization||"—")),joined(gs.map(g=>g.position||"—")),
