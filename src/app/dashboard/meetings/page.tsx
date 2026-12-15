@@ -15,7 +15,7 @@ export default function NewMeetingPage() {
   const [time,setTime]=useState("");
   const [endTime,setEndTime]=useState("");
   const [description,setDescription]=useState("");
-  const [publishPublicly,setPublishPublicly]=useState(false);
+  const [publishPublicly,setPublishPublicly]=useState(true);
   const [guests,setGuests]=useState<string[]>([""]);
   const [busy,setBusy]=useState(false);
   const { setError, setMessage } = useAlertMessages();
