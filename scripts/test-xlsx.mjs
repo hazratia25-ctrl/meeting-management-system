@@ -28,7 +28,7 @@ while (offset + 30 <= bytes.length && view.getUint32(offset, true) === 0x04034b5
   files.set(name, decoder.decode(data));
   offset = dataStart + compressedSize;
 }
-for (const required of ["[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml", "xl/worksheets/sheet3.xml", "xl/styles.xml"]) {
+for (const required of ["[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/worksheets/sheet1.xml", "xl/styles.xml"]) {
   assert.ok(files.has(required), `Missing XLSX part: ${required}`);
 }
 // Validate the ZIP central directory structure (the XLSX container index).
@@ -58,6 +58,9 @@ assert.ok(sheet.includes('state="frozen"'));
 assert.ok(sheet.includes("۱۴۰۵/۰۹/۲۰"));
 assert.ok(sheet.includes("جلسه آزمون &amp; بررسی &lt;نهایی&gt;"));
 assert.ok(sheet.includes('autoFilter ref="A4:B5"'));
+assert.ok(sheet.indexOf("<autoFilter") < sheet.indexOf("<mergeCells"), "Worksheet elements follow SpreadsheetML schema order");
+assert.ok(sheet.includes('<dimension ref="A1:B5"/>'));
+assert.ok(sheet.includes('<selection pane="bottomRight" activeCell="A5" sqref="A5"/>'));
 assert.ok(sheet.includes('pane ySplit="4" topLeftCell="A5"'));
 assert.ok(sheet.includes('mergeCell ref="A1:B1"'));
 assert.ok(sheet.includes("سامانه سامان‌دهی و مدیریت جلسات"));
@@ -68,4 +71,4 @@ assert.ok(files.get("xl/styles.xml").includes("FF1A3537"));
 
 const legacy = createMeetingsXlsx(["تاریخ", "موضوع"], [["۱۴۰۵/۰۹/۲۰", "آزمون"]]);
 assert.equal(legacy.type, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-console.log("XLSX multi-sheet workbook smoke test passed.");
+console.log("XLSX single-sheet workbook integrity test passed.");
