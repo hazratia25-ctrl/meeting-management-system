@@ -74,18 +74,42 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
     if (next !== current) commit(next);
   }
 
-  /** Types into a segment the way a native time input does: a high first digit pads itself. */
-  function typeInto(kind: "h" | "m", raw: string) {
-    // The browser supplies the complete edited value for this segment.
-    // Keep it intact so typing "1" then "0" produces "10", not "01".
-    const digits = en(raw).replace(/\D/g, "").slice(0, 2);
+  const typedDigits = React.useRef<{ h: string; m: string }>({ h: "", m: "" });
+
+  /** Handle keyboard digits explicitly so browser caret behavior cannot reverse the hour. */
+  function onDigitKey(e: React.KeyboardEvent<HTMLInputElement>, kind: "h" | "m") {
+    const digit = en(e.key).replace(/[^0-9]/g, "");
+    if (digit.length !== 1) return false;
+    e.preventDefault();
     const limit = kind === "h" ? 23 : 59;
     const firstMax = kind === "h" ? 2 : 5;
-    let out = digits;
-    let done = false;
-    if (digits.length === 1 && Number(digits) > firstMax) { out = pad(digits); done = true; }
-    if (digits.length === 2) { out = pad(Math.min(Number(digits), limit)); done = true; }
-    if (kind === "h") { setSegments(out, seg.m); if (done) minuteRef.current?.focus(); }
+    const previous = typedDigits.current[kind];
+    const combined = previous ? previous + digit : digit;
+    let out = combined;
+    let complete = false;
+    if (combined.length === 1 && Number(combined) > firstMax) {
+      out = pad(combined);
+      complete = true;
+    } else if (combined.length >= 2) {
+      out = pad(Math.min(Number(combined.slice(-2)), limit));
+      complete = true;
+    }
+    typedDigits.current[kind] = complete ? "" : out;
+    if (kind === "h") {
+      setSegments(out, seg.m);
+      if (complete) minuteRef.current?.focus();
+    } else {
+      setSegments(seg.h, out);
+    }
+    return true;
+  }
+
+  /** Fallback for paste and input-method edits. */
+  function typeInto(kind: "h" | "m", raw: string) {
+    const digits = en(raw).replace(/\\D/g, "").slice(0, 2);
+    const limit = kind === "h" ? 23 : 59;
+    const out = digits.length === 2 ? pad(Math.min(Number(digits), limit)) : digits;
+    if (kind === "h") setSegments(out, seg.m);
     else setSegments(seg.h, out);
   }
 
@@ -95,6 +119,7 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
   }
 
   function onSegKey(e: React.KeyboardEvent<HTMLInputElement>, kind: "h" | "m") {
+    if (onDigitKey(e, kind)) return;
     if (e.key === "ArrowUp") { e.preventDefault(); nudge(kind, kind === "h" ? 1 : step); }
     else if (e.key === "ArrowDown") { e.preventDefault(); nudge(kind, kind === "h" ? -1 : -step); }
     else if (e.key === "Backspace" && kind === "m" && !seg.m) { e.preventDefault(); hourRef.current?.focus(); }
@@ -155,7 +180,7 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
           placeholder="۰۰"
           onChange={(e) => typeInto("h", e.target.value)}
           onKeyDown={(e) => onSegKey(e, "h")}
-          onFocus={(e) => e.target.select()}
+          onFocus={(e) => { typedDigits.current.h = ""; e.target.select(); }}
           onBlur={() => seg.h.length === 1 && setSegments(pad(seg.h), seg.m)}
           className={segClass}
           aria-invalid={invalid ? true : undefined}
@@ -171,7 +196,7 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
           placeholder="۰۰"
           onChange={(e) => typeInto("m", e.target.value)}
           onKeyDown={(e) => onSegKey(e, "m")}
-          onFocus={(e) => e.target.select()}
+          onFocus={(e) => { typedDigits.current.m = ""; e.target.select(); }}
           onBlur={() => seg.m.length === 1 && setSegments(seg.h, pad(seg.m))}
           className={segClass}
           aria-invalid={invalid ? true : undefined}
