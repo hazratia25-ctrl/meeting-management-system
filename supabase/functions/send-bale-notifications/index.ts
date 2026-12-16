@@ -51,6 +51,23 @@ Deno.serve(async (req: Request) => {
 
   for (const job of jobs ?? []) {
     try {
+      // Re-check the recipient's live connection immediately before sending.
+      const { data: notification } = await supabase.from("notifications")
+        .select("user_id").eq("id", job.notification_id).maybeSingle();
+      const { data: connection } = notification?.user_id
+        ? await supabase.from("messenger_connections").select("chat_id,is_verified")
+            .eq("user_id", notification.user_id).eq("provider", "bale").maybeSingle()
+        : { data: null };
+      if (!connection?.is_verified || !connection.chat_id || connection.chat_id !== job.chat_id) {
+        await supabase.from("notification_deliveries").update({
+          delivery_status: "failed",
+          error_detail: "Bale connection is no longer active; delivery cancelled",
+          processing_started_at: null,
+        }).eq("id", job.delivery_id).eq("delivery_status", "processing");
+        failed++;
+        continue;
+      }
+
       const response = await fetch(`https://tapi.bale.ai/bot${botToken}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
