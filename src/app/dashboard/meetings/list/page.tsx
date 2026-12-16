@@ -36,6 +36,7 @@ export default function MeetingListPage() {
   const [loading, setLoading] = useState(true);
   const { setError, setMessage } = useAlertMessages();
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  // The confirmation target is set before any destructive operation.
   const [deleteTarget, setDeleteTarget] = useState<Meeting | null>(null);
   const [filter, setFilter] = useState("all");
   const [view, setView] = useState<"agenda" | "table">("agenda");
