@@ -7,6 +7,8 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { DotsBackground } from "@/components/backgrounds/dots";
+import CodeSlots from "@/components/CodeSlots";
+import { Eye, EyeOff } from "lucide-react";
 
 type AuthPayload = { error?: string; request_id?: string; session?: { access_token: string; refresh_token: string }; registration_status?: "active" | "pending"; role?: string | null };
 
@@ -57,7 +59,37 @@ export default function LoginPage() {
       <form onSubmit={submit} className="mt-6 space-y-5">
         {mode==="signup" && <label className="block text-sm font-bold">نام و نام خانوادگی<input required minLength={3} maxLength={120} value={fullName} onChange={e=>setFullName(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal outline-none focus:border-[#17794F]" /></label>}
         <label htmlFor="login-username" className="block text-sm font-bold">نام کاربری<input id="login-username" name="username" type="text" required minLength={3} maxLength={40} autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={e=>setUsername(e.target.value.toLowerCase())} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-left font-normal outline-none focus:border-[#17794F]" placeholder="username" /></label>
-        <div><label htmlFor="login-password" className="block text-sm font-bold">گذرواژه شش‌رقمی</label><div className="relative mt-2"><input id="login-password" name="password" type={mode==="signup" || showPassword ? "text" : "password"} required inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} autoComplete={mode==="signin"?"current-password":"new-password"} value={password} onChange={e=>setPassword(e.target.value.replace(/[^0-9]/g,"").slice(0,6))} dir="ltr" className="w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 pr-20 text-left tracking-[0.4em] font-normal outline-none focus:border-[#17794F]" placeholder="••••••" />{mode==="signin" && <button type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?"پنهان کردن رمز عبور":"نمایش رمز عبور"} className="absolute inset-y-0 right-3 my-auto h-9 rounded-lg px-2 text-xs font-bold text-[#17794F]">{showPassword ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 002.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a16 16 0 01-4 4.8"/><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.5 10.5 0 004.1-.8"/></svg> : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>}</button>}</div></div>
+        <div>
+          <label htmlFor="login-password" className="block text-sm font-bold">گذرواژه شش‌رقمی</label>
+          {mode === "signin" ? (
+            <div className="mt-2 flex items-center gap-3" dir="ltr">
+              <CodeSlots
+                value={password}
+                onChange={setPassword}
+                length={6}
+                mask={!showPassword}
+                name="password"
+                autoComplete="current-password"
+                ariaLabel="گذرواژه شش‌رقمی"
+                slotSize={42}
+                gap={5}
+                className="shrink-0"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"}
+                aria-pressed={showPassword}
+                title={showPassword ? "پنهان کردن رمز" : "نمایش رمز"}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#1A3537]/10 bg-white text-[#17794F] transition hover:border-[#17794F]/35 hover:bg-[#F2F7F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17794F]/30"
+              >
+                {showPassword ? <EyeOff aria-hidden="true" className="h-5 w-5" /> : <Eye aria-hidden="true" className="h-5 w-5" />}
+              </button>
+            </div>
+          ) : (
+            <input id="login-password" name="password" type="text" required inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value.replace(/[^0-9]/g,"").slice(0,6))} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-left tracking-[0.4em] font-normal outline-none focus:border-[#17794F]" placeholder="••••••" />
+          )}
+        </div>
         
         <button disabled={busy} className="w-full rounded-xl bg-[#17794F] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#125f3e] disabled:opacity-60">{busy?"در حال بررسی…":mode==="signin"?"ورود به سامانه":"ثبت درخواست"}</button>
       </form>
