@@ -64,9 +64,9 @@ export default function MeetingListPage() {
     setLoading(false);
   }, [router, setError]);
 
-  async function removeMeeting(meetingId: string) {
-    const meeting = rows.find((row) => row.id === meetingId);
-    if (!meeting || !window.confirm(`جلسه «${meeting.subject}» و تمام اقدامات، مهمانان، سوابق و پیوست‌های مرتبط حذف شود؟ این عملیات قابل بازگشت نیست.`)) return;
+  async function confirmDeleteMeeting() {
+    if (!deleteTarget) return;
+    const meetingId = deleteTarget.id;
     setDeletingId(meetingId);
     const result = await deleteMeetingWithAttachments(meetingId);
     if (result.error) {
@@ -77,6 +77,7 @@ export default function MeetingListPage() {
     setRows((current) => current.filter((row) => row.id !== meetingId));
     setMessage("جلسه و اطلاعات وابسته با موفقیت حذف شد.");
     setDeletingId(null);
+    setDeleteTarget(null);
   }
 
   useEffect(() => { void load(); }, [load]);
@@ -213,6 +214,29 @@ export default function MeetingListPage() {
           )}
         </section>
       </div>
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4"
+          onMouseDown={(event) => { if (event.target === event.currentTarget && !deletingId) setDeleteTarget(null); }}
+        >
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-meeting-title"
+            aria-describedby="delete-meeting-description"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+          >
+            <h2 id="delete-meeting-title" className="text-lg font-black text-[#1A3537]">تأیید حذف جلسه</h2>
+            <p id="delete-meeting-description" className="mt-3 text-sm leading-7 text-[#68756D]">
+              آیا از حذف جلسه «{deleteTarget.subject}» اطمینان دارید؟ اقدامات، مهمانان، سوابق و پیوست‌های مرتبط نیز حذف خواهند شد و این عملیات قابل بازگشت نیست.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" disabled={!!deletingId} onClick={() => setDeleteTarget(null)} className="rounded-xl border border-[#1A3537]/15 px-4 py-2.5 text-sm font-bold text-[#68756D] disabled:opacity-50">انصراف</button>
+              <button type="button" disabled={!!deletingId} onClick={() => void confirmDeleteMeeting()} className="rounded-xl bg-[#C34D32] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">{deletingId ? "در حال حذف…" : "تأیید و حذف"}</button>
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
