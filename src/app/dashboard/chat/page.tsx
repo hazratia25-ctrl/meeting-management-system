@@ -217,6 +217,5 @@ export default function ChatPage() {
         </> : <div className="flex flex-1 items-center justify-center p-8 text-center"><div><p className="font-black">گفت‌وگویی انتخاب نشده است</p><p className="mt-2 text-xs text-[#818169]">از فهرست سمت راست، اتاق عمومی یا یک همکار را انتخاب کنید.</p></div></div>}
       </section>
     </div>
-    <p className="text-[11px] leading-6 text-[#818169]">پیام‌ها به‌صورت زنده به‌روزرسانی می‌شوند. دسترسی به هر گفت‌وگو بر اساس عضویت کاربر و سیاست‌های امنیتی پایگاه داده کنترل می‌شود.</p>
   </div>;
 }
