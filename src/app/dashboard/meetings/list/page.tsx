@@ -35,7 +35,8 @@ export default function MeetingListPage() {
   const [rows, setRows] = useState<Meeting[]>([]);
   const [loading, setLoading] = useState(true);
   const { setError, setMessage } = useAlertMessages();
-  const [deletingId, setDeletingId] = useState<string | null>(null);\n  const [deleteTarget, setDeleteTarget] = useState<Meeting | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Meeting | null>(null);
   const [filter, setFilter] = useState("all");
   const [view, setView] = useState<"agenda" | "table">("agenda");
   const [agendaDate, setAgendaDate] = useState<Date | null>(null);
