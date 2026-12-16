@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { MapPin } from "lucide-react";
+import { MapPin, Trash2 } from "lucide-react";
 import { cn, fa } from "@/lib/utils";
 import { formatJalali } from "@/lib/jalali";
 import { formatHijri } from "@/lib/hijri";
@@ -21,6 +21,7 @@ export interface AgendaViewProps {
   /** Also list holidays and occasions on their days. Default true. */
   showOccasions?: boolean;
   onEventClick?: (event: CalendarEvent) => void;
+  onEventDelete?: (event: CalendarEvent) => void;
   emptyText?: React.ReactNode;
   toolbar?: boolean;
   className?: string;
@@ -31,7 +32,7 @@ export interface AgendaViewProps {
  * by weekday, each event with its time, color and place. Holidays show up as
  * their own line, so a quiet day off is not mistaken for an empty one.
  */
-export function AgendaView({ events = [], date, defaultDate, onDateChange, days = 14, showOccasions = true, onEventClick, emptyText = "در این بازه رویدادی نیست.", toolbar = true, className }: AgendaViewProps) {
+export function AgendaView({ events = [], date, defaultDate, onDateChange, days = 14, showOccasions = true, onEventClick, onEventDelete, emptyText = "در این بازه رویدادی نیست.", toolbar = true, className }: AgendaViewProps) {
   const settings = useCalendar();
   const today = useToday();
   const [from, setFrom] = useControllable(date, defaultDate ?? today, onDateChange);
@@ -88,23 +89,36 @@ export function AgendaView({ events = [], date, defaultDate, onDateChange, days 
                 ))}
                 {g.list.map((e) => (
                   <li key={e.id}>
-                    <button
-                      type="button"
-                      onClick={() => onEventClick?.(e)}
-                      className="flex w-full cursor-pointer items-start gap-3 rounded-control px-2 py-1.5 text-start transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                      <span className="w-[5.5rem] shrink-0 pt-0.5 text-xs text-muted-foreground tabular-nums">{e.allDay ? "تمام روز" : e.timeLabel || formatTimeRange(e.start, e.end, settings.timeZone)}</span>
-                      <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: eventColor(e.color, indexOf.get(e) ?? 0) }} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{e.title}</span>
-                        {e.location && (
-                          <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                            <MapPin className="size-3" />
-                            {e.location}
-                          </span>
-                        )}
-                      </span>
-                    </button>
+                    <div className="flex items-start gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onEventClick?.(e)}
+                        className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 rounded-control px-2 py-1.5 text-start transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        <span className="w-[5.5rem] shrink-0 pt-0.5 text-xs text-muted-foreground tabular-nums">{e.allDay ? "تمام روز" : e.timeLabel || formatTimeRange(e.start, e.end, settings.timeZone)}</span>
+                        <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: eventColor(e.color, indexOf.get(e) ?? 0) }} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">{e.title}</span>
+                          {e.location && (
+                            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                              <MapPin className="size-3" />
+                              {e.location}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                      {onEventDelete && (
+                        <button
+                          type="button"
+                          aria-label={`حذف جلسه ${e.title}`}
+                          title="حذف جلسه"
+                          onClick={(event) => { event.stopPropagation(); onEventDelete(e); }}
+                          className="mt-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-[#F36241]/25 text-[#C34D32] transition-colors hover:bg-[#FFF0EA] focus-visible:outline-2 focus-visible:outline-[#F36241]"
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
