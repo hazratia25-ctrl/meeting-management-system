@@ -8,6 +8,8 @@ import {
   type ReactElement,
   type ReactNode,
   useContext,
+  useEffect,
+  useState,
 } from "react";
 
 export type RingData = {
@@ -106,6 +108,15 @@ export function RingChart({
 
 export function Ring({ index, animate = true }: { index: number; animate?: boolean }) {
   const { data, size, strokeWidth, ringGap, baseInnerRadius, hoveredIndex, onHoverChange } = useRingChart();
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    if (!animate) {
+      setRevealed(true);
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => setRevealed(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, [animate]);
   const item = data[index];
   if (!item) return null;
   const count = Math.max(data.length, 1);
@@ -127,7 +138,16 @@ export function Ring({ index, animate = true }: { index: number; animate?: boole
       tabIndex={0}
       role="img"
       aria-label={`${item.label}: ${faNumber(item.value)}`}
-      style={{ cursor: "pointer", outline: "none" }}
+      style={{
+        cursor: "pointer",
+        outline: "none",
+        opacity: animate && !revealed ? 0 : 1,
+        transform: animate && !revealed ? "scale(0.78)" : "scale(1)",
+        transformOrigin: "center",
+        transition: animate
+          ? `opacity 420ms ease ${index * 110}ms, transform 650ms cubic-bezier(.2,.8,.2,1) ${index * 110}ms`
+          : "none",
+      }}
     >
       <circle r={radius} fill="none" stroke="#E8EDE8" strokeWidth={width} />
       <circle
@@ -137,11 +157,13 @@ export function Ring({ index, animate = true }: { index: number; animate?: boole
         strokeWidth={width}
         strokeLinecap="round"
         strokeDasharray={circumference}
-        strokeDashoffset={circumference * (1 - ratio)}
+        strokeDashoffset={animate && !revealed ? circumference : circumference * (1 - ratio)}
         opacity={faded ? 0.28 : 1}
         style={{
           transformOrigin: "center",
-          transition: animate ? "stroke-dashoffset 900ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease, stroke-width 180ms ease" : "none",
+          transition: animate
+            ? `stroke-dashoffset 1050ms cubic-bezier(.2,.8,.2,1) ${index * 110}ms, opacity 180ms ease, stroke-width 180ms ease`
+            : "none",
           filter: active ? `drop-shadow(0 0 4px ${item.color || "#17794F"}55)` : "none",
           strokeWidth: active ? width + 2 : width,
         }}
@@ -155,12 +177,37 @@ export function RingCenter({ formatValue = faNumber }: {
   formatValue?: (value: number) => string;
 }) {
   const { data, hoveredIndex, total } = useRingChart();
-  const displayedValue = hoveredIndex !== null && data[hoveredIndex]
+  const targetValue = hoveredIndex !== null && data[hoveredIndex]
     ? data[hoveredIndex].value
     : total;
+  const [animatedValue, setAnimatedValue] = useState(0);
+
+  useEffect(() => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) {
+      setAnimatedValue(targetValue);
+      return;
+    }
+    let frame = 0;
+    let startTime = 0;
+    const from = animatedValue;
+    const duration = 850;
+    const tick = (time: number) => {
+      if (!startTime) startTime = time;
+      const progress = Math.min(1, (time - startTime) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setAnimatedValue(from + (targetValue - from) * eased);
+      if (progress < 1) frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+    // The animation intentionally restarts whenever the selected ring changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetValue]);
+
   return (
     <span className="text-[30px] font-black leading-none tabular-nums text-[#1A3537]">
-      {formatValue(displayedValue)}
+      {formatValue(Math.round(animatedValue))}
     </span>
   );
 }
