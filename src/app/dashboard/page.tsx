@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { BarChart } from "@/components/charts/bar-chart";
+import { MiniLineSparkline } from "@/components/charts/mini-line-sparkline";
 import {
   RingChart,
   Ring,
@@ -122,9 +123,23 @@ export default function DashboardPage() {
     maxValue: Math.max(chartActions.length, 1),
     color: ringColors[index % ringColors.length],
   })), [actionStatusSeries, chartActions.length]);
+  const trendSeries = useMemo(() => {
+    const now = new Date();
+    const months = Array.from({ length: 6 }, (_, index) => {
+      const month = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
+      return `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
+    });
+    const pendingStatuses = new Set(["pending_approval", "returned_for_revision", "submitted_for_review"]);
+    return {
+      meetings: months.map((key) => chartMeetings.filter((item) => item.meeting_date.slice(0, 7) === key).length),
+      pending: months.map((key) => chartMeetings.filter((item) => item.meeting_date.slice(0, 7) === key && pendingStatuses.has(item.status)).length),
+      actions: months.map((key) => chartActions.filter((item) => item.due_at?.slice(0, 7) === key && item.status !== "completed").length),
+      overdue: months.map((key) => chartActions.filter((item) => item.due_at?.slice(0, 7) === key && item.due_at < now.toISOString() && item.status !== "completed").length),
+    };
+  }, [chartMeetings, chartActions]);
   const statsCards = role === "followup_expert"
-    ? [{label:"وظایف باز من",value:stats.actions,detail:"اقدامات تکمیل‌نشده",tone:"green"},{label:"مهلت‌های گذشته",value:stats.overdue,detail:"نیازمند پیگیری فوری",tone:"coral"},{label:"جلسات مرتبط",value:stats.meetings,detail:"جلسات قابل مشاهده",tone:"ink"}]
-    : [{label:"کل جلسات",value:stats.meetings,detail:"جلسات قابل دسترس در سامانه",tone:"ink"},{label:"در انتظار بررسی",value:stats.pending,detail:"درخواست‌های نیازمند تصمیم",tone:"coral"},{label:"اقدامات باز",value:stats.actions,detail:"مصوبات تکمیل‌نشده",tone:"green"},{label:"مهلت‌های گذشته",value:stats.overdue,detail:"اقدامات عقب‌افتاده",tone:"coral"}];
+    ? [{label:"وظایف باز من",value:stats.actions,detail:"اقدامات تکمیل‌نشده",tone:"green",trend:trendSeries.actions},{label:"مهلت‌های گذشته",value:stats.overdue,detail:"نیازمند پیگیری فوری",tone:"coral",trend:trendSeries.overdue},{label:"جلسات مرتبط",value:stats.meetings,detail:"جلسات قابل مشاهده",tone:"ink",trend:trendSeries.meetings}]
+    : [{label:"کل جلسات",value:stats.meetings,detail:"جلسات قابل دسترس در سامانه",tone:"ink",trend:trendSeries.meetings},{label:"در انتظار بررسی",value:stats.pending,detail:"درخواست‌های نیازمند تصمیم",tone:"coral",trend:trendSeries.pending},{label:"اقدامات باز",value:stats.actions,detail:"مصوبات تکمیل‌نشده",tone:"green",trend:trendSeries.actions},{label:"مهلت‌های گذشته",value:stats.overdue,detail:"اقدامات عقب‌افتاده",tone:"coral",trend:trendSeries.overdue}];
   return <div className="space-y-7">
     <section className="flex flex-wrap items-end justify-between gap-5 border-b border-[#1A3537]/10 pb-6">
       <div><p className="text-sm font-bold text-[#17794F]">میز کار سازمانی</p><h1 className="mt-2 text-2xl font-black sm:text-3xl">سلام، {name}</h1><p className="mt-2 text-sm text-[#68756D]">{role ? `داشبورد ${roleLabels[role]} · نمای عملیاتی و به‌روز` : "در حال بررسی سطح دسترسی شما"}</p></div>
@@ -132,9 +147,11 @@ export default function DashboardPage() {
     </section>
     {loading ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[1,2,3,4].map(x=><div key={x} className="h-28 animate-pulse rounded-2xl bg-[#F3F5F1]"/>)}</div> : <>
       <section className={`grid gap-4 ${statsCards.length===3?"md:grid-cols-3":"sm:grid-cols-2 xl:grid-cols-4"}`}>
-        {statsCards.map(card=><article key={card.label} className="rounded-2xl border border-[#1A3537]/10 bg-white p-5">
+        {statsCards.map(card=><article key={card.label} className="overflow-hidden rounded-2xl border border-[#1A3537]/10 bg-white p-5">
           <div className="flex items-center justify-between"><p className="text-xs font-semibold text-[#68756D]">{card.label}</p><span className={`h-2.5 w-2.5 rounded-full ${card.tone==="coral"?"bg-[#F36241]":card.tone==="green"?"bg-[#17794F]":"bg-[#1A3537]"}`}/></div>
-          <p className="mt-4 text-3xl font-black tabular-nums">{new Intl.NumberFormat("fa-IR").format(card.value)}</p><p className="mt-2 text-[11px] text-[#68756D]">{card.detail}</p>
+          <p className="mt-3 text-3xl font-black tabular-nums">{new Intl.NumberFormat("fa-IR").format(card.value)}</p>
+          <div className="mt-2"><MiniLineSparkline data={card.trend} color={card.tone==="coral"?"#F36241":card.tone==="green"?"#17794F":"#397C8A"} label={`روند شش‌ماهه ${card.label}`} /></div>
+          <p className="mt-1 text-[11px] text-[#68756D]">{card.detail}</p>
         </article>)}
       </section>
       <section className="grid gap-4 xl:grid-cols-[1.15fr_.85fr]" aria-label="نمودارهای تحلیلی داشبورد">
