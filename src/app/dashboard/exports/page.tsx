@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { DateRangePicker, type DateRange } from "@/components/ui/date-range-picker";
 import { createWorkbookXlsx, type WorkbookSheet } from "@/lib/xlsx";
 
-type Meeting = { id:string; meeting_date:string; start_time:string; end_time:string|null; subject:string; description:string|null; status:string; cancellation_reason:string|null; postponement_reason:string|null };
+type Meeting = { id:string; meeting_date:string; start_time:string; end_time:string|null; subject:string; location:string|null; description:string|null; status:string; cancellation_reason:string|null; postponement_reason:string|null };
 type Guest = { meeting_id:string; guest_name:string; organization:string|null; position:string|null };
 type Action = { id:string; meeting_id:string; title:string; description:string; created_at:string; due_at:string|null; priority:string; status:string };
 type Assignment = { action_id:string; assignee_id:string; is_current:boolean };
@@ -45,7 +45,7 @@ export default function ExportsPage(){
   if(!roles?.some(x=>x.role==="director_general")){setError("گزارش‌گیری و خروجی اطلاعات فقط برای مدیرکل مجاز است.");setLoading(false);return;}
   const meetingRows:Meeting[]=[];
   for(let offset=0;;offset+=500){
-   const {data,error}=await supabase.from("meetings").select("id,meeting_date,start_time,end_time,subject,description,status,cancellation_reason,postponement_reason").order("meeting_date",{ascending:false}).range(offset,offset+499);
+   const {data,error}=await supabase.from("meetings").select("id,meeting_date,start_time,end_time,subject,location,description,status,cancellation_reason,postponement_reason").order("meeting_date",{ascending:false}).range(offset,offset+499);
    if(error){setError("دریافت کامل جلسات برای گزارش‌گیری ممکن نشد.");setLoading(false);return;}
    const page=(data||[]) as Meeting[];meetingRows.push(...page);if(page.length<500)break;
   }
@@ -103,15 +103,15 @@ export default function ExportsPage(){
  function sheets():WorkbookSheet[]{
   const excelTitle="سامانه سامان‌دهی و مدیریت جلسات";
   const excelSubtitle=`گزارش جامع برنامه جلسات | ${dateRangeText} | تعداد جلسات: ${faNumber(filtered.length)} | مهمانان: ${faNumber(visibleGuests.length)} | اقدامات و مصوبات: ${faNumber(visibleActions.length)}`;
-  const headers=["تاریخ جلسه","ساعت شروع","ساعت پایان","موضوع جلسه","وضعیت جلسه","توضیحات و دلایل","نام مهمانان","سازمان مهمانان","سمت مهمانان","عنوان اقدامات و مصوبات","شرح اقدامات","مسئولان پیگیری","مهلت اقدامات","اولویت اقدامات","وضعیت اقدامات","درصد پیشرفت","آخرین گزارش پیشرفت","وضعیت بررسی گزارش"];
-  const widths=[18,13,13,34,20,42,30,28,24,34,42,25,22,14,20,16,42,20];
+  const headers=["تاریخ جلسه","ساعت شروع","ساعت پایان","موضوع جلسه","مکان برگزاری","وضعیت جلسه","توضیحات و دلایل","نام مهمانان,"سازمان مهمانان","سمت مهمانان","عنوان اقدامات و مصوبات","شرح اقدامات","مسئولان پیگیری","مهلت اقدامات","اولویت اقدامات","وضعیت اقدامات","درصد پیشرفت","آخرین گزارش پیشرفت","وضعیت بررسی گزارش"];
+  const widths=[18,13,13,34,24,20,42,30,28,24,34,42,25,22,14,20,16,42,20];
   const rows=filtered.map(m=>{
    const gs=visibleGuests.filter(g=>g.meeting_id===m.id);
    const acts=visibleActions.filter(x=>x.meeting_id===m.id);
    const notes=[m.description&&"شرح جلسه: "+m.description,m.cancellation_reason&&"دلیل لغو: "+m.cancellation_reason,m.postponement_reason&&"دلیل تعویق: "+m.postponement_reason].filter((note): note is string => Boolean(note));
    const joined=(values:readonly string[])=>values.length?values.join("\n"):"—";
    return [
-    dateLabel(m.meeting_date),shortTime(m.start_time),shortTime(m.end_time),m.subject,statusLabels[m.status]||"وضعیت نامشخص",joined(notes),
+    dateLabel(m.meeting_date),shortTime(m.start_time),shortTime(m.end_time),m.subject,m.location||"—",statusLabels[m.status]||"وضعیت نامشخص",joined(notes),
     joined(gs.map(g=>g.guest_name)),joined(gs.map(g=>g.organization||"—")),joined(gs.map(g=>g.position||"—")),
     joined(acts.map(x=>x.title)),joined(acts.map(x=>x.description||"—")),joined(acts.map(x=>assigneeByAction[x.id]||"تعیین نشده")),
     joined(acts.map(x=>x.due_at?dateTimeLabel(x.due_at):"بدون مهلت")),joined(acts.map(x=>priorityLabels[x.priority]||"نامشخص")),
@@ -139,9 +139,9 @@ export default function ExportsPage(){
   if(!previewOpen){setError("ابتدا پیش‌نمایش گزارش را مشاهده و بررسی کنید.");return;}
   setBusy(true);setError("");setMessage("");
   if(!await logExport("csv")){setBusy(false);return;}
-  const headers=["تاریخ جلسه","ساعت شروع","ساعت پایان","موضوع جلسه","وضعیت جلسه","توضیحات","دلیل لغو","دلیل تعویق"];
+  const headers=["تاریخ جلسه","ساعت شروع","ساعت پایان","موضوع جلسه","مکان برگزاری","وضعیت جلسه","توضیحات","دلیل لغو","دلیل تعویق"];
   const quote=(v:unknown)=>{const s=String(v??"");const safe=/^\s*[=+@-]/.test(s)?"'"+s:s;return '"'+safe.replace(/"/g,'""')+'"';};
-  const lines=filtered.map(m=>[dateLabel(m.meeting_date),shortTime(m.start_time),shortTime(m.end_time),m.subject,statusLabels[m.status]||"وضعیت نامشخص",m.description||"",m.cancellation_reason||"",m.postponement_reason||""].map(quote).join(","));
+  const lines=filtered.map(m=>[dateLabel(m.meeting_date),shortTime(m.start_time),shortTime(m.end_time),m.subject,m.location||"",statusLabels[m.status]||"وضعیت نامشخص",m.description||"",m.cancellation_reason||"",m.postponement_reason||""].map(quote).join(","));
   const blob=new Blob(["\uFEFF",headers.map(quote).join(","),"\r\n",lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="گزارش-جلسات.csv";document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   setMessage("خروجی CSV تهیه و سابقه آن ثبت شد.");setBusy(false);
@@ -173,7 +173,7 @@ export default function ExportsPage(){
    <section className="mt-8">
     <h2 className="mb-4 text-lg font-black">پیش‌نمایش برنامه جلسات</h2>
     {!previewOpen?<p className="rounded-2xl border border-dashed border-[#1A3537]/20 p-10 text-center text-sm text-[#68756D]">فیلترها را تعیین و پیش‌نمایش را انتخاب کنید.</p>:loading?<p className="py-12 text-center">در حال بارگذاری…</p>:filtered.length===0?<p className="rounded-xl border border-dashed p-8 text-center">جلسه‌ای با این فیلترها یافت نشد.</p>:
-     <div className="overflow-x-auto rounded-2xl border border-[#1A3537]/10"><table className="w-full min-w-[950px] text-right text-xs"><thead className="bg-[#EEEFE3]"><tr>{["تاریخ","شروع","پایان","موضوع","وضعیت","تعداد مهمان","تعداد اقدام","توضیحات"].map(x=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody>{filtered.map(m=><tr key={m.id} className="border-t border-[#1A3537]/10"><td className="p-3">{dateLabel(m.meeting_date)}</td><td className="p-3" dir="ltr">{shortTime(m.start_time)}</td><td className="p-3" dir="ltr">{shortTime(m.end_time)}</td><td className="p-3 font-bold">{m.subject}</td><td className="p-3">{statusLabels[m.status]||"وضعیت نامشخص"}</td><td className="p-3">{faNumber(guests.filter(g=>g.meeting_id===m.id).length)}</td><td className="p-3">{faNumber(actions.filter(a=>a.meeting_id===m.id).length)}</td><td className="p-3">{m.description||"—"}</td></tr>)}</tbody></table></div>}
+     <div className="overflow-x-auto rounded-2xl border border-[#1A3537]/10"><table className="w-full min-w-[950px] text-right text-xs"><thead className="bg-[#EEEFE3]"><tr>{["تاریخ","شروع","پایان","موضوع","مکان برگزاری","وضعیت","تعداد مهمان","تعداد اقدام","توضیحات"].map(x=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody>{filtered.map(m=><tr key={m.id} className="border-t border-[#1A3537]/10"><td className="p-3">{dateLabel(m.meeting_date)}</td><td className="p-3" dir="ltr">{shortTime(m.start_time)}</td><td className="p-3" dir="ltr">{shortTime(m.end_time)}</td><td className="p-3 font-bold">{m.subject}</td><td className="p-3">{m.location||"—"}</td><td className="p-3">{statusLabels[m.status]||"وضعیت نامشخص"}</td><td className="p-3">{faNumber(guests.filter(g=>g.meeting_id===m.id).length)}</td><td className="p-3">{faNumber(actions.filter(a=>a.meeting_id===m.id).length)}</td><td className="p-3">{m.description||"—"}</td></tr>)}</tbody></table></div>}
    </section>
   </div>
   <section className="print-report hidden">
@@ -184,7 +184,7 @@ export default function ExportsPage(){
     <p className="mt-1 text-xs text-[#68756D]">تعداد جلسات: {faNumber(filtered.length)} | مهمانان: {faNumber(visibleGuests.length)} | اقدامات و مصوبات: {faNumber(visibleActions.length)}</p>
    </header>
    <table className="w-full border-collapse text-[8.5pt]">
-    <thead><tr>{["تاریخ","زمان جلسه","موضوع و وضعیت","توضیحات و دلایل","مهمانان","اقدامات و مصوبات","مسئولان و مهلت‌ها","پیشرفت و گزارش آخر"].map(x=><th className={th} key={x}>{x}</th>)}</tr></thead>
+    <thead><tr>{["تاریخ","زمان جلسه","موضوع و وضعیت","مکان برگزاری","توضیحات و دلایل","مهمانان","اقدامات و مصوبات","مسئولان و مهلت‌ها","پیشرفت و گزارش آخر"].map(x=><th className={th} key={x}>{x}</th>)}</tr></thead>
     <tbody>{filtered.map(m=>{
      const meetingGuests=visibleGuests.filter(g=>g.meeting_id===m.id);
      const meetingActions=visibleActions.filter(a=>a.meeting_id===m.id);
@@ -193,7 +193,8 @@ export default function ExportsPage(){
       <td className={td}>{dateLabel(m.meeting_date)}</td>
       <td className={td}><span dir="ltr">{shortTime(m.start_time)} تا {shortTime(m.end_time)}</span></td>
       <td className={td}><strong>{m.subject}</strong><br/>{statusLabels[m.status]||"وضعیت نامشخص"}</td>
-      <td className={td}>{notes.length?notes.join(" | "):"—"}</td>
+      <td className={td}>{m.location||"—"}</td>
+       <td className={td}>{notes.length?notes.join(" | "):"—"}</td>
       <td className={td}>{meetingGuests.length?meetingGuests.map(g=>[g.guest_name,g.organization,g.position].filter(Boolean).join(" ـ ")).join("؛ "):"مهمانی ثبت نشده است"}</td>
       <td className={td}>{meetingActions.length?meetingActions.map(a=>a.title+" ("+(actionStatusLabels[a.status]||"وضعیت نامشخص")+")").join("؛ "):"اقدامی ثبت نشده است"}</td>
       <td className={td}>{meetingActions.length?meetingActions.map(a=>(assigneeByAction[a.id]||"تعیین نشده")+"؛ مهلت: "+(a.due_at?dateTimeLabel(a.due_at):"بدون مهلت")).join(" | "):"—"}</td>
