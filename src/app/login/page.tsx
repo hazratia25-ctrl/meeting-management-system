@@ -62,7 +62,7 @@ export default function LoginPage() {
         <div>
           <label htmlFor="login-password" className="block text-sm font-bold">گذرواژه شش‌رقمی</label>
           {mode === "signin" ? (
-            <div className="mt-2 flex items-center gap-3" dir="ltr">
+            <div className="mt-2 flex w-full min-w-0 items-center gap-2.5" dir="ltr">
               <CodeSlots
                 id="login-password"
                 value={password}
@@ -74,7 +74,7 @@ export default function LoginPage() {
                 ariaLabel="گذرواژه شش‌رقمی"
                 slotSize={42}
                 gap={5}
-                className="shrink-0"
+                className="min-w-0 flex-1"
               />
               <button
                 type="button"
@@ -82,7 +82,7 @@ export default function LoginPage() {
                 aria-label={showPassword ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"}
                 aria-pressed={showPassword}
                 title={showPassword ? "پنهان کردن رمز" : "نمایش رمز"}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#1A3537]/10 bg-white text-[#17794F] transition hover:border-[#17794F]/35 hover:bg-[#F2F7F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17794F]/30"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#1A3537]/10 bg-white text-[#17794F] transition hover:border-[#17794F]/35 hover:bg-[#F2F7F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17794F]/30"
               >
                 {showPassword ? <EyeOff aria-hidden="true" className="h-5 w-5" /> : <Eye aria-hidden="true" className="h-5 w-5" />}
               </button>
