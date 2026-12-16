@@ -52,7 +52,10 @@
   flex: 1 1 0;
   min-width: 0;
   width: var(--cs-slot-size);
-  height: calc(var(--cs-slot-size) * 1.12);
+  height: auto;
+  min-height: 25px;
+  max-height: 44px;
+  aspect-ratio: 1 / 1;
   place-items: center;
   overflow: hidden;
   border-radius: 11px;
@@ -89,7 +92,7 @@
   place-items: center;
   color: #1a3537;
   font-family: inherit;
-  font-size: calc(var(--cs-slot-size) * 0.48);
+  font-size: clamp(14px, calc(var(--cs-slot-size) * 0.46), 20px);
   font-weight: 650;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -117,6 +120,11 @@
 @keyframes code-slots-caret-blink {
   0%, 42%, 100% { opacity: 1; }
   56%, 86% { opacity: 0; }
+}
+
+@media (max-width: 380px) {
+  .code-slots { --cs-gap: 3px; }
+  .code-slots__slot { min-height: 23px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
