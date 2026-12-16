@@ -38,6 +38,7 @@ const roleLabels: Record<Role,string> = { director_general:"مدیرکل", respo
 const statusLabels: Record<string,string> = { pending_approval:"در انتظار تأیید", returned_for_revision:"نیازمند اصلاح", scheduled:"برنامه‌ریزی‌شده", in_progress:"در حال برگزاری", completed:"برگزارشده", in_follow_up:"در حال پیگیری", closed:"خاتمه‌یافته", cancelled:"لغوشده", postponed:"به تعویق افتاده", rejected:"ردشده", submitted_for_review:"در انتظار بررسی نهایی", returned:"بازگشت برای اصلاح", in_progress_action:"در حال انجام" };
 const priorityLabels: Record<string,string> = { urgent:"فوری", high:"بالا", normal:"عادی", low:"پایین" };
 const actionStatusLabels: Record<string,string> = { assigned:"ارجاع‌شده", in_progress:"در حال انجام", returned:"بازگشت برای اصلاح", submitted_for_review:"در انتظار بررسی نهایی", completed:"تکمیل‌شده" };
+const ringColors = ["#17794F", "#F36241", "#397C8A", "#8B78B8", "#D39A3D", "#6B8F71", "#9B6A58"];
 const dateLabel = (value:string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium",timeZone:"Asia/Tehran"}).format(new Date(value+"T12:00:00"));
 const shortcuts = [
   { title:"جلسات", description:"برنامه، وضعیت و جزئیات جلسات", href:"/dashboard/meetings/list", roles:["director_general","responsible_expert","followup_expert"] },
@@ -109,7 +110,6 @@ export default function DashboardPage() {
     chartActions.forEach((action) => counts.set(action.status, (counts.get(action.status) || 0) + 1));
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [chartActions]);
-  const ringColors = ["#17794F", "#F36241", "#397C8A", "#8B78B8", "#D39A3D", "#6B8F71", "#9B6A58"];
   const meetingRingData = useMemo<RingData[]>(() => meetingStatusSeries.map(([key, value], index) => ({
     label: statusLabels[key] || "وضعیت نامشخص",
     value,
