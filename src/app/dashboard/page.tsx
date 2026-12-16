@@ -4,7 +4,18 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { BarChart } from "@/components/charts/bar-chart";
-import { PieChart } from "@/components/charts/pie-chart";
+import {
+  RingChart,
+  Ring,
+  RingCenter,
+  Legend,
+  LegendItemComponent,
+  LegendMarker,
+  LegendLabel,
+  LegendValue,
+  LegendProgress,
+  type RingData,
+} from "@/components/charts/ring-chart";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 
 const LIVE_TABLES = ["meetings", "actions", "user_roles", "profiles"] as const;
@@ -48,6 +59,8 @@ export default function DashboardPage() {
   const [chartActions,setChartActions] = useState<ChartAction[]>([]);
   const [stats,setStats] = useState({meetings:0,pending:0,actions:0,overdue:0});
   const [loading,setLoading] = useState(true);
+  const [hoveredMeetingRing, setHoveredMeetingRing] = useState<number | null>(null);
+  const [hoveredActionRing, setHoveredActionRing] = useState<number | null>(null);
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc("get_dashboard_overview");
     if (error || !data) {
@@ -96,6 +109,19 @@ export default function DashboardPage() {
     chartActions.forEach((action) => counts.set(action.status, (counts.get(action.status) || 0) + 1));
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [chartActions]);
+  const ringColors = ["#17794F", "#F36241", "#397C8A", "#8B78B8", "#D39A3D", "#6B8F71", "#9B6A58"];
+  const meetingRingData = useMemo<RingData[]>(() => meetingStatusSeries.map(([key, value], index) => ({
+    label: statusLabels[key] || "وضعیت نامشخص",
+    value,
+    maxValue: Math.max(chartMeetings.length, 1),
+    color: ringColors[index % ringColors.length],
+  })), [meetingStatusSeries, chartMeetings.length]);
+  const actionRingData = useMemo<RingData[]>(() => actionStatusSeries.map(([key, value], index) => ({
+    label: actionStatusLabels[key] || "وضعیت نامشخص",
+    value,
+    maxValue: Math.max(chartActions.length, 1),
+    color: ringColors[index % ringColors.length],
+  })), [actionStatusSeries, chartActions.length]);
   const statsCards = role === "followup_expert"
     ? [{label:"وظایف باز من",value:stats.actions,detail:"اقدامات تکمیل‌نشده",tone:"green"},{label:"مهلت‌های گذشته",value:stats.overdue,detail:"نیازمند پیگیری فوری",tone:"coral"},{label:"جلسات مرتبط",value:stats.meetings,detail:"جلسات قابل مشاهده",tone:"ink"}]
     : [{label:"کل جلسات",value:stats.meetings,detail:"جلسات قابل دسترس در سامانه",tone:"ink"},{label:"در انتظار بررسی",value:stats.pending,detail:"درخواست‌های نیازمند تصمیم",tone:"coral"},{label:"اقدامات باز",value:stats.actions,detail:"مصوبات تکمیل‌نشده",tone:"green"},{label:"مهلت‌های گذشته",value:stats.overdue,detail:"اقدامات عقب‌افتاده",tone:"coral"}];
@@ -124,26 +150,50 @@ export default function DashboardPage() {
           legend={false}
         />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
-          <PieChart
-            data={meetingStatusSeries.map(([key, value]) => ({ label: statusLabels[key] || "وضعیت نامشخص", value }))}
-            title="توزیع وضعیت جلسات"
-            description="ترکیب وضعیت جلسات در محدوده دسترسی شما"
-            variant="donut"
-            size={150}
-            centerLabel="جلسه"
-            centerValue={new Intl.NumberFormat("fa-IR").format(chartMeetings.length)}
-            minShare={2}
-          />
-          <PieChart
-            data={actionStatusSeries.map(([key, value]) => ({ label: actionStatusLabels[key] || "وضعیت نامشخص", value }))}
-            title="توزیع وضعیت اقدامات"
-            description="ترکیب اقدامات و مصوبات قابل پیگیری"
-            variant="donut"
-            size={150}
-            centerLabel="اقدام"
-            centerValue={new Intl.NumberFormat("fa-IR").format(chartActions.length)}
-            minShare={2}
-          />
+          <article className="rounded-2xl border border-[#1A3537]/10 bg-white p-4">
+            <div className="mb-3">
+              <h2 className="text-sm font-black">توزیع وضعیت جلسات</h2>
+              <p className="mt-1 text-[11px] text-[#68756D]">ترکیب جلسات در محدوده دسترسی شما</p>
+            </div>
+            {meetingRingData.length === 0 ? <p className="py-8 text-center text-xs text-[#68756D]">داده‌ای برای نمایش وجود ندارد.</p> : (
+              <div className="grid items-center gap-3 sm:grid-cols-[190px_minmax(0,1fr)]">
+                <RingChart data={meetingRingData} size={190} strokeWidth={11} ringGap={5} baseInnerRadius={27} hoveredIndex={hoveredMeetingRing} onHoverChange={setHoveredMeetingRing}>
+                  {meetingRingData.map((item, index) => <Ring key={item.label} index={index} />)}
+                  <RingCenter defaultLabel="کل جلسات" />
+                </RingChart>
+                <Legend items={meetingRingData} hoveredIndex={hoveredMeetingRing} onHoverChange={setHoveredMeetingRing} className="gap-1">
+                  <LegendItemComponent>
+                    <LegendMarker />
+                    <LegendLabel />
+                    <LegendValue showPercentage />
+                    <div className="col-span-full"><LegendProgress /></div>
+                  </LegendItemComponent>
+                </Legend>
+              </div>
+            )}
+          </article>
+          <article className="rounded-2xl border border-[#1A3537]/10 bg-white p-4">
+            <div className="mb-3">
+              <h2 className="text-sm font-black">توزیع وضعیت اقدامات</h2>
+              <p className="mt-1 text-[11px] text-[#68756D]">ترکیب اقدامات و مصوبات قابل پیگیری</p>
+            </div>
+            {actionRingData.length === 0 ? <p className="py-8 text-center text-xs text-[#68756D]">داده‌ای برای نمایش وجود ندارد.</p> : (
+              <div className="grid items-center gap-3 sm:grid-cols-[190px_minmax(0,1fr)]">
+                <RingChart data={actionRingData} size={190} strokeWidth={11} ringGap={5} baseInnerRadius={27} hoveredIndex={hoveredActionRing} onHoverChange={setHoveredActionRing}>
+                  {actionRingData.map((item, index) => <Ring key={item.label} index={index} />)}
+                  <RingCenter defaultLabel="کل اقدامات" />
+                </RingChart>
+                <Legend items={actionRingData} hoveredIndex={hoveredActionRing} onHoverChange={setHoveredActionRing} className="gap-1">
+                  <LegendItemComponent>
+                    <LegendMarker />
+                    <LegendLabel />
+                    <LegendValue showPercentage />
+                    <div className="col-span-full"><LegendProgress /></div>
+                  </LegendItemComponent>
+                </Legend>
+              </div>
+            )}
+          </article>
         </div>
       </section>
       <section className="grid gap-6 xl:grid-cols-[1.15fr_.85fr]">
