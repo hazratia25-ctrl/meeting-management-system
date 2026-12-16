@@ -59,6 +59,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const [userName, setUserName] = useState("کاربر سامانه");
   const [role, setRole] = useState<Role | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [ready, setReady] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
@@ -125,10 +127,18 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   }, [router, supabase, refreshUnreadCounts]);
 
   async function logout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
     const { error } = await supabase.auth.signOut();
-    if (error) { setError(error.message || "خروج از حساب انجام نشد."); return; }
+    if (error) {
+      setLoggingOut(false);
+      setLogoutConfirmOpen(false);
+      setError(error.message || "خروج از حساب انجام نشد.");
+      return;
+    }
+    setLogoutConfirmOpen(false);
     setMessage("با موفقیت از سامانه خارج شدید.");
-    router.replace("/login");
+    router.replace("/");
     router.refresh();
   }
 
@@ -154,10 +164,27 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   }, [role, router]);
 
   if (!ready) return <div className="flex min-h-screen items-center justify-center bg-white text-sm text-[#68756D]">در حال آماده‌سازی فضای کاربری…</div>;
-  if (!role) return <div className="flex min-h-screen items-center justify-center bg-white p-5"><div className="w-full max-w-md rounded-3xl border border-[#1A3537]/10 bg-white p-8 text-center shadow-lg"><h1 className="text-xl font-black text-[#1A3537]">درخواست عضویت در انتظار تأیید است</h1><p className="mt-3 text-sm leading-7 text-[#68756D]">پس از بررسی درخواست و تعیین نقش توسط مدیرکل، دسترسی به بخش‌های سامانه فعال خواهد شد.</p><button onClick={logout} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-red-700"><LogOut size={17}/> خروج از حساب</button></div></div>;
+  if (!role) return <div className="flex min-h-screen items-center justify-center bg-white p-5"><div className="w-full max-w-md rounded-3xl border border-[#1A3537]/10 bg-white p-8 text-center shadow-lg"><h1 className="text-xl font-black text-[#1A3537]">درخواست عضویت در انتظار تأیید است</h1><p className="mt-3 text-sm leading-7 text-[#68756D]">پس از بررسی درخواست و تعیین نقش توسط مدیرکل، دسترسی به بخش‌های سامانه فعال خواهد شد.</p><button onClick={() => setLogoutConfirmOpen(true)} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-red-700"><LogOut size={17}/> خروج از حساب</button></div></div>;
 
   return (
     <div className="min-h-screen bg-white text-[#1A3537]" dir="rtl">
+      {logoutConfirmOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#102526]/55 p-4 backdrop-blur-sm"
+          role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget && !loggingOut) setLogoutConfirmOpen(false); }}
+        >
+          <section role="alertdialog" aria-modal="true" aria-labelledby="logout-dialog-title" aria-describedby="logout-dialog-description" className="w-full max-w-sm rounded-3xl border border-[#1A3637]/10 bg-white p-6 text-center shadow-2xl" dir="rtl">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600"><LogOut size={25} /></div>
+            <h2 id="logout-dialog-title" className="mt-4 text-base font-black text-[#1A3637]">خروج از حساب کاربری</h2>
+            <p id="logout-dialog-description" className="mt-2 text-sm leading-7 text-[#6B7280]">آیا مطمئن هستید که می‌خواهید از سامانه خارج شوید؟</p>
+            <div className="mt-6 flex gap-3">
+              <button type="button" disabled={loggingOut} onClick={() => setLogoutConfirmOpen(false)} className="flex-1 rounded-xl border border-[#1A3637]/15 px-4 py-3 text-xs font-bold text-[#1A3637] transition hover:bg-[#F5F7F3] disabled:opacity-50">انصراف</button>
+              <button type="button" disabled={loggingOut} onClick={() => void logout()} className="flex-1 rounded-xl bg-red-600 px-4 py-3 text-xs font-bold text-white transition hover:bg-red-700 disabled:opacity-60">{loggingOut ? "در حال خروج…" : "بله، خارج می‌شوم"}</button>
+            </div>
+          </section>
+        </div>
+      )}
       {mobileOpen && <button aria-label="بستن منو" className="fixed inset-0 z-40 bg-[#102526]/45 backdrop-blur-[2px] lg:hidden" onClick={() => setMobileOpen(false)} />}
       <aside className={`fixed inset-y-0 right-0 z-50 flex w-[248px] flex-col border-l border-white/10 bg-[#1A3537] text-[#FFFAF0] shadow-2xl transition-transform duration-300 lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "translate-x-full"}`}>
         <div className="border-b border-white/10 px-5 pb-5 pt-6">
@@ -194,7 +221,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="border-t border-white/10 p-3">
-          <button onClick={logout} className="flex w-full items-center gap-2.5 rounded-xl border border-red-400/25 bg-red-500/10 px-3 py-3 text-xs font-bold text-red-200 transition hover:border-red-400/50 hover:bg-red-600 hover:text-white">
+          <button onClick={() => setLogoutConfirmOpen(true)} className="flex w-full items-center gap-2.5 rounded-xl border border-red-400/25 bg-red-500/10 px-3 py-3 text-xs font-bold text-red-200 transition hover:border-red-400/50 hover:bg-red-600 hover:text-white">
             <LogOut size={17} strokeWidth={2}/>
             خروج از حساب
           </button>
