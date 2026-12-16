@@ -81,15 +81,7 @@ export default function BlurText({
     rotateX: 0,
   };
 
-  const ordered = pieces.map((piece, index) => ({ piece, index }));
   const middle = (pieces.length - 1) / 2;
-  const orderedIndices = ordered.map(({ index }) => {
-    if (staggerFrom === "end") return pieces.length - index - 1;
-    if (staggerFrom === "center") return Math.abs(index - middle);
-    return index;
-  });
-  const maxRank = Math.max(0, ...orderedIndices);
-
   return (
     <span ref={root} className={className} aria-label={text}>
       <span className="sr-only">{text}</span>
