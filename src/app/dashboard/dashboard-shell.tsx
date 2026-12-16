@@ -207,7 +207,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   const Icon = item.icon;
                   return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined} className={`flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2.5 text-[12px] font-semibold transition-colors ${active ? "bg-[#17794F] text-white shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
                     <span className="relative inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center">
-                      <Icon size={17} strokeWidth={1.8} aria-hidden="true"/>
+                      <Icon size={17} strokeWidth={1.8} className="text-[#F36241]" aria-hidden="true"/>
                       {((item.href === "/dashboard/notifications" && unreadNotifications > 0) ||
                         (item.href === "/dashboard/chat" && unreadMessages > 0)) && (
                         <UnreadPulse ringClass={active ? "ring-[#17794F]" : "ring-[#1A3537]"} />
