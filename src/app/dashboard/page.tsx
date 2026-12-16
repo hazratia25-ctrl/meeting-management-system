@@ -156,11 +156,22 @@ export default function DashboardPage() {
       </section>
       <section className="grid gap-4 xl:grid-cols-[1.15fr_.85fr]" aria-label="نمودارهای تحلیلی داشبورد">
         <LineChart
-          data={monthSeries.map((item) => ({ month: item.label, meetings: item.count }))}
+          data={monthSeries.map((item, index) => ({
+            month: item.label,
+            meetings: item.count,
+            pending: trendSeries.pending[index] ?? 0,
+            actions: trendSeries.actions[index] ?? 0,
+            overdue: trendSeries.overdue[index] ?? 0,
+          }))}
           x="month"
-          series={[{ key: "meetings", label: "جلسات", color: "#17794F" }]}
-          title="روند جلسات در شش ماه اخیر"
-          description="حجم جلسات قابل مشاهده در هر ماه؛ بر اساس سطح دسترسی نقش شما"
+          series={[
+            { key: "meetings", label: "کل جلسات", color: "#17794F" },
+            { key: "pending", label: "در انتظار بررسی", color: "#F36241" },
+            { key: "actions", label: "اقدامات باز", color: "#397C8A" },
+            { key: "overdue", label: "مهلت‌های گذشته", color: "#8B78B8" },
+          ]}
+          title="روند ماهانه جلسات و اقدامات"
+          description="مقایسه چهار شاخص عملیاتی در شش ماه اخیر؛ با امکان انتخاب و پنهان‌کردن هر خط از راهنمای نمودار"
           curve="monotone"
           domain="zero"
           height={270}
