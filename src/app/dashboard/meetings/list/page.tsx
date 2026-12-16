@@ -11,11 +11,12 @@ import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { AgendaView } from "@/components/calendar/agenda-view";
 import { CalendarProvider } from "@/components/calendar/calendar-core";
 import { zonedDate, formatTime, startOfJalaliWeek } from "@/lib/calendar-utils";
+import { deleteMeetingWithAttachments } from "@/lib/meeting-deletion";
 
 const LIVE_TABLES = ["meetings", "meeting_guests", "meeting_status_history"] as const;
 
- type Meeting = { id: string; meeting_date: string; start_time: string; end_time: string | null; subject: string; status: string; description: string | null };
-type MeetingTableRow = Meeting & { status_label: string; meeting_date_label: string };
+ type Meeting = { id: string; meeting_date: string; start_time: string; end_time: string | null; subject: string; location: string | null; status: string; description: string | null };
+type MeetingTableRow = Meeting & { status_label: string; meeting_date_label: string; delete_label: string };
 const labels: Record<string, string> = {
   pending_approval: "در انتظار تأیید",
   returned_for_revision: "نیازمند اصلاح",
@@ -33,7 +34,8 @@ export default function MeetingListPage() {
   const router = useRouter();
   const [rows, setRows] = useState<Meeting[]>([]);
   const [loading, setLoading] = useState(true);
-  const { setError } = useAlertMessages();
+  const { setError, setMessage } = useAlertMessages();
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [filter, setFilter] = useState("all");
   const [view, setView] = useState<"agenda" | "table">("agenda");
   const [agendaDate, setAgendaDate] = useState<Date | null>(null);
@@ -46,7 +48,7 @@ export default function MeetingListPage() {
     for (let offset = 0; ; offset += 500) {
       const { data, error: loadError } = await supabase
         .from("meetings")
-        .select("id,meeting_date,start_time,end_time,subject,status,description")
+        .select("id,meeting_date,start_time,end_time,subject,location,status,description")
         .order("meeting_date", { ascending: false })
         .order("start_time", { ascending: false })
         .range(offset, offset + 499);
@@ -62,6 +64,21 @@ export default function MeetingListPage() {
     setLoading(false);
   }, [router, setError]);
 
+  async function removeMeeting(meetingId: string) {
+    const meeting = rows.find((row) => row.id === meetingId);
+    if (!meeting || !window.confirm(`جلسه «${meeting.subject}» و تمام اقدامات، مهمانان، سوابق و پیوست‌های مرتبط حذف شود؟ این عملیات قابل بازگشت نیست.`)) return;
+    setDeletingId(meetingId);
+    const result = await deleteMeetingWithAttachments(meetingId);
+    if (result.error) {
+      setError(result.error);
+      setDeletingId(null);
+      return;
+    }
+    setRows((current) => current.filter((row) => row.id !== meetingId));
+    setMessage("جلسه و اطلاعات وابسته با موفقیت حذف شد.");
+    setDeletingId(null);
+  }
+
   useEffect(() => { void load(); }, [load]);
   useRealtimeRefresh(LIVE_TABLES, load);
 
@@ -72,6 +89,7 @@ export default function MeetingListPage() {
   const displayRows = useMemo<MeetingTableRow[]>(() => visible.map((meeting) => ({
     ...meeting,
     status_label: labels[meeting.status] || "وضعیت نامشخص",
+    delete_label: "حذف",
     meeting_date_label: new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(meeting.meeting_date + "T12:00:00Z")),
   })), [visible]);
 
@@ -89,6 +107,7 @@ export default function MeetingListPage() {
       start,
       end,
       timeLabel: meeting.end_time ? `${formatTime(start, "Asia/Tehran")} تا ${formatTime(end, "Asia/Tehran")}` : `${formatTime(start, "Asia/Tehran")} · پایان نامشخص`,
+      location: meeting.location || undefined,
       color: meeting.status === "cancelled" || meeting.status === "rejected" ? "#9CA3AF" : meeting.status === "pending_approval" ? "#F59E0B" : "#17794F",
     };
   }), [visible]);
@@ -114,6 +133,11 @@ export default function MeetingListPage() {
       cell: (meeting) => <span className="font-bold text-[#1A3537]">{meeting.subject}</span>,
     },
     {
+      key: "location",
+      header: "مکان برگزاری",
+      cell: (meeting) => meeting.location || "—",
+    },
+    {
       key: "meeting_date",
       header: "تاریخ برگزاری",
       sortable: true,
@@ -129,6 +153,11 @@ export default function MeetingListPage() {
       key: "status",
       header: "وضعیت",
       cell: (meeting) => <span className="inline-flex rounded-full bg-[#EEEFE3] px-3 py-1.5 text-xs font-bold text-[#17794F]">{labels[meeting.status] || "وضعیت نامشخص"}</span>,
+    },
+    {
+      key: "delete_label",
+      header: "عملیات",
+      cell: (meeting) => <button type="button" disabled={deletingId === meeting.id} onClick={(event) => { event.stopPropagation(); void removeMeeting(meeting.id); }} className="rounded-lg border border-[#F36241]/30 px-3 py-1.5 text-xs font-bold text-[#C34D32] disabled:opacity-50">{deletingId === meeting.id ? "در حال حذف…" : "حذف"}</button>,
     },
   ];
 
@@ -164,6 +193,7 @@ export default function MeetingListPage() {
                 days={7}
                 showOccasions={false}
                 onEventClick={(event) => router.push(`/dashboard/meetings/${event.id}`)}
+                onEventDelete={(event) => void removeMeeting(event.id)}
                 emptyText="در این هفته جلسه‌ای ثبت نشده است."
               />
             </CalendarProvider>
