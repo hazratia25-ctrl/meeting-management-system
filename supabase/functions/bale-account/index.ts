@@ -85,6 +85,37 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, code, bot_username: "kara1bot", expires_in_seconds: 600 });
     }
 
+    if (action === "disconnect") {
+      const authorization = req.headers.get("Authorization");
+      if (!authorization) return json({ error: "unauthorized" }, 401);
+      const userClient = createClient(url, publishableKey, {
+        global: { headers: { Authorization: authorization } },
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const { data: { user }, error: userError } = await userClient.auth.getUser();
+      if (userError || !user) return json({ error: "unauthorized" }, 401);
+      const { data: connection, error: connectionError } = await admin.from("messenger_connections")
+        .select("id,user_id").eq("user_id", user.id).eq("provider", "bale").eq("is_verified", true).maybeSingle();
+      if (connectionError) return json({ error: "وضعیت اتصال بله بررسی نشد؛ دوباره تلاش کنید." }, 503);
+      if (!connection) return json({ ok: true, already_disconnected: true });
+      const now = new Date().toISOString();
+      const { error: disconnectError } = await admin.from("messenger_connections")
+        .update({ is_verified: false, chat_id: null, verified_at: null, updated_at: now })
+        .eq("id", connection.id).eq("user_id", user.id);
+      if (disconnectError) return json({ error: "قطع اتصال بله انجام نشد؛ دوباره تلاش کنید." }, 503);
+      await admin.from("verification_codes").update({ consumed_at: now })
+        .eq("user_id", user.id).eq("purpose", "bale_link").is("consumed_at", null);
+      const { data: pending } = await admin.from("notification_deliveries").select("id,notifications!inner(user_id)")
+        .eq("channel", "bale").in("delivery_status", ["queued", "processing"]).eq("notifications.user_id", user.id);
+      if (pending?.length) {
+        await admin.from("notification_deliveries").update({
+          delivery_status: "failed", error_detail: "Bale connection disconnected by account owner",
+          processing_started_at: null,
+        }).in("id", pending.map((item: {id:string}) => item.id)).in("delivery_status", ["queued", "processing"]);
+      }
+      return json({ ok: true });
+    }
+
     if (action === "request_recovery") {
       const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
       if (!/^[a-z0-9_.-]{3,40}$/.test(username)) {
