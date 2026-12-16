@@ -134,7 +134,7 @@ export default function DashboardPage() {
       meetings: months.map((key) => chartMeetings.filter((item) => item.meeting_date.slice(0, 7) === key).length),
       pending: months.map((key) => chartMeetings.filter((item) => item.meeting_date.slice(0, 7) === key && pendingStatuses.has(item.status)).length),
       actions: months.map((key) => chartActions.filter((item) => item.due_at?.slice(0, 7) === key && item.status !== "completed").length),
-      overdue: months.map((key) => chartActions.filter((item) => item.due_at?.slice(0, 7) === key && item.due_at < now.toISOString() && item.status !== "completed").length),
+      overdue: months.map((key) => chartActions.filter((item) => item.due_at !== null && item.due_at.slice(0, 7) === key && item.due_at < now.toISOString() && item.status !== "completed").length),
     };
   }, [chartMeetings, chartActions]);
   const statsCards = role === "followup_expert"
