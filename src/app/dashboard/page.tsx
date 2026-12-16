@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { BarChart } from "@/components/charts/bar-chart";
+import { LineChart } from "@/components/charts/line-chart";
 import { MiniLineSparkline } from "@/components/charts/mini-line-sparkline";
 import {
   RingChart,
@@ -155,16 +155,18 @@ export default function DashboardPage() {
         </article>)}
       </section>
       <section className="grid gap-4 xl:grid-cols-[1.15fr_.85fr]" aria-label="نمودارهای تحلیلی داشبورد">
-        <BarChart
+        <LineChart
           data={monthSeries.map((item) => ({ month: item.label, meetings: item.count }))}
           x="month"
           series={[{ key: "meetings", label: "جلسات", color: "#17794F" }]}
           title="روند جلسات در شش ماه اخیر"
           description="حجم جلسات قابل مشاهده در هر ماه؛ بر اساس سطح دسترسی نقش شما"
-          orientation="horizontal"
+          curve="monotone"
+          domain="zero"
           height={270}
-          showValues
+          dots
           legend={false}
+          animate
         />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
           <article className="rounded-2xl border border-[#1A3537]/10 bg-white p-4">
