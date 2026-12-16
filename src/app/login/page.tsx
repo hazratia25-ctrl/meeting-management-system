@@ -18,12 +18,13 @@ export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [passwordStatus, setPasswordStatus] = useState<"idle" | "success" | "error">("idle");
   const [fullName, setFullName] = useState("");
   const [busy, setBusy] = useState(false);
   const { setError, setMessage } = useAlertMessages();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setError(""); setBusy(true);
+    event.preventDefault(); setError(""); setPasswordStatus("idle"); setBusy(true);
     try {
       const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
       const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -40,10 +41,11 @@ export default function LoginPage() {
       }
       const { error: sessionError } = await createClient().auth.setSession(result.session);
       if (sessionError) throw sessionError;
+      if (mode === "signin") setPasswordStatus("success");
       setMessage(mode === "signup" ? (result.registration_status === "active" ? "ثبت‌نام با موفقیت انجام شد." : "درخواست ثبت‌نام با موفقیت ارسال شد و برای بررسی به مدیرکل ارجاع شد.") : "ورود با موفقیت انجام شد.");
       router.replace(mode === "signup" && result.registration_status !== "active" ? "/pending" : "/dashboard");
       router.refresh();
-    } catch (e) { setError(e instanceof Error ? e.message : "خطای پیش‌بینی‌نشده رخ داد."); }
+    } catch (e) { if (mode === "signin") setPasswordStatus("error"); setError(e instanceof Error ? e.message : "خطای پیش‌بینی‌نشده رخ داد."); }
     finally { setBusy(false); }
   }
 
@@ -53,8 +55,8 @@ export default function LoginPage() {
       <Link href="/" className="text-sm font-bold text-[#17794F]">← بازگشت به صفحه اصلی</Link>
       <div className="mt-8"><p className="text-sm font-bold text-[#17794F]">حساب کاربری</p><h1 className="mt-2 text-2xl font-black">{mode === "signin" ? "ورود به سامانه" : "درخواست ثبت‌نام"}</h1><p className="mt-3 text-sm leading-7 text-[#6B7280]">ورود با نام کاربری و گذرواژه شش‌رقمی انجام می‌شود.</p></div>
       <div className="mt-7 grid grid-cols-2 rounded-xl bg-[#EEEFE3] p-1 text-sm font-bold">
-        <button type="button" onClick={() => {setMode("signin");setError("");}} className={`rounded-lg px-3 py-3 ${mode==="signin"?"bg-white text-[#1A3537] shadow-sm":"text-[#818169]"}`}>ورود</button>
-        <button type="button" onClick={() => {setMode("signup");setError("");}} className={`rounded-lg px-3 py-3 ${mode==="signup"?"bg-white text-[#1A3537] shadow-sm":"text-[#818169]"}`}>ثبت‌نام</button>
+        <button type="button" onClick={() => {setMode("signin");setError("");setPasswordStatus("idle");}} className={`rounded-lg px-3 py-3 ${mode==="signin"?"bg-white text-[#1A3537] shadow-sm":"text-[#818169]"}`}>ورود</button>
+        <button type="button" onClick={() => {setMode("signup");setError("");setPasswordStatus("idle");}} className={`rounded-lg px-3 py-3 ${mode==="signup"?"bg-white text-[#1A3537] shadow-sm":"text-[#818169]"}`}>ثبت‌نام</button>
       </div>
       <form onSubmit={submit} className="mt-6 space-y-5">
         {mode==="signup" && <label className="block text-sm font-bold">نام و نام خانوادگی<input required minLength={3} maxLength={120} value={fullName} onChange={e=>setFullName(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal outline-none focus:border-[#17794F]" /></label>}
@@ -66,7 +68,8 @@ export default function LoginPage() {
               <CodeSlots
                 id="login-password"
                 value={password}
-                onChange={setPassword}
+                onChange={(value) => { setPassword(value); setPasswordStatus("idle"); }}
+                status={passwordStatus}
                 length={6}
                 mask={!showPassword}
                 name="password"
