@@ -17,6 +17,7 @@ export function MiniLineSparkline({
 }: SparklineProps) {
   const [revealed, setRevealed] = useState(false);
   const gradientId = useId().replace(/:/g, "");
+  const areaId = `${gradientId}-area`;
   const points = useMemo(() => {
     const values = data.length ? data : [0, 0];
     const min = Math.min(...values);
@@ -47,11 +48,22 @@ export function MiniLineSparkline({
       aria-label={label}
     >
       <defs>
+        <linearGradient id={areaId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity=".28" />
+          <stop offset="100%" stopColor={color} stopOpacity=".015" />
+        </linearGradient>
         <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor={color} stopOpacity=".45" />
           <stop offset="100%" stopColor={color} stopOpacity="1" />
         </linearGradient>
       </defs>
+      <path
+        d={`${path} L ${points[points.length - 1].x} ${height - 2} L ${points[0].x} ${height - 2} Z`}
+        fill={`url(#${areaId})`}
+        stroke="none"
+        opacity={revealed ? 1 : 0}
+        style={{ transition: "opacity 700ms ease" }}
+      />
       <path
         d={path}
         fill="none"
