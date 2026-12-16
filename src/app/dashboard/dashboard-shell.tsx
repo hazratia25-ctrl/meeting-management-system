@@ -93,8 +93,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
       setUserName(profile?.full_name || "کاربر سامانه");
       setRole(roles[0].role as Role);
-      await refreshUnreadCounts();
-      if (!alive) return;
 
       unreadChannel = supabase.channel("unread-indicators-" + user.id)
         .on("postgres_changes", {
@@ -113,6 +111,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
       window.addEventListener("unread-indicators-refresh", refresh);
       window.addEventListener("focus", refresh);
+      await refreshUnreadCounts();
+      if (!alive) return;
       setReady(true);
     })();
 
