@@ -168,15 +168,51 @@ export default function ChatPage() {
             <div><h2 className="text-sm font-black">{conversationName(selected)}</h2><p className="mt-1 text-[10px] text-[#818169]">{selected.kind === "group" ? "پیام‌ها برای همه اعضای فعال اتاق عمومی قابل مشاهده است." : "این گفت‌وگو فقط برای دو طرف قابل مشاهده است."}</p></div>
           </header>
           <div className="flex-1 space-y-3 overflow-y-auto bg-[#F8FAF8] p-4 sm:p-6">
-            {messages.length === 0 ? <div className="flex h-full min-h-[300px] items-center justify-center"><div className="text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEEFE3] text-[#17794F]"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg></div><p className="mt-4 text-sm font-bold">هنوز پیامی ارسال نشده است</p><p className="mt-2 text-xs text-[#818169]">می‌توانید گفت‌وگو را آغاز کنید.</p></div></div> : messages.map((message) => {
+            {messages.length === 0 ? <div className="flex h-full min-h-[300px] items-center justify-center"><div className="text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEEFE3] text-[#17794F]"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg></div><p className="mt-4 text-sm font-bold">هنوز پیامی ارسال نشده است</p><p className="mt-2 text-xs text-[#818169]">می‌توانید گفت‌وگو را آغاز کنید.</p></div></div> : messages.map((message, index) => {
               const own = message.sender_id === userId;
               const sender = own ? myName : (contactById.get(message.sender_id)?.full_name || "همکار");
-              return <ChatMessage key={message.id} own={own} sender={sender} body={message.body} time={timeLabel(message.created_at)} />;
+              const previous = messages[index - 1];
+              const showSender = !previous || previous.sender_id !== message.sender_id;
+              return (
+                <div key={message.id} className={index > 0 && showSender ? "pt-3" : ""}>
+                  <ChatMessage own={own} sender={sender} body={message.body} time={timeLabel(message.created_at)} showSender={showSender} />
+                </div>
+              );
             })}
           </div>
-          <form onSubmit={sendMessage} className="flex items-end gap-2 border-t border-[#1A3537]/10 bg-white p-3 sm:p-4">
-            <textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} maxLength={4000} placeholder="پیام خود را بنویسید…" className="max-h-36 min-h-12 flex-1 resize-y rounded-2xl border border-[#1A3537]/10 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#818169]/70 focus:border-[#17794F]" />
-            <button type="submit" aria-label="ارسال پیام" title="ارسال پیام" disabled={!draft.trim() || sending} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#17794F] text-white transition hover:bg-[#1A3537] disabled:cursor-not-allowed disabled:opacity-40">{sending ? <svg viewBox="0 0 24 24" className="h-5 w-5 animate-spin" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3a9 9 0 1 0 9 9"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>}</button>
+          <form onSubmit={sendMessage} dir="rtl" className="border-t border-[#1A3637]/[0.08] bg-white p-3 sm:p-4">
+            <div className="flex items-end gap-2 rounded-[22px] border border-[#1A3637]/10 bg-[#F8FAF7] p-2 transition focus-within:border-[#187A4F]/50 focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(24,122,79,0.07)]">
+              <textarea
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }}
+                rows={2}
+                maxLength={4000}
+                placeholder="پیام خود را بنویسید…"
+                aria-label="متن پیام"
+                className="max-h-36 min-h-[48px] min-w-0 flex-1 resize-y bg-transparent px-3 py-2.5 text-[13px] leading-6 text-[#1A3637] outline-none placeholder:text-[#6B7280]/75"
+              />
+              <button
+                type="submit"
+                aria-label="ارسال پیام"
+                title="ارسال پیام"
+                disabled={!draft.trim() || sending}
+                className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#187A4F] px-4 text-white shadow-sm transition hover:bg-[#1A3637] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {sending ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 animate-spin" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                )}
+                <span className="text-xs font-bold">ارسال</span>
+              </button>
+            </div>
+            <p className="mt-2 px-2 text-[10px] text-[#6B7280]">برای ارسال سریع Enter و برای رفتن به خط بعد Shift + Enter را بزنید.</p>
           </form>
         </> : <div className="flex flex-1 items-center justify-center p-8 text-center"><div><p className="font-black">گفت‌وگویی انتخاب نشده است</p><p className="mt-2 text-xs text-[#818169]">از فهرست سمت راست، اتاق عمومی یا یک همکار را انتخاب کنید.</p></div></div>}
       </section>
