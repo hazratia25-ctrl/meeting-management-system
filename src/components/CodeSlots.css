@@ -5,14 +5,44 @@
   box-sizing: border-box;
   padding: 5px;
   border-radius: 17px;
-  background: #f4f7f4;
+  background: #f7f8f7;
   box-shadow: inset 0 0 0 1px rgb(26 53 55 / 7%), 0 3px 8px rgb(26 53 55 / 5%);
   transition: box-shadow 160ms ease, background-color 160ms ease;
 }
 
 .code-slots[data-focused] {
-  background: #f1f7f2;
-  box-shadow: inset 0 0 0 1px rgb(23 121 79 / 28%), 0 0 0 3px rgb(23 121 79 / 7%);
+  background: #f7f8f7;
+  box-shadow: inset 0 0 0 1px rgb(26 53 55 / 18%), 0 0 0 3px rgb(26 53 55 / 5%);
+}
+
+
+.code-slots[data-status="success"] {
+  background: #edf7f0;
+  box-shadow: inset 0 0 0 1px rgb(23 121 79 / 48%), 0 0 0 3px rgb(23 121 79 / 9%);
+}
+
+.code-slots[data-status="success"] .code-slots__slot {
+  border-color: rgb(23 121 79 / 55%);
+  background: #f5fbf6;
+  color: #17794f;
+}
+
+.code-slots[data-status="success"] .code-slots__digit {
+  color: #17794f;
+}
+
+.code-slots[data-status="error"] {
+  background: #fff3f1;
+  box-shadow: inset 0 0 0 1px rgb(190 63 48 / 52%), 0 0 0 3px rgb(190 63 48 / 9%);
+}
+
+.code-slots[data-status="error"] .code-slots__slot {
+  border-color: rgb(190 63 48 / 55%);
+  background: #fffafa;
+}
+
+.code-slots[data-status="error"] .code-slots__digit {
+  color: #be3f30;
 }
 
 .code-slots[data-disabled] {
@@ -68,13 +98,13 @@
 }
 
 .code-slots__slot[data-filled] {
-  background: #fbfdfb;
+  background: #ffffff;
 }
 
 .code-slots__slot[data-active] {
-  border-color: rgb(23 121 79 / 55%);
-  background: #f5faf6;
-  box-shadow: inset 0 0 0 1px rgb(23 121 79 / 10%);
+  border-color: rgb(26 53 55 / 25%);
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgb(26 53 55 / 5%);
 }
 
 .code-slots__dash {
