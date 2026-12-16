@@ -78,10 +78,10 @@ export default function ChatPage() {
     return () => { alive = false; if (listChannel) void supabase.removeChannel(listChannel); };
   }, [loadConversations, supabase]);
 
-  const loadMessages = useCallback(async (conversationId: string) => {
+  const loadMessages = useCallback(async (conversationId: string): Promise<boolean> => {
     const { data, error: queryError } = await supabase.from("chat_messages").select("id,conversation_id,sender_id,body,created_at").eq("conversation_id", conversationId).order("created_at", { ascending: true }).limit(200);
-    if (queryError) { if (activeConversationRef.current === conversationId) setError("بارگذاری پیام‌ها انجام نشد."); return; }
-    if (activeConversationRef.current !== conversationId) return;
+    if (queryError) { if (activeConversationRef.current === conversationId) setError("بارگذاری پیام‌ها انجام نشد."); return false; }
+    if (activeConversationRef.current !== conversationId) return false;
     setMessages((current) => {
       const existing = current.filter((message) => message.conversation_id === conversationId);
       const merged = new Map<string, Message>();
@@ -89,21 +89,32 @@ export default function ChatPage() {
       for (const message of existing) merged.set(message.id, message);
       return [...merged.values()].sort((a,b) => a.created_at.localeCompare(b.created_at));
     });
+    return true;
+  }, [supabase]);
+
+  const markConversationRead = useCallback(async (conversationId: string) => {
+    const { error } = await supabase.rpc("chat_mark_conversation_read", { p_conversation_id: conversationId });
+    if (!error) window.dispatchEvent(new Event("unread-indicators-refresh"));
   }, [supabase]);
 
   useEffect(() => {
     if (!selectedId) { activeConversationRef.current = ""; setMessages([]); return; }
     activeConversationRef.current = selectedId;
     setMessages([]);
-    void loadMessages(selectedId);
+    void loadMessages(selectedId).then((loaded) => {
+      if (loaded && activeConversationRef.current === selectedId) void markConversationRead(selectedId);
+    });
     const channel = supabase.channel("chat-room-" + selectedId)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: "conversation_id=eq." + selectedId }, (payload) => {
         const incoming = payload.new as Message;
         setMessages((current) => current.some((m) => m.id === incoming.id) ? current : [...current, incoming]);
+        if (incoming.sender_id !== userId && activeConversationRef.current === selectedId) {
+          void markConversationRead(selectedId);
+        }
       })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [selectedId, loadMessages, supabase]);
+  }, [selectedId, loadMessages, markConversationRead, supabase, userId]);
 
   async function openPrivateChat(otherUserId: string) {
     setError("");
