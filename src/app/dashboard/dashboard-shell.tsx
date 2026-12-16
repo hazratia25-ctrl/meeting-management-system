@@ -4,7 +4,7 @@ import { useAlertMessages } from "@/components/system-alerts";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Activity, Bell, CalendarDays, ClipboardCheck, ClipboardList, FileBarChart2,
   History, LayoutDashboard, LogOut, MessageCircle, Settings2, ShieldCheck,
@@ -38,6 +38,21 @@ const navItems: NavItem[] = [
   { href: "/dashboard/audit", label: "سوابق نظارتی", icon: History, section: "مدیریت سامانه", roles: ["director_general"] },
 ];
 
+
+function UnreadPulse({ ringClass = "ring-[#1A3537]" }: { ringClass?: string }) {
+  return (
+    <span
+      className="pointer-events-none absolute -right-1 -top-1 inline-flex h-2.5 w-2.5 items-center justify-center"
+      role="img"
+      aria-label="مورد خوانده‌نشده"
+      title="مورد خوانده‌نشده"
+    >
+      <span className="unread-pulse-ring absolute h-2 w-2 rounded-full bg-[#F36241]" />
+      <span className={`relative h-2 w-2 rounded-full bg-[#F36241] ring-2 ${ringClass}`} />
+    </span>
+  );
+}
+
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -45,11 +60,27 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [ready, setReady] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const { setError, setMessage } = useAlertMessages();
   const supabase = useMemo(() => createClient(), []);
 
+  const refreshUnreadCounts = useCallback(async () => {
+    const [notificationResult, chatResult] = await Promise.all([
+      supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+      supabase.rpc("get_unread_chat_count"),
+    ]);
+    if (!notificationResult.error) setUnreadNotifications(notificationResult.count ?? 0);
+    if (!chatResult.error) {
+      const count = Number(chatResult.data ?? 0);
+      setUnreadMessages(Number.isFinite(count) ? count : 0);
+    }
+  }, [supabase]);
+
   useEffect(() => {
     let alive = true;
+    let unreadChannel: ReturnType<typeof supabase.channel> | undefined;
+    const refresh = () => { void refreshUnreadCounts(); };
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.replace("/login"); return; }
@@ -59,12 +90,39 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       ]);
       if (!alive) return;
       if (!roles?.[0]?.role) { setReady(true); return; }
+
       setUserName(profile?.full_name || "کاربر سامانه");
       setRole(roles[0].role as Role);
+      await refreshUnreadCounts();
+      if (!alive) return;
+
+      unreadChannel = supabase.channel("unread-indicators-" + user.id)
+        .on("postgres_changes", {
+          event: "*", schema: "public", table: "notifications", filter: "user_id=eq." + user.id,
+        }, refresh)
+        .on("postgres_changes", {
+          event: "INSERT", schema: "public", table: "chat_messages",
+        }, (payload) => {
+          const senderId = (payload.new as { sender_id?: string }).sender_id;
+          if (senderId !== user.id) refresh();
+        })
+        .on("postgres_changes", {
+          event: "UPDATE", schema: "public", table: "chat_conversation_members",
+        }, refresh)
+        .subscribe();
+
+      window.addEventListener("unread-indicators-refresh", refresh);
+      window.addEventListener("focus", refresh);
       setReady(true);
     })();
-    return () => { alive = false; };
-  }, [router, supabase]);
+
+    return () => {
+      alive = false;
+      if (unreadChannel) void supabase.removeChannel(unreadChannel);
+      window.removeEventListener("unread-indicators-refresh", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [router, supabase, refreshUnreadCounts]);
 
   async function logout() {
     const { error } = await supabase.auth.signOut();
@@ -121,9 +179,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   const active = item.href === "/dashboard" ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/");
                   const Icon = item.icon;
                   return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined} className={`flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2.5 text-[12px] font-semibold transition-colors ${active ? "bg-[#17794F] text-white shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
-                    <Icon size={17} strokeWidth={1.8} aria-hidden="true"/>
+                    <span className="relative inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+                      <Icon size={17} strokeWidth={1.8} aria-hidden="true"/>
+                      {((item.href === "/dashboard/notifications" && unreadNotifications > 0) ||
+                        (item.href === "/dashboard/chat" && unreadMessages > 0)) && (
+                        <UnreadPulse ringClass={active ? "ring-[#17794F]" : "ring-[#1A3537]"} />
+                      )}
+                    </span>
                     <span>{item.label}</span>
-                    {item.href === "/dashboard/chat" && <span className="mr-auto rounded-full bg-[#F36241] px-2 py-0.5 text-[9px] text-white">جدید</span>}
                   </Link>;
                 })}
               </div>
@@ -145,7 +208,13 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <button onClick={() => setMobileOpen(true)} aria-label="باز کردن منو" className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#1A3537]/10 bg-white text-[#1A3537] lg:hidden"><Menu size={18}/></button>
             <div><p className="text-sm font-black">پنل مدیریت و پیگیری</p><p className="mt-0.5 text-[10px] text-[#818169]">سامانه سامان‌دهی و مدیریت جلسات</p></div>
           </div>
-          <Link href="/dashboard/chat" className="inline-flex items-center gap-2 rounded-lg bg-[#EEEFE3] px-3 py-2 text-xs font-bold text-[#17794F] transition hover:bg-[#17794F] hover:text-white"><MessageCircle size={15}/> گفت‌وگوها</Link>
+          <Link href="/dashboard/chat" className="inline-flex items-center gap-2 rounded-lg bg-[#EEEFE3] px-3 py-2 text-xs font-bold text-[#17794F] transition hover:bg-[#17794F] hover:text-white">
+            <span className="relative inline-flex h-4 w-4 items-center justify-center">
+              <MessageCircle size={15}/>
+              {unreadMessages > 0 && <UnreadPulse ringClass="ring-[#EEEFE3]"/>}
+            </span>
+            گفت‌وگوها
+          </Link>
         </header>
         <main className="mx-auto w-full max-w-[1500px] p-4 sm:p-6 lg:p-7">{children}</main>
       </div>
