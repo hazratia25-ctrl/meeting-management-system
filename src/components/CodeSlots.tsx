@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type SyntheticEvent } from "react";
+import "./CodeSlots.css";
 import { motion, useReducedMotion } from "motion/react";
 
 type CodeSlotsProps = {
@@ -44,14 +45,14 @@ export default function CodeSlots({
   );
   const slots = Array.from({ length }, (_, index) => digits[index] ?? "");
 
-  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const next = event.target.value.replace(/[^0-9]/g, "").slice(0, length);
     onChange(next);
     setActive(Math.min(next.length, length - 1));
     if (next.length === length && digits.length !== length) onComplete?.(next);
   }
 
-  function updateCaret(event: React.SyntheticEvent<HTMLInputElement>) {
+  function updateCaret(event: SyntheticEvent<HTMLInputElement>) {
     const position = event.currentTarget.selectionStart ?? digits.length;
     setActive(Math.min(position, length - 1));
   }
@@ -65,7 +66,7 @@ export default function CodeSlots({
         width: length * slotSize + (length - 1) * gap + 10,
         "--cs-slot-size": `${slotSize}px`,
         "--cs-gap": `${gap}px`,
-      } as React.CSSProperties}
+      } as CSSProperties}
       dir="ltr"
     >
       <input
@@ -81,7 +82,7 @@ export default function CodeSlots({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         inputMode="numeric"
-        pattern="[0-9]*"
+        pattern="[0-9]{6}"
         maxLength={length}
         autoComplete={autoComplete}
         autoFocus={autoFocus}
