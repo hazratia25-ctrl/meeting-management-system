@@ -4,6 +4,7 @@ import {
   createContext,
   isValidElement,
   cloneElement,
+  Children,
   type ReactElement,
   type ReactNode,
   useContext,
@@ -92,11 +93,11 @@ export function RingChart({
       <div className={`relative mx-auto shrink-0 ${className}`} style={{ width: size, height: size, maxWidth: "100%" }}>
         <svg viewBox={`0 0 ${size} ${size}`} width="100%" height="100%" role="img" aria-label="نمودار حلقه‌ای توزیع وضعیت‌ها">
           <g transform={`translate(${size / 2} ${size / 2}) rotate(-90)`}>
-            {children}
+            {Children.toArray(children).filter((child) => isValidElement(child) && child.type === Ring)}
           </g>
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-12 text-center">
-          <RingCenter defaultLabel="مجموع" />
+          {Children.toArray(children).find((child) => isValidElement(child) && child.type === RingCenter) || <RingCenter defaultLabel="مجموع" />}
         </div>
       </div>
     </RingChartContext.Provider>
