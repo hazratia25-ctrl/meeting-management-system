@@ -94,26 +94,15 @@ Deno.serve(async (req: Request) => {
       });
       const { data: { user }, error: userError } = await userClient.auth.getUser();
       if (userError || !user) return json({ error: "unauthorized" }, 401);
-      const { data: connection, error: connectionError } = await admin.from("messenger_connections")
-        .select("id,user_id").eq("user_id", user.id).eq("provider", "bale").eq("is_verified", true).maybeSingle();
-      if (connectionError) return json({ error: "وضعیت اتصال بله بررسی نشد؛ دوباره تلاش کنید." }, 503);
-      if (!connection) return json({ ok: true, already_disconnected: true });
-      const now = new Date().toISOString();
-      const { error: disconnectError } = await admin.from("messenger_connections")
-        .update({ is_verified: false, chat_id: null, verified_at: null, updated_at: now })
-        .eq("id", connection.id).eq("user_id", user.id);
-      if (disconnectError) return json({ error: "قطع اتصال بله انجام نشد؛ دوباره تلاش کنید." }, 503);
-      await admin.from("verification_codes").update({ consumed_at: now })
-        .eq("user_id", user.id).eq("purpose", "bale_link").is("consumed_at", null);
-      const { data: pending } = await admin.from("notification_deliveries").select("id,notifications!inner(user_id)")
-        .eq("channel", "bale").in("delivery_status", ["queued", "processing"]).eq("notifications.user_id", user.id);
-      if (pending?.length) {
-        await admin.from("notification_deliveries").update({
-          delivery_status: "failed", error_detail: "Bale connection disconnected by account owner",
-          processing_started_at: null,
-        }).in("id", pending.map((item: {id:string}) => item.id)).in("delivery_status", ["queued", "processing"]);
+      const { data: disconnected, error: disconnectError } = await admin.rpc("disconnect_bale_connection", {
+        p_user_id: user.id,
+        p_chat_id: null,
+      });
+      if (disconnectError) {
+        console.error("Bale disconnect RPC failed", disconnectError.message);
+        return json({ error: "قطع اتصال در پایگاه داده انجام نشد؛ دوباره تلاش کنید." }, 503);
       }
-      return json({ ok: true });
+      return json({ ok: true, already_disconnected: disconnected !== true });
     }
 
     if (action === "request_recovery") {
