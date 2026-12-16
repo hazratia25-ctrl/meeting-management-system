@@ -35,7 +35,7 @@ export default function MeetingListPage() {
   const [rows, setRows] = useState<Meeting[]>([]);
   const [loading, setLoading] = useState(true);
   const { setError, setMessage } = useAlertMessages();
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);\n  const [deleteTarget, setDeleteTarget] = useState<Meeting | null>(null);
   const [filter, setFilter] = useState("all");
   const [view, setView] = useState<"agenda" | "table">("agenda");
   const [agendaDate, setAgendaDate] = useState<Date | null>(null);
@@ -157,7 +157,7 @@ export default function MeetingListPage() {
     {
       key: "delete_label",
       header: "عملیات",
-      cell: (meeting) => <button type="button" disabled={deletingId === meeting.id} onClick={(event) => { event.stopPropagation(); void removeMeeting(meeting.id); }} className="rounded-lg border border-[#F36241]/30 px-3 py-1.5 text-xs font-bold text-[#C34D32] disabled:opacity-50">{deletingId === meeting.id ? "در حال حذف…" : "حذف"}</button>,
+      cell: (meeting) => <button type="button" disabled={deletingId === meeting.id} onClick={(event) => { event.stopPropagation(); setDeleteTarget(meeting); }} className="rounded-lg border border-[#F36241]/30 px-3 py-1.5 text-xs font-bold text-[#C34D32] disabled:opacity-50">{deletingId === meeting.id ? "در حال حذف…" : "حذف"}</button>,
     },
   ];
 
@@ -193,7 +193,7 @@ export default function MeetingListPage() {
                 days={7}
                 showOccasions={false}
                 onEventClick={(event) => router.push(`/dashboard/meetings/${event.id}`)}
-                onEventDelete={(event) => void removeMeeting(event.id)}
+                onEventDelete={(event) => { const meeting = rows.find((row) => row.id === event.id); if (meeting) setDeleteTarget(meeting); }}
                 emptyText="در این هفته جلسه‌ای ثبت نشده است."
               />
             </CalendarProvider>
