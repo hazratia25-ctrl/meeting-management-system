@@ -52,7 +52,7 @@ export default function HomePage() {
               مدیریت یکپارچه جلسات و مصوبات
             </span>
             <h1 className="mt-7 text-4xl leading-[1.55] font-black tracking-tight sm:text-5xl lg:text-[3.35rem]">
-              <BlurText text="از تصمیم‌گیری تا اجرا؛" className="inline-block" effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={110} stepDuration={0.7} blur={10} distance={28} />{" "}<span className="text-[#17794F]"><BlurText text="شفاف، منظم و پیوسته" className="inline-block" effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={130} startDelay={1050} stepDuration={0.7} blur={10} distance={28} /></span>
+              <BlurText text="از تصمیم‌گیری تا اجرا؛" className="inline-block" effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={110} stepDuration={0.7} blur={10} distance={28} />{" "}<span className="text-[#17794F]"><BlurText text="شفاف، منظم و پیوسته" className="inline-block" effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={130} startDelay={1360} stepDuration={0.7} blur={10} distance={28} /></span>
             </h1>
             <p className="mt-6 text-base leading-9 text-[#6B7280] sm:text-lg">
               فضایی یکپارچه برای ثبت و برنامه‌ریزی جلسات، مدیریت مصوبات و پیگیری مسئولیت‌ها؛ با گردش‌کار روشن و دسترسی متناسب با نقش هر کاربر.
