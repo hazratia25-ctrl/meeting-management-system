@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { DotsBackground } from "@/components/backgrounds/dots";
 import CodeSlots from "@/components/CodeSlots";
+import PasswordStrengthMeter from "@/components/PasswordStrengthMeter";
 import { Eye, EyeOff } from "lucide-react";
 
 type AuthPayload = { error?: string; request_id?: string; session?: { access_token: string; refresh_token: string }; registration_status?: "active" | "pending"; role?: string | null };
@@ -92,6 +93,7 @@ export default function LoginPage() {
             </div>
           ) : (
             <input id="login-password" name="password" type="text" required inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value.replace(/[^0-9]/g,"").slice(0,6))} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-left tracking-[0.4em] font-normal outline-none focus:border-[#17794F]" placeholder="••••••" />
+            <PasswordStrengthMeter value={password} />
           )}
         </div>
         
