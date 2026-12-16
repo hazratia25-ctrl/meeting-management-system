@@ -64,6 +64,7 @@ export default function LoginPage() {
           {mode === "signin" ? (
             <div className="mt-2 flex items-center gap-3" dir="ltr">
               <CodeSlots
+                id="login-password"
                 value={password}
                 onChange={setPassword}
                 length={6}
