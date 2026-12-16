@@ -119,9 +119,10 @@ export function MonthView({
                     aria-selected={selected === info.key}
                     aria-label={info.label + (dayEvents.length ? `، ${fa(dayEvents.length)} جلسه` : "")}
                     onClick={() => onDayClick?.(date, info)}
-                    className="flex w-full shrink-0 items-center justify-center rounded-md py-0 outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex w-full shrink-0 flex-col items-center justify-center rounded-md py-0 outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <DayNumber info={info} selected={selected === info.key} size="sm" />
+                    {dayEvents.length > 0 && <span aria-label="دارای جلسه" className="mt-1 size-1 rounded-full bg-[#17794F]" />}
                   </button>
                   {showEvents && <div className="mt-0.5 min-h-0 w-full space-y-0.5 overflow-hidden">
                     {dayEvents.slice(0, visibleEvents).map((event, index) => (
