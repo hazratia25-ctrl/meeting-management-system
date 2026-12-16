@@ -12,6 +12,7 @@ type BlurTextProps = {
   staggerFrom?: "start" | "center" | "end" | "random";
   trigger?: "view" | "load" | "hover" | "click";
   delay?: number;
+  startDelay?: number;
   stepDuration?: number;
   blur?: number;
   distance?: number;
@@ -33,6 +34,7 @@ export default function BlurText({
   staggerFrom = "start",
   trigger = "view",
   delay = 100,
+  startDelay = 0,
   stepDuration = 0.65,
   blur = 9,
   distance = 24,
@@ -106,7 +108,7 @@ export default function BlurText({
               whileTap={trigger === "click" ? visible : undefined}
               transition={{
                 duration: stepDuration,
-                delay: (trigger === "hover" || trigger === "click" ? 0 : customDelay * delay / 1000),
+                delay: (reduceMotion || trigger === "hover" || trigger === "click" ? 0 : startDelay / 1000 + customDelay * delay / 1000),
                 ease: [0.22, 1, 0.36, 1],
               }}
               style={{ display: "inline-block", whiteSpace: "pre" }}
