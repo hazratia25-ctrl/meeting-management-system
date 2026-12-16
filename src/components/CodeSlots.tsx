@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type SyntheticEvent } from "react";
+import { useMemo, useState, type ChangeEvent, type CSSProperties, type SyntheticEvent } from "react";
 import "./CodeSlots.css";
 import { motion, useReducedMotion } from "motion/react";
 
 type CodeSlotsProps = {
+  id?: string;
   length?: number;
   value: string;
   onChange: (code: string) => void;
@@ -21,6 +22,7 @@ type CodeSlotsProps = {
 };
 
 export default function CodeSlots({
+  id,
   length = 6,
   value,
   onChange,
@@ -35,7 +37,6 @@ export default function CodeSlots({
   slotSize = 42,
   gap = 5,
 }: CodeSlotsProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
   const [active, setActive] = useState(0);
   const reduceMotion = useReducedMotion();
@@ -70,7 +71,7 @@ export default function CodeSlots({
       dir="ltr"
     >
       <input
-        ref={inputRef}
+        id={id}
         className="code-slots__input"
         type={mask ? "password" : "text"}
         name={name}
@@ -82,7 +83,8 @@ export default function CodeSlots({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         inputMode="numeric"
-        pattern="[0-9]{6}"
+        pattern={`[0-9]{${length}}`}
+        minLength={length}
         maxLength={length}
         autoComplete={autoComplete}
         autoFocus={autoFocus}
