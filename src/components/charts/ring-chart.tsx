@@ -150,21 +150,15 @@ export function Ring({ index, animate = true }: { index: number; animate?: boole
   );
 }
 
-export function RingCenter({ defaultLabel = "مجموع", formatValue = faNumber }: {
+export function RingCenter({ formatValue = faNumber }: {
   defaultLabel?: string;
   formatValue?: (value: number) => string;
 }) {
-  const { data, total, hoveredIndex } = useRingChart();
-  const active = hoveredIndex === null ? null : data[hoveredIndex];
+  const { total } = useRingChart();
   return (
-    <>
-      <span className="text-[26px] font-black leading-tight tabular-nums text-[#1A3537]">
-        {formatValue(active ? active.value : total)}
-      </span>
-      <span className="mt-1 max-w-full truncate text-xs font-semibold text-[#68756D]">
-        {active ? active.label : defaultLabel}
-      </span>
-    </>
+    <span className="text-[30px] font-black leading-none tabular-nums text-[#1A3537]">
+      {formatValue(total)}
+    </span>
   );
 }
 
