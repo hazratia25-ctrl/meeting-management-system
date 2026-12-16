@@ -83,6 +83,7 @@ export function LineChart({
   onSelect,
   className,
 }: LineChartProps) {
+  const gradientBaseId = React.useId().replace(/:/g, "");
   const { hidden, toggle } = useHidden(series);
   const kb = useActive(data.length);
   const active = kb.active;
@@ -125,6 +126,14 @@ export function LineChart({
         return (
           <>
             <svg width={width} height={height} className="block overflow-visible" aria-hidden>
+              <defs>
+                {visible.map((s) => (
+                  <linearGradient key={s.key} id={`${gradientBaseId}-${s.key.replace(/[^a-zA-Z0-9_-]/g, "")}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={s.color} stopOpacity="0.24" />
+                    <stop offset="100%" stopColor={s.color} stopOpacity="0.015" />
+                  </linearGradient>
+                ))}
+              </defs>
               <ValueGrid box={box} ticks={ticks} y={y} format={axisFormat} grid={grid} axis={yAxis} />
               <References box={box} refs={references} y={y} />
               {highlight !== undefined && highlight < data.length && (
@@ -134,10 +143,22 @@ export function LineChart({
                 const segs = segments(data.map((r) => num(r, s.key)), px.x, y);
                 return (
                   <g key={s.key}>
-                    {segs.map((seg, j) => (
-                      <path
-                        key={j}
-                        d={linePath(seg.pts, curve)}
+                    {segs.map((seg, j) => {
+                      const curvePath = linePath(seg.pts, curve);
+                      const first = seg.pts[0];
+                      const last = seg.pts[seg.pts.length - 1];
+                      const gradientId = `${gradientBaseId}-${s.key.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+                      return (
+                        <g key={j}>
+                          <path
+                            d={`${curvePath} L ${last[0]} ${box.bottom} L ${first[0]} ${box.bottom} Z`}
+                            fill={`url(#${gradientId})`}
+                            stroke="none"
+                            className={animate ? "vf-fade" : undefined}
+                          />
+                          <path
+                            key={`line-${j}`}
+                        d={curvePath}
                         fill="none"
                         stroke={s.color}
                         strokeWidth={2}
@@ -146,8 +167,10 @@ export function LineChart({
                         strokeDasharray={s.dashed ? "5 4" : undefined}
                         pathLength={animate && !s.dashed ? 1 : undefined}
                         className={animate ? (s.dashed ? "vf-fade" : "vf-draw") : undefined}
-                      />
-                    ))}
+                          />
+                        </g>
+                      );
+                    })}
                     {segs.flatMap((seg) =>
                       seg.idx.map((i, k) => {
                         const on = i === active || i === highlight;
