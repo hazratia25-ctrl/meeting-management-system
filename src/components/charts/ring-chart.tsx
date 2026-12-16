@@ -154,10 +154,13 @@ export function RingCenter({ formatValue = faNumber }: {
   defaultLabel?: string;
   formatValue?: (value: number) => string;
 }) {
-  const { total } = useRingChart();
+  const { data, hoveredIndex, total } = useRingChart();
+  const displayedValue = hoveredIndex !== null && data[hoveredIndex]
+    ? data[hoveredIndex].value
+    : total;
   return (
     <span className="text-[30px] font-black leading-none tabular-nums text-[#1A3537]">
-      {formatValue(total)}
+      {formatValue(displayedValue)}
     </span>
   );
 }
