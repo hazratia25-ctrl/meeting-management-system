@@ -63,11 +63,16 @@ export default function CopyButton({
       className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none ${className}`}
       dir="rtl"
     >
-      {copied ? (
-        <Check aria-hidden="true" className="h-4 w-4 text-primary" />
-      ) : (
-        <Copy aria-hidden="true" className="h-4 w-4" />
-      )}
+      <span className="relative inline-flex h-4 w-4 items-center justify-center">
+        <Copy
+          aria-hidden="true"
+          className={`absolute h-4 w-4 transition-all duration-200 motion-reduce:transition-none ${copied ? "scale-75 opacity-0" : "scale-100 opacity-100"}`}
+        />
+        <Check
+          aria-hidden="true"
+          className={`absolute h-4 w-4 text-primary transition-all duration-200 motion-reduce:transition-none ${copied ? "scale-100 opacity-100" : "scale-75 opacity-0"}`}
+        />
+      </span>
       <span className="sr-only" aria-live="polite">
         {copied ? "کپی شد" : ""}
       </span>
