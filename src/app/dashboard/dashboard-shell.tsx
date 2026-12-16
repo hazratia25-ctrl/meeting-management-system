@@ -3,6 +3,7 @@
 import { useAlertMessages } from "@/components/system-alerts";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -57,6 +58,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [userName, setUserName] = useState("کاربر سامانه");
+  const [avatarUrl, setAvatarUrl] = useState("");
   const [role, setRole] = useState<Role | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -87,13 +89,17 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.replace("/login"); return; }
       const [{ data: profile }, { data: roles }] = await Promise.all([
-        supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+        supabase.from("profiles").select("full_name,avatar_path").eq("id", user.id).maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", user.id).eq("is_active", true).limit(1),
       ]);
       if (!alive) return;
       if (!roles?.[0]?.role) { setReady(true); return; }
 
       setUserName(profile?.full_name || "کاربر سامانه");
+      if (profile?.avatar_path) {
+        const { data: avatar } = await supabase.storage.from("profile-images").createSignedUrl(profile.avatar_path, 3600);
+        if (alive && avatar?.signedUrl) setAvatarUrl(avatar.signedUrl);
+      }
       setRole(roles[0].role as Role);
 
       unreadChannel = supabase.channel("unread-indicators-" + user.id)
@@ -193,9 +199,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <span><strong className="block text-sm font-black">سامانه مدیریت جلسات</strong><small className="mt-1 block text-[10px] text-white/55">فضای یکپارچه همکاری و پیگیری</small></span>
           </Link>
         </div>
-        <div className="mx-3 mt-4 rounded-xl border border-white/10 bg-white/[0.06] p-3">
-          <p className="truncate text-sm font-bold">{userName}</p>
-          <p className="mt-1 text-[11px] text-[#C8D6C9]">{activeRole}</p>
+        <div className="mx-3 mt-4 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] p-3">
+          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-white/10">
+            {avatarUrl ? <Image src={avatarUrl} alt={`تصویر پروفایل ${userName}`} fill unoptimized sizes="48px" className="object-cover" /> : <span className="flex h-full w-full items-center justify-center text-lg font-black text-[#FFFAF0]">{userName.slice(0, 1)}</span>}
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold">{userName}</p>
+            <p className="mt-1 text-[11px] text-[#C8D6C9]">{activeRole}</p>
+          </div>
         </div>
         <nav aria-label="منوی اصلی" className="hide-scrollbar mt-4 flex-1 space-y-1 overflow-y-auto px-2.5 pb-4">
           {Array.from(new Set(visibleItems.map((item) => item.section))).map((section) => (
