@@ -195,8 +195,7 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
             <div className="grid min-w-0 grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(17rem,.8fr)] xl:grid-cols-[minmax(0,1.55fr)_minmax(19rem,.8fr)]">
               <div className="w-full min-w-0 max-w-full overflow-hidden rounded-3xl border-2 border-[#D5E3D9] bg-[#FCFEFC] p-3 shadow-md ring-1 ring-[#1A3537]/[0.04] sm:p-5 lg:p-6">
                 <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2 sm:mb-4 sm:gap-3">
-                  <h3 className="font-black text-[#1A3537]">تقویم شمسی جلسات</h3>
-                  <span className="max-w-full rounded-full border border-[#DCE8DF] bg-[#F2F7F3] px-2 py-1 text-[10px] font-bold text-[#17794F] sm:px-3 sm:text-[11px]">منطقه زمانی تهران</span>
+                  <h3 className="font-black text-[#1A3537]">تقویم جلسات</h3>
                 </div>
                 <div className="min-w-0 rounded-2xl border border-[#E0EAE3] bg-white p-2 sm:p-3">
                 <CalendarProvider timeZone="Asia/Tehran" secondary={null} weekend={[6]}>
