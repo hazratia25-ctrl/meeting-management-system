@@ -24,7 +24,7 @@ const roleLabels: Record<Role, string> = {
 
 const navItems: NavItem[] = [
   { href: "/dashboard", label: "نمای کلی", icon: LayoutDashboard, section: "میز کار" },
-  { href: "/dashboard/meetings/list", label: "فهرست جلسات", icon: CalendarDays, section: "جلسات" },
+  { href: "/dashboard/meetings/list", label: "فهرست جلسات", icon: CalendarDays, section: "مدیریت جلسات" },
   { href: "/dashboard/meetings", label: "ثبت درخواست جلسه", icon: ClipboardList, section: "جلسات" },
   { href: "/dashboard/reviews", label: "بررسی درخواست جلسات", icon: ShieldCheck, section: "جلسات", roles: ["director_general", "responsible_expert"] },
   { href: "/dashboard/my-actions", label: "اقدامات ارجاع‌شده", icon: ClipboardCheck, section: "اقدامات و پیگیری" },
@@ -192,14 +192,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </div>
       )}
       {mobileOpen && <button aria-label="بستن منو" className="fixed inset-0 z-40 bg-[#102526]/45 backdrop-blur-[2px] lg:hidden" onClick={() => setMobileOpen(false)} />}
-      <aside className={`fixed inset-y-0 right-0 z-50 flex w-[248px] flex-col border-l border-white/10 bg-[#1A3537] text-[#FFFAF0] shadow-2xl transition-transform duration-300 lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "translate-x-full"}`}>
-        <div className="border-b border-white/10 px-5 pb-5 pt-6">
+      <aside className={`fixed inset-y-0 right-0 z-50 flex w-[272px] flex-col border-l border-white/10 bg-[#1A3537] text-[#FFFAF0] shadow-2xl transition-transform duration-300 lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "translate-x-full"}`}>
+        <div className="border-b border-white/10 bg-gradient-to-l from-[#214746] to-[#1A3537] px-5 pb-5 pt-6">
           <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#17794F] text-xl font-black">ج</span>
-            <span><strong className="block text-sm font-black">سامانه مدیریت جلسات</strong><small className="mt-1 block text-[10px] text-white/55">فضای یکپارچه همکاری و پیگیری</small></span>
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/15 bg-gradient-to-br from-[#F36241] to-[#D95134] text-xl font-black text-white shadow-lg shadow-black/15">ج</span>
+            <span><strong className="block text-sm font-black">سامانه مدیریت جلسات</strong><small className="mt-1 block text-[10px] text-white/55">فضای کار و پیگیری</small></span>
           </Link>
         </div>
-        <div className="mx-3 mt-4 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] p-3">
+        <div className="mx-3 mt-4 flex items-center gap-3 rounded-2xl border border-white/10 bg-gradient-to-l from-white/[0.09] to-white/[0.04] p-3.5 shadow-inner">
           <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-white/10">
             {avatarUrl ? <Image src={avatarUrl} alt={`تصویر پروفایل ${userName}`} fill unoptimized sizes="48px" className="object-cover" /> : <span className="flex h-full w-full items-center justify-center text-lg font-black text-[#FFFAF0]">{userName.slice(0, 1)}</span>}
           </div>
@@ -208,7 +208,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <p className="mt-1 text-[11px] text-[#C8D6C9]">{activeRole}</p>
           </div>
         </div>
-        <nav aria-label="منوی اصلی" className="hide-scrollbar mt-4 flex-1 space-y-1 overflow-y-auto px-2.5 pb-4">
+        <nav aria-label="منوی اصلی" className="hide-scrollbar mt-4 flex-1 space-y-1 overflow-y-auto px-3 pb-4">
           {Array.from(new Set(visibleItems.map((item) => item.section))).map((section) => (
             <section key={section} className="mb-3">
               <p className="px-3 pb-1.5 pt-2 text-[10px] font-bold text-white/40">{section}</p>
@@ -216,11 +216,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 {visibleItems.filter((item) => item.section === section).map((item) => {
                   const active = item.href === "/dashboard" ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/");
                   const Icon = item.icon;
-                  return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined} className={`flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2.5 text-[12px] font-semibold transition-colors ${active ? "bg-[#17794F] text-white shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
+                  return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined} className={`group flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-[12px] font-semibold transition-all duration-200 ${active ? "border-[#4D9A78]/30 bg-gradient-to-l from-[#187A4F] to-[#21684D] text-white shadow-md shadow-black/10" : "border-transparent text-white/75 hover:border-white/10 hover:bg-white/[0.07] hover:text-white"}`}>
                     <span className="relative inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center">
                       <Icon size={17} strokeWidth={1.8} className="text-[#F36241]" aria-hidden="true"/>
                     </span>
-                    <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex min-w-0 items-center gap-2">
                       {((item.href === "/dashboard/notifications" && unreadNotifications > 0) ||
                         (item.href === "/dashboard/chat" && unreadMessages > 0)) && (
                         <span className="relative inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center" aria-label="مورد خوانده‌نشده" title="مورد خوانده‌نشده">
@@ -241,11 +241,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <LogOut size={17} strokeWidth={2}/>
             خروج از حساب
           </button>
-          <p className="mt-3 text-center text-[10px] text-white/30">نسخه سازمانی · مدیریت جلسات</p>
+          
         </div>
       </aside>
 
-      <div className="min-h-screen lg:mr-[248px]">
+      <div className="min-h-screen lg:mr-[272px]">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#1A3537]/10 bg-white/95 px-4 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3">
             <button onClick={() => setMobileOpen(true)} aria-label="باز کردن منو" className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#1A3537]/10 bg-white text-[#1A3537] lg:hidden"><Menu size={18}/></button>
