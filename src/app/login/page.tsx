@@ -60,7 +60,7 @@ export default function LoginPage() {
           <h1 className="mt-2 text-2xl font-black">{mode === "signin" ? "ورود به سامانه" : "درخواست ثبت‌نام"}</h1>
           <p className="mt-3 text-sm leading-7 text-[#6B7280]">ورود با نام کاربری و گذرواژه انجام می‌شود.</p>
         </div>
-        <span aria-hidden="true" className="-mt-3 flex shrink-0 items-center justify-center">
+        <span aria-hidden="true" className="-mt-6 flex shrink-0 items-center justify-center">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="96"
