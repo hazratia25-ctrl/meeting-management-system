@@ -83,11 +83,13 @@ export default function HomePage() {
                 return (
                   <article key={feature.number} className={`group relative isolate overflow-hidden rounded-[1.65rem] border ${feature.border} ${feature.surface} p-6 shadow-[0_8px_28px_rgba(26,53,55,0.045)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_18px_42px_rgba(26,53,55,0.10)] motion-reduce:transform-none motion-reduce:transition-none sm:p-7`}>
                     <span aria-hidden="true" className="pointer-events-none absolute -left-8 -top-10 -z-10 h-36 w-36 rounded-full bg-white/55 blur-2xl transition-transform duration-500 group-hover:scale-125 motion-reduce:transition-none" />
-                    <div className="flex items-start justify-between gap-4">
+                    <span aria-hidden="true" className="pointer-events-none absolute -right-1 top-1 z-0 select-none text-[7rem] font-black leading-none tracking-tighter text-[#1A3537]/[0.055] sm:text-[7.5rem]">
+                      {feature.number}
+                    </span>
+                    <div className="relative z-10 flex items-start">
                       <span className={`inline-flex h-14 w-14 items-center justify-center rounded-2xl ${feature.numberTone} shadow-sm ring-1 ring-black/[0.03]`}>
                         <FeatureIcon size={25} strokeWidth={1.8} aria-hidden="true" />
                       </span>
-                      <span className="rounded-full border border-white/80 bg-white/75 px-3 py-1 text-[11px] font-black tracking-wide text-[#718078]">{feature.number}</span>
                     </div>
                     <h3 className="mt-6 text-lg font-black leading-8 text-[#1A3537]">{feature.title}</h3>
                     <p className="mt-3 text-sm leading-8 text-[#68756D]">{feature.description}</p>
