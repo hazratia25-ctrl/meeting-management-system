@@ -7,6 +7,25 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+// Convert Gregorian dates embedded in every outbound Bale message to the Persian calendar.
+// UTC noon avoids timezone offsets moving the date to an adjacent calendar day.
+function toPersianCalendarMessage(value: string): string {
+  return value.replace(/\\b(20\\d{2})[-/](\\d{2})[-/](\\d{2})\\b/g, (match, year, month, day) => {
+    const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), 12));
+    if (
+      date.getUTCFullYear() !== Number(year) ||
+      date.getUTCMonth() !== Number(month) - 1 ||
+      date.getUTCDate() !== Number(day)
+    ) return match;
+    return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(date);
+  });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405, headers: corsHeaders });
@@ -71,7 +90,7 @@ Deno.serve(async (req: Request) => {
       const response = await fetch(`https://tapi.bale.ai/bot${botToken}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: job.chat_id, text: job.message_text }),
+        body: JSON.stringify({ chat_id: job.chat_id, text: toPersianCalendarMessage(job.message_text) }),
         signal: AbortSignal.timeout(12000),
       });
       const result = await response.json().catch(() => ({}));
