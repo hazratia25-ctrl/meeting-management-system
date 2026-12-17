@@ -196,17 +196,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <div className="relative overflow-hidden border-b border-[#244D43] bg-gradient-to-br from-[#1A4339] via-[#173B35] to-[#102F2B] px-5 pb-5 pt-5">
           <div aria-hidden="true" className="pointer-events-none absolute -left-8 -top-10 h-32 w-32 rounded-full bg-[#8CC9A5]/[0.13] blur-2xl" />
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-10 right-24 h-28 w-28 rounded-full bg-[#F2A18B]/[0.12] blur-2xl" />
-          <div className="relative flex items-center justify-between gap-2">
-            <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="flex min-w-0 items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] border border-white/25 bg-white text-[17px] font-black tracking-wide text-[#187A4F] shadow-lg shadow-black/10">K</span>
-              <span className="min-w-0">
-                <strong className="block truncate text-[14px] font-black tracking-tight text-white">کارا</strong>
-                <small className="mt-1 block truncate text-[10px] font-medium text-[#C6D9CF]">سامانه مدیریت جلسات</small>
-              </span>
-            </Link>
-            <span className="rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[9px] font-bold tracking-wider text-[#E4F4E9]">KARA</span>
-          </div>
-          <div className="relative mt-4 flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.10] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.10)] backdrop-blur-sm">
+          <div className="relative flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.10] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.10)] backdrop-blur-sm">
             <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/20 bg-white/10">
               {avatarUrl ? <Image src={avatarUrl} alt={`تصویر پروفایل ${userName}`} fill unoptimized sizes="44px" className="object-cover" /> : <span className="flex h-full w-full items-center justify-center text-base font-black text-[#D8F1E1]">{userName.slice(0, 1)}</span>}
               <span className="absolute bottom-0.5 left-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#2E9B68]" aria-label="حساب فعال" />
@@ -254,9 +244,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <button onClick={() => setLogoutConfirmOpen(true)} className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-[#F2D7CF] bg-[#FFF5F1] px-3 py-2.5 text-[11px] font-extrabold text-[#B94E39] outline-none transition hover:border-[#ECA092] hover:bg-[#FCE9E3] focus-visible:ring-2 focus-visible:ring-[#F26240] focus-visible:ring-offset-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#D65B43] shadow-sm"><LogOut size={16} strokeWidth={2}/></span>
             <span>خروج از حساب</span>
-            <span className="mr-auto text-[9px] font-medium text-[#C58B7E]">خروج امن</span>
           </button>
-          <p className="mt-3 text-center text-[9px] font-medium text-[#91A098]">کارا · مدیریت هوشمند جلسات</p>
         </div>
       </aside>
 
