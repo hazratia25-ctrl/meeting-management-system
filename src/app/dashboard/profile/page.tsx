@@ -486,11 +486,9 @@ export default function ProfilePage() {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <button type="button" onClick={() => router.push("/dashboard")} className="mb-3 inline-flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-[#187A4F] transition hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]"><span aria-hidden="true">←</span> بازگشت به داشبورد</button>
-            <p className="text-xs font-bold tracking-wide text-[#187A4F]">حساب کاربری و هویت سازمانی</p>
             <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">پروفایل من</h1>
             <p className="mt-2 text-sm leading-6 text-[#718078]">اطلاعات هویتی، راه‌های ارتباطی و تنظیمات حساب خود را مدیریت کنید.</p>
           </div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#187A4F]/15 bg-white px-3 py-2 text-xs font-bold text-[#187A4F] shadow-sm"><ShieldCheck size={16}/> حساب کاربری کارا</div>
         </div>
 
         <section className="relative overflow-hidden rounded-[30px] border border-[#D7DDD7] bg-white shadow-[0_14px_35px_rgba(26,54,55,0.10)]">
