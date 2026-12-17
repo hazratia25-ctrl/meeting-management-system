@@ -98,8 +98,8 @@ export function MonthView({
         />
       )}
       <div className="w-full min-w-0 max-w-full overflow-hidden rounded-surface border-line bg-card">
-          <WeekdayHeader short={false} className="min-h-[30px] border-b bg-muted/40 text-[8px] leading-[10px] sm:min-h-[32px] sm:text-[10px] sm:leading-3" />
-          <div role="grid" aria-label={`هفته ${title}`} className="grid grid-cols-7">
+          <WeekdayHeader short={false} className="min-h-[30px] w-full min-w-0 grid-cols-[repeat(7,minmax(0,1fr))] border-b bg-muted/40 text-[7px] leading-[10px] sm:min-h-[32px] sm:text-[10px] sm:leading-3" />
+          <div role="grid" aria-label={`هفته ${title}`} className="grid w-full min-w-0 grid-cols-[repeat(7,minmax(0,1fr))]">
             {dates.map((date) => {
               const info = dayInfo(date, settings, today);
               const dayEvents = eventsByDay.get(info.key) ?? [];
