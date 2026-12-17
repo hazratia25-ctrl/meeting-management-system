@@ -11,6 +11,8 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import CopyButton from "@/components/copy-button";
 import { Progress } from "@/components/ui/progress";
+import { PhoneInput } from "@/components/ui/phone-input";
+import { isIranMobile, normalizeIranMobile } from "@/lib/persian";
 
 type Profile = {
   username: string;
@@ -65,7 +67,7 @@ function uploadFileWithProgress({
 
   return new Promise((resolve, reject) => {
     const encodedPath = path.split("/").map(encodeURIComponent).join("/");
-    const endpoint = `${supabaseUrl.replace(/\\/+$/, "")}/storage/v1/object/${encodeURIComponent(bucket)}/${encodedPath}`;
+    const endpoint = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/${encodeURIComponent(bucket)}/${encodedPath}`;
     const request = new XMLHttpRequest();
     request.open("POST", endpoint);
     request.timeout = 120000;
@@ -249,7 +251,7 @@ export default function ProfilePage() {
       setProfile(p);
       setUsernameInput(p.username);
       setFullName(p.full_name);
-      setPhone(p.phone || "");
+      setPhone(normalizeIranMobile(p.phone || ""));
       setExtension(p.internal_extension || "");
       setEitaa(p.eitaa_id || "");
       setPublicApproved(p.public_contact_approved);
@@ -370,6 +372,11 @@ export default function ProfilePage() {
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!profile) return;
+    const normalizedPhone = normalizeIranMobile(phone);
+    if (normalizedPhone && !isIranMobile(normalizedPhone)) {
+      setError("شماره موبایل باید با ۹ شروع شود و ۱۰ رقم داشته باشد.");
+      return;
+    }
     if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) {
       setError("تصویر باید JPEG، PNG یا WebP و حداکثر ۵ مگابایت باشد.");
       return;
@@ -416,7 +423,7 @@ export default function ProfilePage() {
 
     const { error: updateError } = await supabase.from("profiles").update({
       full_name: fullName.trim(),
-      phone: phone.trim() || null,
+      phone: normalizedPhone || null,
       internal_extension: extension.trim() || null,
       eitaa_id: eitaa.trim() || null,
       public_contact_approved: publicApproved,
@@ -437,10 +444,11 @@ export default function ProfilePage() {
       ? await supabase.storage.from("profile-images").createSignedUrl(avatarPath, 3600)
       : { data: null };
     setAvatarUrl(signed?.signedUrl || "");
+    setPhone(normalizedPhone);
     setProfile({
       ...profile,
       full_name: fullName.trim(),
-      phone: phone.trim() || null,
+      phone: normalizedPhone || null,
       internal_extension: extension.trim() || null,
       eitaa_id: eitaa.trim() || null,
       public_contact_approved: publicApproved,
@@ -633,7 +641,7 @@ export default function ProfilePage() {
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block text-sm font-bold text-[#263F3D] sm:col-span-2">نام و نام خانوادگی<input required minLength={3} maxLength={120} value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" className="mt-2 w-full rounded-xl border border-[#1A3637]/15 bg-white px-4 py-3 text-sm font-normal text-[#1A3637] outline-none transition placeholder:text-[#9AA39B] hover:border-[#1A3637]/30 focus:border-[#17794F] focus:ring-4 focus:ring-[#17794F]/10" /></label>
-                  <label className="block text-sm font-bold text-[#263F3D]">شماره تماس<input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="شماره تماس" className="mt-2 w-full rounded-xl border border-[#1A3637]/15 bg-white px-4 py-3 text-sm font-normal text-[#1A3637] outline-none transition focus:border-[#17794F] focus:ring-4 focus:ring-[#17794F]/10" dir="ltr" /></label>
+                  <label className="block text-sm font-bold text-[#263F3D]">شماره تماس<PhoneInput value={phone} onChange={(digits) => setPhone(digits)} className="mt-2" /></label>
                   <label className="block text-sm font-bold text-[#263F3D]">شماره داخلی<input value={extension} onChange={(e) => setExtension(e.target.value)} placeholder="شماره داخلی سازمانی" className="mt-2 w-full rounded-xl border border-[#1A3637]/15 bg-white px-4 py-3 text-sm font-normal text-[#1A3637] outline-none transition focus:border-[#17794F] focus:ring-4 focus:ring-[#17794F]/10" dir="ltr" /></label>
                   <label className="block text-sm font-bold text-[#263F3D] sm:col-span-2">شناسه ایتا<input value={eitaa} onChange={(e) => setEitaa(e.target.value)} placeholder="شناسه کاربری ایتا (در صورت وجود)" className="mt-2 w-full rounded-xl border border-[#1A3637]/15 bg-white px-4 py-3 text-sm font-normal text-[#1A3637] outline-none transition focus:border-[#17794F] focus:ring-4 focus:ring-[#17794F]/10" dir="ltr" /></label>
                 </div>
