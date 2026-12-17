@@ -33,15 +33,15 @@ export default function ChatPage() {
 
   const contactById = useMemo(() => new Map(contacts.map((c) => [c.user_id, c])), [contacts]);
   const selected = conversations.find((c) => c.id === selectedId) || null;
-  const normalizedRoomSearch = roomSearch.trim().toLocaleLowerCase("fa");
-  const normalizedContactSearch = contactSearch.trim().toLocaleLowerCase("fa");
-  const visibleConversations = conversations.filter((room) => conversationName(room).toLocaleLowerCase("fa").includes(normalizedRoomSearch));
-  const visibleContacts = contacts.filter((person) => person.full_name.toLocaleLowerCase("fa").includes(normalizedContactSearch) || (roleLabels[person.role] || "کاربر").toLocaleLowerCase("fa").includes(normalizedContactSearch));
   const conversationName = (conversation: Conversation) => {
     if (conversation.kind === "group") return conversation.title || "گفت‌وگوی عمومی";
     const other = members.find((m) => m.conversation_id === conversation.id && m.user_id !== userId);
     return (other && contactById.get(other.user_id)?.full_name) || "گفت‌وگوی خصوصی";
   };
+  const normalizedRoomSearch = roomSearch.trim().toLocaleLowerCase("fa");
+  const normalizedContactSearch = contactSearch.trim().toLocaleLowerCase("fa");
+  const visibleConversations = conversations.filter((room) => conversationName(room).toLocaleLowerCase("fa").includes(normalizedRoomSearch));
+  const visibleContacts = contacts.filter((person) => person.full_name.toLocaleLowerCase("fa").includes(normalizedContactSearch) || (roleLabels[person.role] || "کاربر").toLocaleLowerCase("fa").includes(normalizedContactSearch));
 
   const loadConversations = useCallback(async () => {
     const [{ data: rooms, error: roomError }, { data: people, error: peopleError }, { data: memberRows, error: memberError }] = await Promise.all([
@@ -156,9 +156,9 @@ export default function ChatPage() {
           </button>)}
           {visibleConversations.length === 0 && <p className="p-3 text-xs leading-6 text-[#6B7280]">{conversations.length ? "گفت‌وگویی با این عنوان پیدا نشد." : "اتاق گفت‌وگو در دسترس نیست."}</p>}
         </div>
-        <div className="border-t border-[#1A3537]/10 p-4"><h3 className="text-xs font-black">شروع گفت‌وگوی خصوصی</h3><p className="mt-1 text-[10px] text-[#818169]">یکی از همکاران را انتخاب کنید.</p></div>
+        <div className="border-t border-[#1A3637]/10 p-4"><h3 className="text-xs font-black text-[#1A3637]">همکاران</h3><p className="mt-1 text-[10px] text-[#6B7280]">برای آغاز گفت‌وگوی خصوصی انتخاب کنید.</p><label className="mt-3 block"><span className="sr-only">جست‌وجوی همکاران</span><input value={contactSearch} onChange={e=>setContactSearch(e.target.value)} placeholder="جست‌وجوی نام یا سمت…" className="w-full rounded-xl border border-[#1A3637]/10 bg-[#F8FAF7] px-3 py-2.5 text-xs outline-none transition focus:border-[#187A4F] focus:ring-2 focus:ring-[#187A4F]/10"/></label></div>
         <div className="max-h-[260px] space-y-1 overflow-y-auto px-3 pb-4">
-          {contacts.map((person) => <button key={person.user_id} onClick={() => void openPrivateChat(person.user_id)} className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-right transition hover:bg-[#EEEFE3]">
+          {visibleContacts.map((person) => <button key={person.user_id} onClick={() => void openPrivateChat(person.user_id)} className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-right transition hover:bg-[#EEEFE3]">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#17794F]/10 text-xs font-black text-[#17794F]">{person.full_name.slice(0,1)}</span>
             <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold">{person.full_name}</span><span className="mt-1 block text-[10px] text-[#818169]">{roleLabels[person.role] || "کاربر"}</span></span>
             <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-xl text-[#17794F] transition group-hover:bg-white"><svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8z"/></svg></span>
