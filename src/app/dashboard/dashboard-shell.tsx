@@ -33,10 +33,10 @@ const navItems: NavItem[] = [
   { href: "/dashboard/exports", label: "گزارش‌گیری و خروجی", icon: FileBarChart2, section: "اقدامات و پیگیری", roles: ["director_general"] },
   { href: "/dashboard/notifications", label: "اعلان‌ها", icon: Bell, section: "ارتباطات" },
   { href: "/dashboard/chat", label: "گفت‌وگوها", icon: MessageCircle, section: "ارتباطات" },
-  { href: "/dashboard/profile", label: "پروفایل من", icon: UserCircle2, section: "حساب کاربری" },
   { href: "/dashboard/director", label: "مدیریت کاربران", icon: Users, section: "مدیریت سامانه", roles: ["director_general"] },
   { href: "/dashboard/public-info", label: "اطلاعات عمومی", icon: CalendarDays, section: "مدیریت سامانه", roles: ["director_general"] },
   { href: "/dashboard/audit", label: "سوابق نظارتی", icon: History, section: "مدیریت سامانه", roles: ["director_general"] },
+  { href: "/dashboard/profile", label: "پروفایل من", icon: UserCircle2, section: "حساب کاربری" },
 ];
 
 
