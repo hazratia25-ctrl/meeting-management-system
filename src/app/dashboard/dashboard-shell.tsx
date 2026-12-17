@@ -209,8 +209,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               <span className="absolute bottom-0.5 left-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#2E9B68]" aria-label="حساب فعال" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-extrabold text-white">{userName}</p>
-              <p className="mt-1 truncate text-[10px] font-medium text-[#C6D9CF]">{activeRole}</p>
+              <p className="truncate text-[13px] font-extrabold text-white">{userName}</p>
+              <p className="mt-1 truncate text-[11px] font-medium text-[#C6D9CF]">{activeRole}</p>
             </div>
             <span className="shrink-0 rounded-lg border border-[#9DD4B2]/30 bg-[#187A4F] px-2 py-1 text-[9px] font-bold text-white">فعال</span>
           </div>
@@ -221,7 +221,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <section key={section}>
               <div className="mb-2 flex items-center gap-2 px-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#187A4F]" aria-hidden="true" />
-                <p className="text-[10px] font-extrabold tracking-wide text-[#75867C]">{section}</p>
+                <p className="text-[11px] font-extrabold tracking-wide text-[#75867C]">{section}</p>
                 <span className="h-px flex-1 bg-[#E1EAE3]" aria-hidden="true" />
               </div>
               <div className="space-y-1">
@@ -229,7 +229,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   const active = item.href === "/dashboard" ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/");
                   const Icon = item.icon;
                   const unreadCount = item.href === "/dashboard/notifications" ? unreadNotifications : item.href === "/dashboard/chat" ? unreadMessages : 0;
-                  return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined} className={`group relative flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-[11.5px] font-bold outline-none transition-all duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 ${active ? "border-[#187A4F] bg-[#187A4F] text-white shadow-[0_5px_14px_rgba(24,122,79,0.20)]" : "border-transparent text-[#52645B] hover:border-[#DCE8DF] hover:bg-white hover:text-[#173B35]"}`}>
+                  return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined} className={`group relative flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-[12.5px] font-bold outline-none transition-all duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 ${active ? "border-[#187A4F] bg-[#187A4F] text-white shadow-[0_5px_14px_rgba(24,122,79,0.20)]" : "border-transparent text-[#52645B] hover:border-[#DCE8DF] hover:bg-white hover:text-[#173B35]"}`}>
                     <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${active ? "bg-white/15 text-white shadow-sm" : "bg-[#EDF3EE] text-[#648071] group-hover:bg-[#E3F0E7] group-hover:text-[#187A4F]"}`}>
                       <Icon size={16} strokeWidth={1.9} aria-hidden="true"/>
                     </span>
@@ -248,7 +248,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="border-t border-[#D8E5DC] bg-white p-3">
-          <button onClick={() => setLogoutConfirmOpen(true)} className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-[#F2D7CF] bg-[#FFF5F1] px-3 py-2.5 text-[11px] font-extrabold text-[#B94E39] outline-none transition hover:border-[#ECA092] hover:bg-[#FCE9E3] focus-visible:ring-2 focus-visible:ring-[#F26240] focus-visible:ring-offset-2">
+          <button onClick={() => setLogoutConfirmOpen(true)} className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-[#F2D7CF] bg-[#FFF5F1] px-3 py-2.5 text-[12px] font-extrabold text-[#B94E39] outline-none transition hover:border-[#ECA092] hover:bg-[#FCE9E3] focus-visible:ring-2 focus-visible:ring-[#F26240] focus-visible:ring-offset-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#D65B43] shadow-sm"><LogOut size={16} strokeWidth={2}/></span>
             <span>خروج از حساب</span>
           </button>
