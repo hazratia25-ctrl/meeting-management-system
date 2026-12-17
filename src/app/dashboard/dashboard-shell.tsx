@@ -192,56 +192,71 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </div>
       )}
       {mobileOpen && <button aria-label="بستن منو" className="fixed inset-0 z-40 bg-[#102526]/45 backdrop-blur-[2px] lg:hidden" onClick={() => setMobileOpen(false)} />}
-      <aside className={`fixed inset-y-0 right-0 z-50 flex w-[272px] flex-col border-l border-white/10 bg-[#1A3537] text-[#FFFAF0] shadow-2xl transition-transform duration-300 lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "translate-x-full"}`}>
-        <div className="border-b border-white/10 bg-gradient-to-l from-[#214746] to-[#1A3537] px-5 pb-5 pt-6">
-          <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/15 bg-gradient-to-br from-[#F36241] to-[#D95134] text-xl font-black text-white shadow-lg shadow-black/15">ج</span>
-            <span><strong className="block text-sm font-black">سامانه مدیریت جلسات</strong><small className="mt-1 block text-[10px] text-white/55">فضای کار و پیگیری</small></span>
-          </Link>
-        </div>
-        <div className="mx-3 mt-4 flex items-center gap-3 rounded-2xl border border-white/10 bg-gradient-to-l from-white/[0.09] to-white/[0.04] p-3.5 shadow-inner">
-          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-white/10">
-            {avatarUrl ? <Image src={avatarUrl} alt={`تصویر پروفایل ${userName}`} fill unoptimized sizes="48px" className="object-cover" /> : <span className="flex h-full w-full items-center justify-center text-lg font-black text-[#FFFAF0]">{userName.slice(0, 1)}</span>}
+      <aside className={`fixed inset-y-0 right-0 z-50 flex w-[272px] max-w-[85vw] flex-col overflow-hidden border-l border-[#DDE8DF] bg-[#FFFAEA] text-[#1A3637] shadow-[0_18px_55px_rgba(26,54,55,0.16)] transition-transform duration-300 motion-reduce:transition-none lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "translate-x-full"}`}>
+        <div className="relative overflow-hidden border-b border-[#DDE8DF] bg-gradient-to-br from-white via-[#FFFAEA] to-[#EAF3ED] px-5 pb-5 pt-5">
+          <div aria-hidden="true" className="pointer-events-none absolute -left-8 -top-10 h-28 w-28 rounded-full bg-[#187A4F]/[0.07] blur-2xl" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-10 right-24 h-24 w-24 rounded-full bg-[#F26240]/[0.07] blur-2xl" />
+          <div className="relative flex items-center justify-between gap-2">
+            <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="flex min-w-0 items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] bg-gradient-to-br from-[#187A4F] to-[#1A3637] text-[17px] font-black tracking-wide text-white shadow-md shadow-[#187A4F]/20">K</span>
+              <span className="min-w-0">
+                <strong className="block truncate text-[14px] font-black tracking-tight text-[#1A3637]">کارا</strong>
+                <small className="mt-1 block truncate text-[10px] font-medium text-[#718078]">سامانه مدیریت جلسات</small>
+              </span>
+            </Link>
+            <span className="rounded-full border border-[#B8DEC7] bg-white/80 px-2 py-1 text-[9px] font-bold text-[#187A4F]">KARA</span>
           </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold">{userName}</p>
-            <p className="mt-1 text-[11px] text-[#C8D6C9]">{activeRole}</p>
+          <div className="relative mt-4 flex items-center gap-3 rounded-2xl border border-[#DCE9DF] bg-white/85 p-3 shadow-[0_5px_18px_rgba(26,54,55,0.05)]">
+            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-[#DCE9DF] bg-[#EAF3ED]">
+              {avatarUrl ? <Image src={avatarUrl} alt={`تصویر پروفایل ${userName}`} fill unoptimized sizes="44px" className="object-cover" /> : <span className="flex h-full w-full items-center justify-center text-base font-black text-[#187A4F]">{userName.slice(0, 1)}</span>}
+              <span className="absolute bottom-0.5 left-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#2E9B68]" aria-label="حساب فعال" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[12px] font-extrabold text-[#1A3637]">{userName}</p>
+              <p className="mt-1 truncate text-[10px] font-medium text-[#718078]">{activeRole}</p>
+            </div>
+            <span className="shrink-0 rounded-lg bg-[#EAF3ED] px-2 py-1 text-[9px] font-bold text-[#187A4F]">فعال</span>
           </div>
         </div>
-        <nav aria-label="منوی اصلی" className="hide-scrollbar mt-4 flex-1 space-y-1 overflow-y-auto px-3 pb-4">
+
+        <nav aria-label="منوی اصلی" className="hide-scrollbar flex-1 space-y-4 overflow-y-auto px-3 py-4">
           {Array.from(new Set(visibleItems.map((item) => item.section))).map((section) => (
-            <section key={section} className="mb-3">
-              <p className="px-3 pb-1.5 pt-2 text-[10px] font-bold text-white/40">{section}</p>
+            <section key={section}>
+              <div className="mb-2 flex items-center gap-2 px-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#F26240]" aria-hidden="true" />
+                <p className="text-[10px] font-extrabold tracking-wide text-[#849188]">{section}</p>
+                <span className="h-px flex-1 bg-[#E7EDE7]" aria-hidden="true" />
+              </div>
               <div className="space-y-1">
                 {visibleItems.filter((item) => item.section === section).map((item) => {
                   const active = item.href === "/dashboard" ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/");
                   const Icon = item.icon;
-                  return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined} className={`group flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-[12px] font-semibold transition-all duration-200 ${active ? "border-[#4D9A78]/30 bg-gradient-to-l from-[#187A4F] to-[#21684D] text-white shadow-md shadow-black/10" : "border-transparent text-white/75 hover:border-white/10 hover:bg-white/[0.07] hover:text-white"}`}>
-                    <span className="relative inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center">
-                      <Icon size={17} strokeWidth={1.8} className="text-[#F36241]" aria-hidden="true"/>
+                  const unreadCount = item.href === "/dashboard/notifications" ? unreadNotifications : item.href === "/dashboard/chat" ? unreadMessages : 0;
+                  return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined} className={`group relative flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-[11.5px] font-bold outline-none transition-all duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-1 ${active ? "border-[#B8DEC7] bg-[#EAF3ED] text-[#146B46] shadow-[0_3px_10px_rgba(24,122,79,0.08)]" : "border-transparent text-[#52645B] hover:border-[#E1EAE2] hover:bg-white hover:text-[#1A3637]"}`}>
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${active ? "bg-[#187A4F] text-white shadow-sm" : "bg-[#F0F3EC] text-[#648071] group-hover:bg-[#EAF3ED] group-hover:text-[#187A4F]"}`}>
+                      <Icon size={16} strokeWidth={1.9} aria-hidden="true"/>
                     </span>
-                    <span className="inline-flex min-w-0 items-center gap-2">
-                      {((item.href === "/dashboard/notifications" && unreadNotifications > 0) ||
-                        (item.href === "/dashboard/chat" && unreadMessages > 0)) && (
-                        <span className="relative inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center" aria-label="مورد خوانده‌نشده" title="مورد خوانده‌نشده">
-                          <span className="unread-pulse-ring absolute h-2 w-2 rounded-full bg-[#F36241]" />
-                          <span className="relative h-2 w-2 rounded-full bg-[#F36241] ring-2 ring-[#1A3537]" />
-                        </span>
-                      )}
-                      {item.label}
-                    </span>
+                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    {unreadCount > 0 && (
+                      <span className="inline-flex min-w-[21px] h-[21px] shrink-0 items-center justify-center rounded-full bg-[#F26240] px-1.5 text-[9px] font-black tabular-nums text-white shadow-sm" aria-label={`${unreadCount} مورد خوانده‌نشده`} title={`${unreadCount} مورد خوانده‌نشده`}>
+                        {unreadCount > 99 ? "99+" : unreadCount}
+                      </span>
+                    )}
+                    {active && <span className="absolute bottom-2 right-0 top-2 w-[3px] rounded-l-full bg-[#187A4F]" aria-hidden="true" />}
                   </Link>;
                 })}
               </div>
             </section>
           ))}
         </nav>
-        <div className="border-t border-white/10 p-3">
-          <button onClick={() => setLogoutConfirmOpen(true)} className="flex w-full items-center gap-2.5 rounded-xl border border-red-400/25 bg-red-500/10 px-3 py-3 text-xs font-bold text-red-200 transition hover:border-red-400/50 hover:bg-red-600 hover:text-white">
-            <LogOut size={17} strokeWidth={2}/>
-            خروج از حساب
+
+        <div className="border-t border-[#DDE8DF] bg-white/65 p-3">
+          <button onClick={() => setLogoutConfirmOpen(true)} className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-[#F4D6CF] bg-[#FFF4F0] px-3 py-2.5 text-[11px] font-extrabold text-[#B94E39] outline-none transition hover:border-[#ECA092] hover:bg-[#FCE9E3] focus-visible:ring-2 focus-visible:ring-[#F26240] focus-visible:ring-offset-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#D65B43] shadow-sm"><LogOut size={16} strokeWidth={2}/></span>
+            <span>خروج از حساب</span>
+            <span className="mr-auto text-[9px] font-medium text-[#C58B7E]">خروج امن</span>
           </button>
-          
+          <p className="mt-3 text-center text-[9px] font-medium text-[#9AA69E]">کارا · مدیریت هوشمند جلسات</p>
         </div>
       </aside>
 
