@@ -346,29 +346,29 @@ export default function DashboardPage() {
             </Link>
           </header>
           {meetings.length===0 ? <p className="p-8 text-center text-sm text-[#718078]">جلسه‌ای برای نمایش وجود ندارد.</p> : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[620px] table-fixed border-collapse text-right" aria-label="فهرست جلسات ثبت‌شده">
+            <div className="w-full min-w-0 overflow-hidden">
+              <table className="w-full min-w-0 table-fixed border-collapse text-right" aria-label="فهرست جلسات ثبت‌شده">
                 <colgroup>
                   <col className="w-[20%]"/>
-                  <col className="w-[14%]"/>
+                  <col className="w-[12%]"/>
                   <col className="w-[43%]"/>
-                  <col className="w-[23%]"/>
+                  <col className="w-[25%]"/>
                 </colgroup>
                 <thead className="bg-[#F7FAF7]">
                   <tr className="border-b border-[#E5ECE6]">
-                    <th scope="col" className="px-5 py-3.5 text-[11px] font-extrabold text-[#65766B]">تاریخ جلسه</th>
-                    <th scope="col" className="px-4 py-3.5 text-[11px] font-extrabold text-[#65766B]">ساعت شروع</th>
-                    <th scope="col" className="px-5 py-3.5 text-[11px] font-extrabold text-[#65766B]">عنوان جلسه</th>
-                    <th scope="col" className="px-5 py-3.5 text-[11px] font-extrabold text-[#65766B]">وضعیت</th>
+                    <th scope="col" className="px-2 py-3 text-[10px] font-extrabold text-[#65766B] sm:px-3 sm:text-[11px]">تاریخ جلسه</th>
+                    <th scope="col" className="px-1 py-3 text-[10px] font-extrabold text-[#65766B] sm:px-2 sm:text-[11px]">ساعت</th>
+                    <th scope="col" className="px-2 py-3 text-[10px] font-extrabold text-[#65766B] sm:px-3 sm:text-[11px]">عنوان جلسه</th>
+                    <th scope="col" className="px-2 py-3 text-[10px] font-extrabold text-[#65766B] sm:px-3 sm:text-[11px]">وضعیت</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EDF1ED]">
                   {meetings.map(m=><tr key={m.id} className="transition-colors duration-150 hover:bg-[#F9FBF9]">
-                    <td className="whitespace-nowrap px-5 py-4 text-xs font-bold tabular-nums text-[#315B48]">{dateLabel(m.meeting_date)}</td>
-                    <td className="whitespace-nowrap px-4 py-4 text-xs font-semibold tabular-nums text-[#536B5D]">{m.start_time.slice(0,5)}</td>
-                    <td className="px-5 py-4 text-xs font-extrabold leading-6 text-[#263F36]"><span className="line-clamp-2 break-words">{m.subject}</span></td>
-                    <td className="px-5 py-4">
-                      <span className={"inline-flex max-w-full items-center whitespace-nowrap rounded-full px-3 py-1.5 text-[10px] font-bold leading-5 " + (["rejected","cancelled"].includes(m.status) ? "bg-[#FFF0EB] text-[#B94E39]" : ["completed","closed"].includes(m.status) ? "bg-[#EAF4ED] text-[#187A4F]" : "bg-[#EDF1ED] text-[#64756B]")}>{statusLabels[m.status]||"وضعیت نامشخص"}</span>
+                    <td className="break-words px-2 py-3 text-[10px] font-bold leading-5 tabular-nums text-[#315B48] sm:px-3 sm:text-xs">{dateLabel(m.meeting_date)}</td>
+                    <td className="whitespace-nowrap px-1 py-3 text-[10px] font-semibold tabular-nums text-[#536B5D] sm:px-2 sm:text-xs">{m.start_time.slice(0,5)}</td>
+                    <td className="break-words px-2 py-3 text-[10px] font-extrabold leading-5 text-[#263F36] sm:px-3 sm:text-xs"><span className="line-clamp-2">{m.subject}</span></td>
+                    <td className="px-2 py-3 sm:px-3">
+                      <span className={"inline-flex max-w-full items-center whitespace-normal rounded-full px-2 py-1 text-[9px] font-bold leading-4 sm:px-3 sm:py-1.5 sm:text-[10px] sm:leading-5 " + (["rejected","cancelled"].includes(m.status) ? "bg-[#FFF0EB] text-[#B94E39]" : ["completed","closed"].includes(m.status) ? "bg-[#EAF4ED] text-[#187A4F]" : "bg-[#EDF1ED] text-[#64756B]")}>{statusLabels[m.status]||"وضعیت نامشخص"}</span>
                     </td>
                   </tr>)}
                 </tbody>
