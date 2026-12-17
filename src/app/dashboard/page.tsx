@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { BarChart } from "@/components/charts/bar-chart";
 import { LineChart } from "@/components/charts/line-chart";
+import { Activity, ArrowLeft, CalendarDays, ClipboardCheck, ClipboardList, FileBarChart2, History, MessageCircle, Plus, Settings2, ShieldCheck, Users } from "lucide-react";
 import { MiniLineSparkline } from "@/components/charts/mini-line-sparkline";
 import {
   RingChart,
@@ -42,14 +44,14 @@ const actionStatusLabels: Record<string,string> = { assigned:"ارجاع‌شد�
 const ringColors = ["#17794F", "#F36241", "#397C8A", "#8B78B8", "#D39A3D", "#6B8F71", "#9B6A58"];
 const dateLabel = (value:string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium",timeZone:"Asia/Tehran"}).format(new Date(value+"T12:00:00"));
 const shortcuts = [
-  { title:"جلسات", description:"برنامه، وضعیت و جزئیات جلسات", href:"/dashboard/meetings/list", roles:["director_general","responsible_expert","followup_expert"] },
-  { title:"ثبت جلسه", description:"ثبت و برنامه‌ریزی جلسه جدید", href:"/dashboard/meetings", roles:["director_general","responsible_expert","followup_expert"] },
-  { title:"اقدامات و مصوبات", description:"وظایف، مهلت‌ها و گزارش پیشرفت", href:"/dashboard/my-actions", roles:["director_general","responsible_expert","followup_expert"] },
-  { title:"گفت‌وگوها", description:"گفت‌وگوی خصوصی و اتاق عمومی کارکنان", href:"/dashboard/chat", roles:["director_general","responsible_expert","followup_expert"] },
-  { title:"بررسی درخواست‌ها", description:"تصمیم‌گیری درباره درخواست جلسات", href:"/dashboard/reviews", roles:["director_general","responsible_expert"] },
-  { title:"مدیریت اقدامات", description:"ایجاد و ارجاع اقدامات جلسه", href:"/dashboard/action-management", roles:["director_general","responsible_expert"] },
-  { title:"گزارش‌گیری", description:"فیلتر، پیش‌نمایش و دریافت خروجی", href:"/dashboard/exports", roles:["director_general"] },
-  { title:"مدیریت کاربران", description:"تأیید عضویت و تعیین نقش", href:"/dashboard/director", roles:["director_general"] },
+  { title:"جلسات", description:"برنامه، وضعیت و جزئیات جلسات", href:"/dashboard/meetings/list", icon:CalendarDays, roles:["director_general","responsible_expert","followup_expert"] },
+  { title:"ثبت جلسه", description:"ثبت و برنامه‌ریزی جلسه جدید", href:"/dashboard/meetings", icon:Plus, roles:["director_general","responsible_expert","followup_expert"] },
+  { title:"اقدامات و مصوبات", description:"وظایف، مهلت‌ها و گزارش پیشرفت", href:"/dashboard/my-actions", icon:ClipboardList, roles:["director_general","responsible_expert","followup_expert"] },
+  { title:"گفت‌وگوها", description:"گفت‌وگوی خصوصی و اتاق عمومی کارکنان", href:"/dashboard/chat", icon:MessageCircle, roles:["director_general","responsible_expert","followup_expert"] },
+  { title:"بررسی درخواست‌ها", description:"تصمیم‌گیری درباره درخواست جلسات", href:"/dashboard/reviews", icon:ShieldCheck, roles:["director_general","responsible_expert"] },
+  { title:"مدیریت اقدامات", description:"ایجاد و ارجاع اقدامات جلسه", href:"/dashboard/action-management", icon:Settings2, roles:["director_general","responsible_expert"] },
+  { title:"گزارش‌گیری", description:"فیلتر، پیش‌نمایش و دریافت خروجی", href:"/dashboard/exports", icon:FileBarChart2, roles:["director_general"] },
+  { title:"مدیریت کاربران", description:"تأیید عضویت و تعیین نقش", href:"/dashboard/director", icon:Users, roles:["director_general"] },
 ];
 export default function DashboardPage() {
   const supabase = useMemo(() => createClient(), []);
@@ -89,11 +91,12 @@ export default function DashboardPage() {
   useRealtimeRefresh(LIVE_TABLES,load);
 
     const visibleShortcuts = shortcuts.filter(item => role && item.roles.includes(role));
+  // یک محور زمانی مشترک برای همه خطوط و نمودارهای کوچک؛ از اختلاف ماه‌ها در مرز منطقه زمانی جلوگیری می‌کند.
   const monthSeries = useMemo(() => {
     const now = new Date();
     return Array.from({ length: 6 }, (_, index) => {
-      const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - index), 15, 12));
-      const key = `${month.getUTCFullYear()}-${String(month.getUTCMonth() + 1).padStart(2, "0")}`;
+      const month = new Date(now.getFullYear(), now.getMonth() - (5 - index), 15, 12);
+      const key = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
       return {
         key,
         label: new Intl.DateTimeFormat("fa-IR-u-ca-persian", { month: "short", timeZone: "Asia/Tehran" }).format(month),
@@ -124,101 +127,202 @@ export default function DashboardPage() {
     color: ringColors[index % ringColors.length],
   })), [actionStatusSeries, chartActions.length]);
   const trendSeries = useMemo(() => {
-    const now = new Date();
-    const months = Array.from({ length: 6 }, (_, index) => {
-      const month = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
-      return `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
-    });
-    const pendingStatuses = new Set(["pending_approval", "returned_for_revision", "submitted_for_review"]);
+    const now = Date.now();
+    // تعریف «در انتظار بررسی» با آمار کارت مدیریتی و RPC یکسان نگه داشته شده است.
+    const pendingStatuses = new Set(["pending_approval", "returned_for_revision"]);
     return {
-      meetings: months.map((key) => chartMeetings.filter((item) => item.meeting_date.slice(0, 7) === key).length),
-      pending: months.map((key) => chartMeetings.filter((item) => item.meeting_date.slice(0, 7) === key && pendingStatuses.has(item.status)).length),
-      actions: months.map((key) => chartActions.filter((item) => item.due_at?.slice(0, 7) === key && item.status !== "completed").length),
-      overdue: months.map((key) => chartActions.filter((item) => item.due_at !== null && item.due_at.slice(0, 7) === key && item.due_at < now.toISOString() && item.status !== "completed").length),
+      meetings: monthSeries.map((month) => month.count),
+      pending: monthSeries.map((month) => chartMeetings.filter((item) => item.meeting_date.slice(0, 7) === month.key && pendingStatuses.has(item.status)).length),
+      actions: monthSeries.map((month) => chartActions.filter((item) => item.due_at?.slice(0, 7) === month.key && item.status !== "completed").length),
+      overdue: monthSeries.map((month) => chartActions.filter((item) => item.due_at !== null && item.due_at.slice(0, 7) === month.key && new Date(item.due_at).getTime() < now && item.status !== "completed").length),
     };
-  }, [chartMeetings, chartActions]);
+  }, [monthSeries, chartMeetings, chartActions]);
   const statsCards = role === "followup_expert"
-    ? [{label:"وظایف باز من",value:stats.actions,detail:"اقدامات تکمیل‌نشده",tone:"green",trend:trendSeries.actions},{label:"مهلت‌های گذشته",value:stats.overdue,detail:"نیازمند پیگیری فوری",tone:"coral",trend:trendSeries.overdue},{label:"جلسات مرتبط",value:stats.meetings,detail:"جلسات قابل مشاهده",tone:"ink",trend:trendSeries.meetings}]
-    : [{label:"کل جلسات",value:stats.meetings,detail:"جلسات قابل دسترس در سامانه",tone:"ink",trend:trendSeries.meetings},{label:"در انتظار بررسی",value:stats.pending,detail:"درخواست‌های نیازمند تصمیم",tone:"coral",trend:trendSeries.pending},{label:"اقدامات باز",value:stats.actions,detail:"مصوبات تکمیل‌نشده",tone:"green",trend:trendSeries.actions},{label:"مهلت‌های گذشته",value:stats.overdue,detail:"اقدامات عقب‌افتاده",tone:"coral",trend:trendSeries.overdue}];
-  return <div className="space-y-7">
-    <section className="flex flex-wrap items-end justify-between gap-5 border-b border-[#1A3537]/10 pb-6">
-      <div><p className="text-sm font-bold text-[#17794F]">میز کار سازمانی</p><h1 className="mt-2 text-2xl font-black sm:text-3xl">سلام، {name}</h1><p className="mt-2 text-sm text-[#68756D]">{role ? `داشبورد ${roleLabels[role]} · نمای عملیاتی و به‌روز` : "در حال بررسی سطح دسترسی شما"}</p></div>
-      {role && <span className="rounded-full border border-[#17794F]/20 bg-[#F3F5F1] px-4 py-2 text-xs font-bold text-[#17794F]">{roleLabels[role]}</span>}
+    ? [{label:"وظایف باز من",value:stats.actions,detail:"اقدامات تکمیل‌نشده",tone:"green",icon:ClipboardCheck,trend:trendSeries.actions},{label:"مهلت‌های گذشته",value:stats.overdue,detail:"نیازمند پیگیری فوری",tone:"coral",icon:History,trend:trendSeries.overdue},{label:"جلسات مرتبط",value:stats.meetings,detail:"جلسات قابل مشاهده",tone:"ink",icon:CalendarDays,trend:trendSeries.meetings}]
+    : [{label:"کل جلسات",value:stats.meetings,detail:"جلسات قابل دسترس در سامانه",tone:"ink",icon:CalendarDays,trend:trendSeries.meetings},{label:"در انتظار بررسی",value:stats.pending,detail:"درخواست‌های نیازمند تصمیم",tone:"coral",icon:ShieldCheck,trend:trendSeries.pending},{label:"اقدامات باز",value:stats.actions,detail:"مصوبات تکمیل‌نشده",tone:"green",icon:ClipboardCheck,trend:trendSeries.actions},{label:"مهلت‌های گذشته",value:stats.overdue,detail:"اقدامات عقب‌افتاده",tone:"coral",icon:History,trend:trendSeries.overdue}];
+  return <div className="space-y-6 pb-5 sm:space-y-7">
+    <section className="relative isolate overflow-hidden rounded-[28px] border border-[#D8E6DC] bg-gradient-to-l from-[#EAF3ED] via-[#F7FAF7] to-white px-5 py-5 shadow-[0_12px_34px_rgba(26,54,55,0.045)] sm:px-7 sm:py-6">
+      <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-12 h-44 w-44 rounded-full bg-[#187A4F]/[0.07] blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-[38%] h-40 w-40 rounded-full bg-[#F26240]/[0.06] blur-3xl" />
+      <div className="relative flex flex-wrap items-center justify-between gap-5">
+        <div className="min-w-0 max-w-2xl">
+          <span className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[#187A4F]/15 bg-white/80 px-3 py-1 text-[11px] font-bold text-[#187A4F]">
+            <Activity size={14} aria-hidden="true" />
+            نمای کلی سامانه
+          </span>
+          <h1 className="mt-3 text-2xl font-black tracking-tight text-[#1A3637] sm:text-[30px]">خوش آمدید، {name}</h1>
+          <p className="mt-2 text-sm leading-7 text-[#64756B]">وضعیت جلسات، اقدامات و مصوبات را در یک نگاه دنبال کنید.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {role && <div className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#D9E7DD] bg-white/90 px-3 py-2 text-xs text-[#56685E]">
+            <span className="h-2 w-2 rounded-full bg-[#187A4F]" aria-hidden="true" />
+            <span>نقش کاربری</span>
+            <strong className="font-extrabold text-[#1A3637]">{roleLabels[role]}</strong>
+          </div>}
+          <Link href="/dashboard/meetings" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#187A4F] px-4 py-2.5 text-xs font-extrabold text-white shadow-[0_6px_15px_rgba(24,122,79,0.18)] transition hover:bg-[#126541] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2">
+            <Plus size={16} aria-hidden="true" />
+            ثبت جلسه
+          </Link>
+          <Link href="/dashboard/meetings/list" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D5E2D9] bg-white px-4 py-2.5 text-xs font-bold text-[#315447] transition hover:border-[#187A4F]/35 hover:bg-[#F7FBF8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2">
+            <CalendarDays size={16} aria-hidden="true" />
+            فهرست جلسات
+          </Link>
+        </div>
+      </div>
     </section>
-    {loading ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[1,2,3,4].map(x=><div key={x} className="h-28 animate-pulse rounded-2xl bg-[#F3F5F1]"/>)}</div> : <>
-      <section className={`grid gap-4 ${statsCards.length===3?"md:grid-cols-3":"sm:grid-cols-2 xl:grid-cols-4"}`}>
-        {statsCards.map(card=><article key={card.label} className="overflow-hidden rounded-2xl border border-[#1A3537]/10 bg-white p-5">
-          <div className="flex items-center justify-between"><p className="text-xs font-semibold text-[#68756D]">{card.label}</p><span className={`h-2.5 w-2.5 rounded-full ${card.tone==="coral"?"bg-[#F36241]":card.tone==="green"?"bg-[#17794F]":"bg-[#1A3537]"}`}/></div>
-          <p className="mt-3 text-3xl font-black tabular-nums">{new Intl.NumberFormat("fa-IR").format(card.value)}</p>
-          <div className="mt-2"><MiniLineSparkline data={card.trend} color={card.tone==="coral"?"#F36241":card.tone==="green"?"#17794F":"#397C8A"} label={`روند شش‌ماهه ${card.label}`} /></div>
-          <p className="mt-1 text-[11px] text-[#68756D]">{card.detail}</p>
-        </article>)}
+
+    {loading ? (
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="در حال بارگذاری شاخص‌ها">
+        {[1,2,3,4].map(x=><div key={x} className="h-36 animate-pulse rounded-[24px] border border-[#E6ECE7] bg-[#F5F8F5]"/> )}
       </section>
-      <section className="grid gap-4 xl:grid-cols-[1.15fr_.85fr]" aria-label="نمودارهای تحلیلی داشبورد">
-        <LineChart
-          data={monthSeries.map((item, index) => ({
-            month: item.label,
-            meetings: item.count,
-            pending: trendSeries.pending[index] ?? 0,
-            actions: trendSeries.actions[index] ?? 0,
-            overdue: trendSeries.overdue[index] ?? 0,
-          }))}
-          x="month"
-          series={[
-            { key: "meetings", label: "کل جلسات", color: "#17794F" },
-            { key: "pending", label: "در انتظار بررسی", color: "#F36241" },
-            { key: "actions", label: "اقدامات باز", color: "#397C8A" },
-            { key: "overdue", label: "مهلت‌های گذشته", color: "#8B78B8" },
-          ]}
-          title="روند ماهانه جلسات و اقدامات"
-          description="مقایسه چهار شاخص عملیاتی در شش ماه اخیر؛ با امکان انتخاب و پنهان‌کردن هر خط از راهنمای نمودار"
-          curve="monotone"
-          domain="zero"
-          height={270}
-          dots
-          legend={false}
-          animate
-        />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
-          <article className="rounded-2xl border border-[#1A3537]/10 bg-white p-4">
-            <div className="mb-3">
-              <h2 className="text-sm font-black">توزیع وضعیت جلسات</h2>
-              <p className="mt-1 text-[11px] text-[#68756D]">ترکیب جلسات در محدوده دسترسی شما</p>
+    ) : <>
+      <section className={`grid gap-4 ${statsCards.length===3?"md:grid-cols-3":"sm:grid-cols-2 xl:grid-cols-4"}`} aria-label="شاخص‌های کلیدی">
+        {statsCards.map(card=>{
+          const Icon = card.icon;
+          const tone = card.tone === "coral"
+            ? {icon:"bg-[#FFF0EB] text-[#C45139]",spark:"#F36241",glow:"bg-[#F36241]/[0.045]"}
+            : card.tone === "green"
+              ? {icon:"bg-[#EAF4ED] text-[#187A4F]",spark:"#187A4F",glow:"bg-[#187A4F]/[0.05]"}
+              : {icon:"bg-[#EAF0F0] text-[#315B5D]",spark:"#397C8A",glow:"bg-[#397C8A]/[0.045]"};
+          return <article key={card.label} className="group relative isolate min-w-0 overflow-hidden rounded-[24px] border border-[#E0E9E2] bg-white p-4 shadow-[0_8px_24px_rgba(26,54,55,0.035)] transition duration-200 hover:-translate-y-0.5 hover:border-[#BFD6C6] hover:shadow-[0_14px_30px_rgba(26,54,55,0.075)] sm:p-5">
+            <div aria-hidden="true" className={`pointer-events-none absolute -left-7 -top-8 h-28 w-28 rounded-full blur-2xl ${tone.glow}`}/>
+            <div className="relative flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${tone.icon}`}>
+                  <Icon size={20} strokeWidth={1.9} aria-hidden="true"/>
+                </span>
+                <div className="min-w-0">
+                  <h2 className="truncate text-[13px] font-extrabold text-[#334B40]">{card.label}</h2>
+                  <p className="mt-1 text-[10px] leading-5 text-[#77867D]">{card.detail}</p>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-full bg-[#F5F8F5] px-2.5 py-1 text-[9px] font-bold text-[#718178]">۶ ماه</span>
             </div>
-            {meetingRingData.length === 0 ? <p className="py-8 text-center text-xs text-[#68756D]">داده‌ای برای نمایش وجود ندارد.</p> : (
-              <div className="grid items-center gap-3 sm:grid-cols-[190px_minmax(0,1fr)]">
-                <RingChart data={meetingRingData} size={190} strokeWidth={11} ringGap={5} baseInnerRadius={27} hoveredIndex={hoveredMeetingRing} onHoverChange={setHoveredMeetingRing}>
-                  {meetingRingData.map((item, index) => <Ring key={item.label} index={index} />)}
-                  <RingCenter defaultLabel="کل جلسات" />
+            <div className="relative mt-3 flex items-end justify-between gap-3">
+              <p className="text-[32px] font-black leading-none tabular-nums tracking-tight text-[#1A3637]">{new Intl.NumberFormat("fa-IR").format(card.value)}</p>
+              <div className="w-[46%] min-w-[92px] max-w-[150px]">
+                <MiniLineSparkline data={card.trend} color={tone.spark} label={`روند شش‌ماهه ${card.label}`} height={46}/>
+              </div>
+            </div>
+          </article>;
+        })}
+      </section>
+
+      <section className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(340px,.9fr)]" aria-label="تحلیل آماری جلسات و اقدامات">
+        <article className="min-w-0 rounded-[26px] border border-[#E0E9E2] bg-white p-4 shadow-[0_8px_28px_rgba(26,54,55,0.04)] sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF4ED] text-[#187A4F]"><Activity size={19} aria-hidden="true"/></span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-black text-[#1A3637] sm:text-base">روند ماهانه جلسات و اقدامات</h2>
+                <p className="mt-1 text-[11px] leading-5 text-[#75837B]">مقایسه چهار شاخص در یک بازه زمانی هماهنگ</p>
+              </div>
+            </div>
+            <span className="rounded-full border border-[#DCE8DF] bg-[#F7FAF7] px-3 py-1.5 text-[10px] font-bold text-[#557264]">شش ماه اخیر</span>
+          </div>
+          <div className="mt-4 min-w-0 rounded-2xl bg-[#FBFCFA] p-2 sm:p-3">
+            <LineChart
+              data={monthSeries.map((item, index) => ({
+                month: item.label,
+                meetings: item.count,
+                pending: trendSeries.pending[index] ?? 0,
+                actions: trendSeries.actions[index] ?? 0,
+                overdue: trendSeries.overdue[index] ?? 0,
+              }))}
+              x="month"
+              series={[
+                { key: "meetings", label: "کل جلسات", color: "#17794F" },
+                { key: "pending", label: "در انتظار بررسی", color: "#F36241" },
+                { key: "actions", label: "اقدامات باز", color: "#397C8A" },
+                { key: "overdue", label: "مهلت‌های گذشته", color: "#8B78B8" },
+              ]}
+              title="روند ماهانه جلسات و اقدامات"
+              description="مقایسه تعداد جلسات، درخواست‌های در انتظار بررسی، اقدامات باز و مهلت‌های گذشته در شش ماه اخیر."
+              curve="monotone"
+              domain="zero"
+              height={285}
+              dots="auto"
+              legend
+              animate
+            />
+          </div>
+        </article>
+
+        <div className="grid min-w-0 gap-4">
+          <article className="min-w-0 rounded-[26px] border border-[#E0E9E2] bg-white p-4 shadow-[0_8px_28px_rgba(26,54,55,0.04)] sm:p-5">
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-sm font-black text-[#1A3637]">توزیع وضعیت جلسات</h2>
+                <p className="mt-1 text-[11px] leading-5 text-[#75837B]">سهم هر وضعیت از جلسات قابل مشاهده</p>
+              </div>
+              <span className="shrink-0 rounded-full bg-[#EDF5EF] px-2.5 py-1 text-[10px] font-extrabold tabular-nums text-[#187A4F]">{new Intl.NumberFormat("fa-IR").format(chartMeetings.length)} جلسه</span>
+            </div>
+            {meetingRingData.length === 0 ? <p className="rounded-xl bg-[#F7FAF7] py-8 text-center text-xs text-[#718078]">داده‌ای برای نمایش وجود ندارد.</p> : meetingRingData.length > 5 ? (
+              <BarChart
+                data={meetingRingData.map(item=>({label:item.label,count:item.value}))}
+                x="label"
+                series={[{key:"count",label:"تعداد جلسات",color:"#187A4F"}]}
+                colors={meetingRingData.map(item=>item.color || "#187A4F")}
+                orientation="horizontal"
+                height={Math.max(190,meetingRingData.length*38+48)}
+                showValues
+                legend={false}
+                animate
+                title="توزیع وضعیت جلسات"
+                description="مقایسه تعداد جلسات در تمام وضعیت‌های ثبت‌شده."
+              />
+            ) : (
+              <div className="grid min-w-0 items-center gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">
+                <RingChart data={meetingRingData} size={180} strokeWidth={10} ringGap={5} baseInnerRadius={26} hoveredIndex={hoveredMeetingRing} onHoverChange={setHoveredMeetingRing}>
+                  {meetingRingData.map((item, index) => <Ring key={item.label} index={index} animate/>)}
+                  <RingCenter defaultLabel="کل جلسات"/>
                 </RingChart>
                 <Legend items={meetingRingData} hoveredIndex={hoveredMeetingRing} onHoverChange={setHoveredMeetingRing} className="gap-1">
                   <LegendItemComponent>
-                    <LegendMarker />
-                    <LegendLabel />
-                    <LegendValue showPercentage />
-                    <div className="col-span-full"><LegendProgress /></div>
+                    <LegendMarker/>
+                    <LegendLabel/>
+                    <LegendValue showPercentage/>
+                    <div className="col-span-full"><LegendProgress/></div>
                   </LegendItemComponent>
                 </Legend>
               </div>
             )}
           </article>
-          <article className="rounded-2xl border border-[#1A3537]/10 bg-white p-4">
-            <div className="mb-3">
-              <h2 className="text-sm font-black">توزیع وضعیت اقدامات</h2>
-              <p className="mt-1 text-[11px] text-[#68756D]">ترکیب اقدامات و مصوبات قابل پیگیری</p>
+
+          <article className="min-w-0 rounded-[26px] border border-[#E0E9E2] bg-white p-4 shadow-[0_8px_28px_rgba(26,54,55,0.04)] sm:p-5">
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-sm font-black text-[#1A3637]">توزیع وضعیت اقدامات</h2>
+                <p className="mt-1 text-[11px] leading-5 text-[#75837B]">ترکیب اقدامات و مصوبات قابل پیگیری</p>
+              </div>
+              <span className="shrink-0 rounded-full bg-[#EDF5EF] px-2.5 py-1 text-[10px] font-extrabold tabular-nums text-[#187A4F]">{new Intl.NumberFormat("fa-IR").format(chartActions.length)} اقدام</span>
             </div>
-            {actionRingData.length === 0 ? <p className="py-8 text-center text-xs text-[#68756D]">داده‌ای برای نمایش وجود ندارد.</p> : (
-              <div className="grid items-center gap-3 sm:grid-cols-[190px_minmax(0,1fr)]">
-                <RingChart data={actionRingData} size={190} strokeWidth={11} ringGap={5} baseInnerRadius={27} hoveredIndex={hoveredActionRing} onHoverChange={setHoveredActionRing}>
-                  {actionRingData.map((item, index) => <Ring key={item.label} index={index} />)}
-                  <RingCenter defaultLabel="کل اقدامات" />
+            {actionRingData.length === 0 ? <p className="rounded-xl bg-[#F7FAF7] py-8 text-center text-xs text-[#718078]">داده‌ای برای نمایش وجود ندارد.</p> : actionRingData.length > 5 ? (
+              <BarChart
+                data={actionRingData.map(item=>({label:item.label,count:item.value}))}
+                x="label"
+                series={[{key:"count",label:"تعداد اقدامات",color:"#397C8A"}]}
+                colors={actionRingData.map(item=>item.color || "#397C8A")}
+                orientation="horizontal"
+                height={Math.max(190,actionRingData.length*38+48)}
+                showValues
+                legend={false}
+                animate
+                title="توزیع وضعیت اقدامات"
+                description="مقایسه تعداد اقدامات در تمام وضعیت‌های ثبت‌شده."
+              />
+            ) : (
+              <div className="grid min-w-0 items-center gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">
+                <RingChart data={actionRingData} size={180} strokeWidth={10} ringGap={5} baseInnerRadius={26} hoveredIndex={hoveredActionRing} onHoverChange={setHoveredActionRing}>
+                  {actionRingData.map((item, index) => <Ring key={item.label} index={index} animate/>)}
+                  <RingCenter defaultLabel="کل اقدامات"/>
                 </RingChart>
                 <Legend items={actionRingData} hoveredIndex={hoveredActionRing} onHoverChange={setHoveredActionRing} className="gap-1">
                   <LegendItemComponent>
-                    <LegendMarker />
-                    <LegendLabel />
-                    <LegendValue showPercentage />
-                    <div className="col-span-full"><LegendProgress /></div>
+                    <LegendMarker/>
+                    <LegendLabel/>
+                    <LegendValue showPercentage/>
+                    <div className="col-span-full"><LegendProgress/></div>
                   </LegendItemComponent>
                 </Legend>
               </div>
@@ -226,17 +330,86 @@ export default function DashboardPage() {
           </article>
         </div>
       </section>
-      <section className="grid gap-6 xl:grid-cols-[1.15fr_.85fr]">
-        <article className="rounded-2xl border border-[#1A3537]/10 bg-white">
-          <div className="flex items-center justify-between border-b border-[#1A3537]/10 p-5"><div><h2 className="font-black">جلسات پیش‌رو</h2><p className="mt-1 text-xs text-[#68756D]">نزدیک‌ترین جلسات قابل مشاهده</p></div><Link href="/dashboard/meetings/list" className="text-xs font-bold text-[#17794F]">همه جلسات ←</Link></div>
-          {meetings.length===0?<p className="p-8 text-center text-sm text-[#68756D]">جلسه‌ای برای نمایش وجود ندارد.</p>:<div className="divide-y divide-[#1A3537]/10">{meetings.map(m=><div key={m.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="text-sm font-bold">{m.subject}</p><p className="mt-1 text-xs text-[#68756D]">{dateLabel(m.meeting_date)} · {m.start_time.slice(0,5)}</p></div><span className="rounded-full bg-[#F3F5F1] px-3 py-1.5 text-[11px] font-semibold text-[#17794F]">{statusLabels[m.status]||"وضعیت نامشخص"}</span></div>)}</div>}
+
+      <section className="grid gap-5 xl:grid-cols-2">
+        <article className="min-w-0 overflow-hidden rounded-[26px] border border-[#E0E9E2] bg-white shadow-[0_8px_28px_rgba(26,54,55,0.04)]">
+          <header className="flex items-center justify-between gap-3 border-b border-[#E8EEE9] px-4 py-4 sm:px-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF4ED] text-[#187A4F]"><CalendarDays size={19} aria-hidden="true"/></span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-black text-[#1A3637]">جلسات ثبت‌شده</h2>
+                <p className="mt-1 text-[11px] text-[#75837B]">جلسات موجود در محدوده دسترسی شما</p>
+              </div>
+            </div>
+            <Link href="/dashboard/meetings/list" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[11px] font-bold text-[#187A4F] transition hover:bg-[#F1F7F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
+              مشاهده همه <ArrowLeft size={14} aria-hidden="true"/>
+            </Link>
+          </header>
+          {meetings.length===0 ? <p className="p-8 text-center text-sm text-[#718078]">جلسه‌ای برای نمایش وجود ندارد.</p> : (
+            <div className="divide-y divide-[#EDF1ED]">
+              {meetings.map(m=><div key={m.id} className="flex min-w-0 items-center gap-3 px-4 py-4 sm:px-5">
+                <div className="flex w-[112px] shrink-0 flex-col items-center justify-center rounded-xl bg-[#F3F7F3] px-2 py-2 text-center">
+                  <span className="text-[10px] font-bold leading-5 text-[#315B48]">{dateLabel(m.meeting_date)}</span>
+                  <span className="mt-0.5 text-[10px] tabular-nums text-[#7C8B81]">{m.start_time.slice(0,5)}</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-2 text-xs font-extrabold leading-6 text-[#263F36]">{m.subject}</p>
+                  <span className={`mt-1.5 inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${["rejected","cancelled"].includes(m.status)?"bg-[#FFF0EB] text-[#B94E39]":["completed","closed"].includes(m.status)?"bg-[#EAF4ED] text-[#187A4F]":"bg-[#F2F5F2] text-[#64756B]"}`}>{statusLabels[m.status]||"وضعیت نامشخص"}</span>
+                </div>
+              </div>)}
+            </div>
+          )}
         </article>
-        <article className="rounded-2xl border border-[#1A3537]/10 bg-white">
-          <div className="flex items-center justify-between border-b border-[#1A3537]/10 p-5"><div><h2 className="font-black">{role==="followup_expert"?"وظایف من":"اقدامات باز"}</h2><p className="mt-1 text-xs text-[#68756D]">اولویت با نزدیک‌ترین مهلت‌ها</p></div><Link href="/dashboard/my-actions" className="text-xs font-bold text-[#17794F]">مشاهده همه ←</Link></div>
-          {actions.length===0?<p className="p-8 text-center text-sm text-[#68756D]">اقدام بازی برای نمایش وجود ندارد.</p>:<div className="divide-y divide-[#1A3537]/10">{actions.map(a=><div key={a.id} className="p-4"><div className="flex items-start justify-between gap-3"><p className="text-sm font-bold leading-6">{a.title}</p><span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${a.priority==="urgent"?"bg-[#F36241]/10 text-[#B7472E]":"bg-[#F3F5F1] text-[#17794F]"}`}>{priorityLabels[a.priority]||"نامشخص"}</span></div><p className="mt-2 text-[11px] text-[#68756D]">{a.due_at?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium",timeZone:"Asia/Tehran"}).format(new Date(a.due_at)):"بدون مهلت"} · {statusLabels[a.status]||"وضعیت نامشخص"}</p></div>)}</div>}
+
+        <article className="min-w-0 overflow-hidden rounded-[26px] border border-[#E0E9E2] bg-white shadow-[0_8px_28px_rgba(26,54,55,0.04)]">
+          <header className="flex items-center justify-between gap-3 border-b border-[#E8EEE9] px-4 py-4 sm:px-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF1EC] text-[#C45139]"><ClipboardCheck size={19} aria-hidden="true"/></span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-black text-[#1A3637]">{role==="followup_expert"?"وظایف من":"اقدامات باز"}</h2>
+                <p className="mt-1 text-[11px] text-[#75837B]">اقدامات بر اساس اولویت و مهلت پیگیری</p>
+              </div>
+            </div>
+            <Link href="/dashboard/my-actions" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[11px] font-bold text-[#187A4F] transition hover:bg-[#F1F7F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
+              مشاهده همه <ArrowLeft size={14} aria-hidden="true"/>
+            </Link>
+          </header>
+          {actions.length===0 ? <p className="p-8 text-center text-sm text-[#718078]">اقدام بازی برای نمایش وجود ندارد.</p> : (
+            <div className="divide-y divide-[#EDF1ED]">
+              {actions.map(a=><div key={a.id} className="flex min-w-0 items-center gap-3 px-4 py-4 sm:px-5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F3F7F3] text-[#567665]"><ClipboardList size={17} aria-hidden="true"/></div>
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-2 text-xs font-extrabold leading-6 text-[#263F36]">{a.title}</p>
+                  <p className="mt-1 text-[10px] leading-5 text-[#7A8980]">{a.due_at?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium",timeZone:"Asia/Tehran"}).format(new Date(a.due_at)):"بدون مهلت"} · {statusLabels[a.status]||"وضعیت نامشخص"}</p>
+                </div>
+                <span className={`shrink-0 rounded-full px-2.5 py-1.5 text-[10px] font-bold ${a.priority==="urgent"?"bg-[#FFF0EB] text-[#B7472E]":a.priority==="high"?"bg-[#FFF6E7] text-[#94651C]":"bg-[#EDF5EF] text-[#557264]"}`}>{priorityLabels[a.priority]||"نامشخص"}</span>
+              </div>)}
+            </div>
+          )}
         </article>
       </section>
-      <section><div className="mb-4"><h2 className="text-lg font-black">دسترسی‌های کاری</h2><p className="mt-1 text-xs text-[#68756D]">امکانات متناسب با مسئولیت سازمانی شما</p></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{visibleShortcuts.map(item=><Link key={item.href} href={item.href} className="group rounded-2xl border border-[#1A3537]/10 bg-white p-4 transition hover:border-[#17794F]/40 hover:bg-[#F3F5F1]/60"><div className="flex items-center justify-between"><h3 className="text-sm font-black">{item.title}</h3><span className="text-[#17794F] transition group-hover:-translate-x-1">←</span></div><p className="mt-2 text-xs leading-6 text-[#68756D]">{item.description}</p></Link>)}</div></section>
+
+      <section>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-black text-[#1A3637]">دسترسی‌های کاری</h2>
+            <p className="mt-1 text-xs leading-6 text-[#75837B]">امکانات متناسب با مسئولیت سازمانی شما</p>
+          </div>
+          <span className="text-[10px] font-semibold text-[#8A9890]">{new Intl.NumberFormat("fa-IR").format(visibleShortcuts.length)} بخش در دسترس</span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {visibleShortcuts.map(item=>{
+            const Icon = item.icon;
+            return <Link key={item.href} href={item.href} className="group flex min-h-[104px] min-w-0 items-center gap-3 rounded-2xl border border-[#E0E9E2] bg-white p-4 shadow-[0_5px_18px_rgba(26,54,55,0.025)] transition duration-200 hover:-translate-y-0.5 hover:border-[#BFD6C6] hover:bg-[#FBFDFB] hover:shadow-[0_12px_24px_rgba(26,54,55,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EDF5EF] text-[#187A4F] transition-colors group-hover:bg-[#187A4F] group-hover:text-white"><Icon size={19} strokeWidth={1.9} aria-hidden="true"/></span>
+              <span className="min-w-0 flex-1">
+                <strong className="block truncate text-xs font-extrabold text-[#29463A]">{item.title}</strong>
+                <span className="mt-1 block text-[10px] leading-5 text-[#7A8980]">{item.description}</span>
+              </span>
+              <ArrowLeft size={15} className="shrink-0 text-[#9BAAA0] transition group-hover:-translate-x-1 group-hover:text-[#187A4F]" aria-hidden="true"/>
+            </Link>;
+          })}
+        </div>
+      </section>
     </>}
   </div>;
-}
