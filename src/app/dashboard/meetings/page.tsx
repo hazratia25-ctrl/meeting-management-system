@@ -153,10 +153,6 @@ export default function NewMeetingPage() {
             <ArrowRight size={17} aria-hidden="true" />
             بازگشت به داشبورد
           </button>
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#DCE8DF] bg-white px-3 py-2 text-xs font-bold text-[#66766B]">
-            <CalendarPlus size={15} className="text-[#187A4F]" aria-hidden="true" />
-            فرم ثبت درخواست
-          </span>
         </div>
 
         <header className="relative overflow-hidden rounded-[26px] border border-[#E5ECE6] bg-white p-5 shadow-[0_8px_28px_rgba(26,54,55,0.045)] sm:p-7">
