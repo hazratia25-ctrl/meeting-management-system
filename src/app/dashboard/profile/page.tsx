@@ -2,99 +2,551 @@
 
 import { useAlertMessages } from "@/components/system-alerts";
 import Image from "next/image";
-import {FormEvent,useEffect,useState} from "react";
-import {useRouter} from "next/navigation";
-import {createClient} from "@/lib/supabase/client";
+import { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Bell, BriefcaseBusiness, CalendarDays, Check, ChevronDown, LogOut,
+  Mail, MessageCircle, RefreshCw, Settings, ShieldCheck, UserRound, X,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 import CopyButton from "@/components/copy-button";
-type Profile={username:string;full_name:string;avatar_path:string|null;phone:string|null;internal_extension:string|null;eitaa_id:string|null;public_contact_approved:boolean};
-type UsernameHistory={id:string;old_username:string;new_username:string;changed_at:string};
-export default function ProfilePage(){const router=useRouter();const [profile,setProfile]=useState<Profile|null>(null);const [fullName,setFullName]=useState("");const [phone,setPhone]=useState("");const [extension,setExtension]=useState("");const [eitaa,setEitaa]=useState("");const [publicApproved,setPublicApproved]=useState(false);const [avatarUrl,setAvatarUrl]=useState("");const [file,setFile]=useState<File|null>(null);const [removeAvatar,setRemoveAvatar]=useState(false);const [busy,setBusy]=useState(false);const {setError,setMessage}=useAlertMessages();const [baleConnected,setBaleConnected]=useState(false);const [baleDisconnectConfirmOpen,setBaleDisconnectConfirmOpen]=useState(false);const [baleCode,setBaleCode]=useState("");const [baleBusy,setBaleBusy]=useState(false);const [usernameInput,setUsernameInput]=useState("");const [usernameHistory,setUsernameHistory]=useState<UsernameHistory[]>([]);const [usernameBusy,setUsernameBusy]=useState(false);
-useEffect(()=>{const supabase=createClient();let alive=true;let realtimeChannel:ReturnType<typeof supabase.channel>|null=null;const onWindowFocus=()=>void refreshBaleConnection();window.addEventListener("focus",onWindowFocus);(async()=>{const {data:{user}}=await supabase.auth.getUser();if(!user){router.replace("/login");return;}realtimeChannel=supabase.channel(`bale-connection-${user.id}`).on("postgres_changes",{event:"*",schema:"public",table:"messenger_connections",filter:`user_id=eq.${user.id}`},(payload)=>{const row=payload.new as {is_verified?:boolean;chat_id?:string|null};setBaleConnected(Boolean(row?.is_verified&&row?.chat_id));if(!row?.is_verified||!row?.chat_id)setBaleCode("");}).subscribe();const {data,error:e}=await supabase.from("profiles").select("username,full_name,avatar_path,phone,internal_extension,eitaa_id,public_contact_approved").eq("id",user.id).single();if(e){setError("اطلاعات پروفایل دریافت نشد.");return;}if(!alive)return;const {data:connection}=await supabase.from("messenger_connections").select("is_verified,chat_id").eq("user_id",user.id).eq("provider","bale").maybeSingle();if(alive)setBaleConnected(Boolean(connection?.is_verified&&connection?.chat_id));const p=data as Profile;setProfile(p);setUsernameInput(p.username);const {data:history}=await supabase.from("username_history").select("id,old_username,new_username,changed_at").eq("user_id",user.id).order("changed_at",{ascending:false}).limit(10);if(alive)setUsernameHistory((history||[]) as UsernameHistory[]);setFullName(p.full_name);setPhone(p.phone||"");setExtension(p.internal_extension||"");setEitaa(p.eitaa_id||"");setPublicApproved(p.public_contact_approved);if(p.avatar_path){const {data:signed}=await supabase.storage.from("profile-images").createSignedUrl(p.avatar_path,3600);if(alive&&signed?.signedUrl)setAvatarUrl(signed.signedUrl)}})();return()=>{alive=false;window.removeEventListener("focus",onWindowFocus);if(realtimeChannel)void supabase.removeChannel(realtimeChannel)}},[router]);
-async function changeUsername(){if(!profile)return;const next=usernameInput.trim().toLowerCase();if(!/^[a-z0-9_.-]{3,40}$/.test(next)){setError("نام کاربری باید ۳ تا ۴۰ نویسه و شامل حروف انگلیسی، عدد، نقطه، خط تیره یا زیرخط باشد.");return;}if(next===profile.username){setMessage("نام کاربری تغییری نکرده است.");return;}setUsernameBusy(true);setError("");setMessage("");const {data,error:invokeError}=await createClient().functions.invoke("change-username",{body:{new_username:next}});if(invokeError||!data?.ok){setError(data?.error||"تغییر نام کاربری انجام نشد.");setUsernameBusy(false);return;}setProfile({...profile,username:data.username});setUsernameInput(data.username);const {data:history}=await createClient().from("username_history").select("id,old_username,new_username,changed_at").eq("user_id",(await createClient().auth.getUser()).data.user?.id||"").order("changed_at",{ascending:false}).limit(10);setUsernameHistory((history||[]) as UsernameHistory[]);setMessage("نام کاربری تغییر کرد. از این پس با نام جدید وارد سامانه شوید.");setUsernameBusy(false);}
-async function requestBaleCode(){setBaleBusy(true);setError("");setMessage("");setBaleCode("");const {data,error:invokeError}=await createClient().functions.invoke("bale-account",{body:{action:"request_link"}});if(invokeError||!data?.code){setError(data?.error==="verification_rate_limited"?"به‌دلیل درخواست‌های مکرر، فعلاً امکان دریافت کد تازه وجود ندارد.": "دریافت کد اتصال بله انجام نشد. تنظیمات تابع و اتصال حساب را بررسی کنید.");}else{setBaleCode(String(data.code));setMessage("کد اتصال صادر شد. ربات را در بله باز کنید، Start را بزنید و کد را در همان گفتگو ارسال کنید. کد ده دقیقه اعتبار دارد.");}setBaleBusy(false);}
-async function refreshBaleConnection(){setBaleBusy(true);const {data:{user}}=await createClient().auth.getUser();if(user){const {data}=await createClient().from("messenger_connections").select("is_verified,chat_id").eq("user_id",user.id).eq("provider","bale").maybeSingle();setBaleConnected(Boolean(data?.is_verified&&data?.chat_id));}setBaleBusy(false);}
-async function disconnectBale(){setBaleBusy(true);setError("");setMessage("");const {data,error:invokeError}=await createClient().functions.invoke("bale-account",{body:{action:"disconnect"}});if(invokeError||!data?.ok){setError(data?.error||"قطع اتصال بله انجام نشد.");setBaleBusy(false);return;}setBaleConnected(false);setBaleCode("");setMessage("اتصال حساب بله با موفقیت قطع شد. اعلان‌های جدید به بله ارسال نخواهند شد.");setBaleBusy(false);}
-async function save(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!profile)return;if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){setError("تصویر باید JPEG، PNG یا WebP و حداکثر ۵ مگابایت باشد.");return;}setBusy(true);setError("");setMessage("");const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();if(!user){router.replace("/login");return;}let avatarPath=removeAvatar?null:profile.avatar_path;if(file){const ext=file.name.split(".").pop()?.toLowerCase()||"jpg";const path=`${user.id}/avatar-${Date.now()}.${ext}`;const {error:uploadError}=await supabase.storage.from("profile-images").upload(path,file,{upsert:false,contentType:file.type});if(uploadError){setError("بارگذاری تصویر انجام نشد: "+uploadError.message);setBusy(false);return;}avatarPath=path;}
-const {error:updateError}=await supabase.from("profiles").update({full_name:fullName.trim(),phone:phone.trim()||null,internal_extension:extension.trim()||null,eitaa_id:eitaa.trim()||null,public_contact_approved:publicApproved,avatar_path:avatarPath}).eq("id",user.id);if(updateError){setError("ذخیره پروفایل انجام نشد: "+updateError.message);setBusy(false);return;}if(file&&profile.avatar_path)await supabase.storage.from("profile-images").remove([profile.avatar_path]);const {data:signed}=avatarPath?await supabase.storage.from("profile-images").createSignedUrl(avatarPath,3600):{data:null};setAvatarUrl(signed?.signedUrl||"");setProfile({...profile,full_name:fullName.trim(),phone:phone.trim()||null,internal_extension:extension.trim()||null,eitaa_id:eitaa.trim()||null,public_contact_approved:publicApproved,avatar_path:avatarPath});if(removeAvatar&&profile.avatar_path)await supabase.storage.from("profile-images").remove([profile.avatar_path]);setFile(null);setRemoveAvatar(false);setMessage("اطلاعات پروفایل ذخیره شد.");setBusy(false);}
-return (
-<main className="min-h-screen bg-[#FAFBF9] px-4 py-6 sm:px-6 sm:py-8">
-  <div className="mx-auto max-w-5xl">
-    <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <button type="button" onClick={()=>router.push("/dashboard")} className="mb-4 inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-bold text-[#17794F] transition hover:bg-[#EDEFE2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17794F]">← بازگشت به داشبورد</button>
-        <p className="text-xs font-bold tracking-wide text-[#17794F]">حساب کاربری</p>
-        <h1 className="mt-2 text-2xl font-black tracking-tight text-[#1A3637] sm:text-3xl">پروفایل و تنظیمات</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-7 text-[#6B7280]">اطلاعات هویتی، راه‌های ارتباطی و تنظیمات اتصال حساب خود را مدیریت کنید.</p>
-      </div>
-      <div className="rounded-2xl border border-[#1A3637]/10 bg-white px-4 py-3 shadow-sm">
-        <p className="text-[11px] text-[#6B7280]">نام کاربری ورود</p>
-        <p dir="ltr" className="mt-1 text-sm font-bold text-[#1A3637]">{profile?.username||"در حال دریافت…"}</p>
-      </div>
-    </div>
 
-    <section className="relative mb-6 overflow-hidden rounded-3xl border border-[#F2C8B9] bg-[#FFF0EA] text-[#1A3637] shadow-[0_12px_32px_rgba(26,54,55,0.07)]">
-      <div className="h-1.5 bg-[#1A3637]"/>
-      <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7">
-        <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E9B9A8] bg-[#FBE0D6] text-2xl font-black text-[#A94E38] shadow-sm">
-          {avatarUrl?<Image src={avatarUrl} alt={`تصویر پروفایل ${fullName}`} width={80} height={80} unoptimized className="h-full w-full object-cover"/>:fullName.slice(0,1)||"؟"}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-black text-[#1A3637]">{fullName||"کاربر سامانه"}</h2>
-          <p className="mt-1 text-sm text-[#6B7280]">حساب کاربری شما در سامانه مدیریت جلسات</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B9D9C4] bg-[#E8F3EC] px-3 py-1.5 text-[11px] font-bold text-[#17794F]"><span className="h-1.5 w-1.5 rounded-full bg-[#17794F]"/>حساب فعال</span>
-            <span className="rounded-full border border-[#E9C7BB] bg-white/70 px-3 py-1.5 text-[11px] font-medium text-[#52615C]" dir="ltr">@{profile?.username||"…"}</span>
+type Profile = {
+  username: string;
+  full_name: string;
+  avatar_path: string | null;
+  phone: string | null;
+  internal_extension: string | null;
+  eitaa_id: string | null;
+  public_contact_approved: boolean;
+};
+type UsernameHistory = { id: string; old_username: string; new_username: string; changed_at: string };
+type AppRole = "director_general" | "responsible_expert" | "followup_expert";
+
+const roleLabels: Record<AppRole, string> = {
+  director_general: "مدیرکل",
+  responsible_expert: "کارشناس مسئول",
+  followup_expert: "کارشناس پیگیری",
+};
+
+function formatPersianDate(value?: string | null) {
+  if (!value) return "ثبت نشده";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "ثبت نشده";
+  return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "Asia/Tehran",
+  }).format(date);
+}
+
+export default function ProfilePage() {
+  const router = useRouter();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [extension, setExtension] = useState("");
+  const [eitaa, setEitaa] = useState("");
+  const [publicApproved, setPublicApproved] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [removeAvatar, setRemoveAvatar] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const { setError, setMessage } = useAlertMessages();
+  const [baleConnected, setBaleConnected] = useState(false);
+  const [baleDisconnectConfirmOpen, setBaleDisconnectConfirmOpen] = useState(false);
+  const [baleCode, setBaleCode] = useState("");
+  const [baleBusy, setBaleBusy] = useState(false);
+  const [usernameInput, setUsernameInput] = useState("");
+  const [usernameHistory, setUsernameHistory] = useState<UsernameHistory[]>([]);
+  const [usernameBusy, setUsernameBusy] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [email, setEmail] = useState("");
+  const [roleLabel, setRoleLabel] = useState("عضو سامانه");
+  const [createdAt, setCreatedAt] = useState("");
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [unreadMessages, setUnreadMessages] = useState(0);
+
+  useEffect(() => {
+    const supabase = createClient();
+    let alive = true;
+    let realtimeChannel: ReturnType<typeof supabase.channel> | null = null;
+    let unreadChannel: ReturnType<typeof supabase.channel> | null = null;
+
+    const refreshBaleConnection = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || !alive) return;
+      const { data } = await supabase.from("messenger_connections")
+        .select("is_verified,chat_id")
+        .eq("user_id", user.id)
+        .eq("provider", "bale")
+        .maybeSingle();
+      if (alive) setBaleConnected(Boolean(data?.is_verified && data?.chat_id));
+    };
+
+    const refreshUnreadCounts = async () => {
+      const [notificationResult, chatResult] = await Promise.all([
+        supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+        supabase.rpc("get_unread_chat_count"),
+      ]);
+      if (!alive) return;
+      if (!notificationResult.error) setUnreadNotifications(notificationResult.count ?? 0);
+      if (!chatResult.error) {
+        const count = Number(chatResult.data ?? 0);
+        setUnreadMessages(Number.isFinite(count) ? count : 0);
+      }
+    };
+
+    const onWindowFocus = () => {
+      void refreshBaleConnection();
+      void refreshUnreadCounts();
+    };
+    window.addEventListener("focus", onWindowFocus);
+    window.addEventListener("unread-indicators-refresh", refreshUnreadCounts);
+
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        router.replace("/login");
+        return;
+      }
+
+      setEmail(user.email || "");
+      setCreatedAt(user.created_at || "");
+
+      realtimeChannel = supabase.channel("bale-connection-" + user.id)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "messenger_connections",
+          filter: "user_id=eq." + user.id,
+        }, (payload) => {
+          const row = payload.new as { is_verified?: boolean; chat_id?: string | null };
+          setBaleConnected(Boolean(row?.is_verified && row?.chat_id));
+          if (!row?.is_verified || !row?.chat_id) setBaleCode("");
+        })
+        .subscribe();
+
+      unreadChannel = supabase.channel("profile-unread-indicators-" + user.id)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "notifications",
+          filter: "user_id=eq." + user.id,
+        }, () => void refreshUnreadCounts())
+        .on("postgres_changes", {
+          event: "INSERT",
+          schema: "public",
+          table: "chat_messages",
+        }, (payload) => {
+          const senderId = (payload.new as { sender_id?: string }).sender_id;
+          if (senderId !== user.id) void refreshUnreadCounts();
+        })
+        .on("postgres_changes", {
+          event: "UPDATE",
+          schema: "public",
+          table: "chat_conversation_members",
+        }, () => void refreshUnreadCounts())
+        .subscribe();
+
+      const [{ data, error: profileError }, { data: roles }] = await Promise.all([
+        supabase.from("profiles")
+          .select("username,full_name,avatar_path,phone,internal_extension,eitaa_id,public_contact_approved")
+          .eq("id", user.id)
+          .single(),
+        supabase.from("user_roles")
+          .select("role")
+          .eq("user_id", user.id)
+          .eq("is_active", true)
+          .limit(1),
+      ]);
+
+      if (profileError) {
+        setError("اطلاعات پروفایل دریافت نشد.");
+        return;
+      }
+      if (!alive) return;
+
+      const p = data as Profile;
+      const role = roles?.[0]?.role as AppRole | undefined;
+      setRoleLabel(role && roleLabels[role] ? roleLabels[role] : "عضو سامانه");
+      setProfile(p);
+      setUsernameInput(p.username);
+      setFullName(p.full_name);
+      setPhone(p.phone || "");
+      setExtension(p.internal_extension || "");
+      setEitaa(p.eitaa_id || "");
+      setPublicApproved(p.public_contact_approved);
+
+      const [{ data: connection }, { data: history }] = await Promise.all([
+        supabase.from("messenger_connections")
+          .select("is_verified,chat_id")
+          .eq("user_id", user.id)
+          .eq("provider", "bale")
+          .maybeSingle(),
+        supabase.from("username_history")
+          .select("id,old_username,new_username,changed_at")
+          .eq("user_id", user.id)
+          .order("changed_at", { ascending: false })
+          .limit(10),
+      ]);
+      if (!alive) return;
+      setBaleConnected(Boolean(connection?.is_verified && connection?.chat_id));
+      setUsernameHistory((history || []) as UsernameHistory[]);
+
+      if (p.avatar_path) {
+        const { data: signed } = await supabase.storage.from("profile-images").createSignedUrl(p.avatar_path, 3600);
+        if (alive && signed?.signedUrl) setAvatarUrl(signed.signedUrl);
+      }
+      void refreshUnreadCounts();
+    })();
+
+    return () => {
+      alive = false;
+      window.removeEventListener("focus", onWindowFocus);
+      window.removeEventListener("unread-indicators-refresh", refreshUnreadCounts);
+      if (realtimeChannel) void supabase.removeChannel(realtimeChannel);
+      if (unreadChannel) void supabase.removeChannel(unreadChannel);
+    };
+  }, [router, setError]);
+
+  async function changeUsername() {
+    if (!profile) return;
+    const next = usernameInput.trim().toLowerCase();
+    if (!/^[a-z0-9_.-]{3,40}$/.test(next)) {
+      setError("نام کاربری باید ۳ تا ۴۰ نویسه و شامل حروف انگلیسی، عدد، نقطه، خط تیره یا زیرخط باشد.");
+      return;
+    }
+    if (next === profile.username) {
+      setMessage("نام کاربری تغییری نکرده است.");
+      return;
+    }
+    setUsernameBusy(true);
+    setError("");
+    setMessage("");
+    const { data, error: invokeError } = await createClient().functions.invoke("change-username", { body: { new_username: next } });
+    if (invokeError || !data?.ok) {
+      setError(data?.error || "تغییر نام کاربری انجام نشد.");
+      setUsernameBusy(false);
+      return;
+    }
+    setProfile({ ...profile, username: data.username });
+    setUsernameInput(data.username);
+    const { data: history } = await createClient().from("username_history")
+      .select("id,old_username,new_username,changed_at")
+      .eq("user_id", (await createClient().auth.getUser()).data.user?.id || "")
+      .order("changed_at", { ascending: false })
+      .limit(10);
+    setUsernameHistory((history || []) as UsernameHistory[]);
+    setMessage("نام کاربری تغییر کرد. از این پس با نام جدید وارد سامانه شوید.");
+    setUsernameBusy(false);
+  }
+
+  async function requestBaleCode() {
+    setBaleBusy(true);
+    setError("");
+    setMessage("");
+    setBaleCode("");
+    const { data, error: invokeError } = await createClient().functions.invoke("bale-account", { body: { action: "request_link" } });
+    if (invokeError || !data?.code) {
+      setError(data?.error === "verification_rate_limited"
+        ? "به‌دلیل درخواست‌های مکرر، فعلاً امکان دریافت کد تازه وجود ندارد."
+        : "دریافت کد اتصال بله انجام نشد. تنظیمات تابع و اتصال حساب را بررسی کنید.");
+    } else {
+      setBaleCode(String(data.code));
+      setMessage("کد اتصال صادر شد. ربات را در بله باز کنید، Start را بزنید و کد را در همان گفتگو ارسال کنید. کد ده دقیقه اعتبار دارد.");
+    }
+    setBaleBusy(false);
+  }
+
+  async function refreshBaleConnection() {
+    setBaleBusy(true);
+    const { data: { user } } = await createClient().auth.getUser();
+    if (user) {
+      const { data } = await createClient().from("messenger_connections")
+        .select("is_verified,chat_id")
+        .eq("user_id", user.id)
+        .eq("provider", "bale")
+        .maybeSingle();
+      setBaleConnected(Boolean(data?.is_verified && data?.chat_id));
+    }
+    setBaleBusy(false);
+  }
+
+  async function disconnectBale() {
+    setBaleBusy(true);
+    setError("");
+    setMessage("");
+    const { data, error: invokeError } = await createClient().functions.invoke("bale-account", { body: { action: "disconnect" } });
+    if (invokeError || !data?.ok) {
+      setError(data?.error || "قطع اتصال بله انجام نشد.");
+      setBaleBusy(false);
+      return;
+    }
+    setBaleConnected(false);
+    setBaleCode("");
+    setBaleDisconnectConfirmOpen(false);
+    setMessage("اتصال حساب بله با موفقیت قطع شد. اعلان‌های جدید به بله ارسال نخواهند شد.");
+    setBaleBusy(false);
+  }
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!profile) return;
+    if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) {
+      setError("تصویر باید JPEG، PNG یا WebP و حداکثر ۵ مگابایت باشد.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setMessage("");
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
+    let avatarPath = removeAvatar ? null : profile.avatar_path;
+    if (file) {
+      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const path = user.id + "/avatar-" + Date.now() + "." + ext;
+      const { error: uploadError } = await supabase.storage.from("profile-images").upload(path, file, {
+        upsert: false,
+        contentType: file.type,
+      });
+      if (uploadError) {
+        setError("بارگذاری تصویر انجام نشد: " + uploadError.message);
+        setBusy(false);
+        return;
+      }
+      avatarPath = path;
+    }
+
+    const { error: updateError } = await supabase.from("profiles").update({
+      full_name: fullName.trim(),
+      phone: phone.trim() || null,
+      internal_extension: extension.trim() || null,
+      eitaa_id: eitaa.trim() || null,
+      public_contact_approved: publicApproved,
+      avatar_path: avatarPath,
+    }).eq("id", user.id);
+
+    if (updateError) {
+      setError("ذخیره پروفایل انجام نشد: " + updateError.message);
+      setBusy(false);
+      return;
+    }
+    if (file && profile.avatar_path) await supabase.storage.from("profile-images").remove([profile.avatar_path]);
+    const { data: signed } = avatarPath
+      ? await supabase.storage.from("profile-images").createSignedUrl(avatarPath, 3600)
+      : { data: null };
+    setAvatarUrl(signed?.signedUrl || "");
+    setProfile({
+      ...profile,
+      full_name: fullName.trim(),
+      phone: phone.trim() || null,
+      internal_extension: extension.trim() || null,
+      eitaa_id: eitaa.trim() || null,
+      public_contact_approved: publicApproved,
+      avatar_path: avatarPath,
+    });
+    if (removeAvatar && profile.avatar_path) await supabase.storage.from("profile-images").remove([profile.avatar_path]);
+    setFile(null);
+    setRemoveAvatar(false);
+    setMessage("اطلاعات پروفایل ذخیره شد.");
+    setBusy(false);
+  }
+
+  async function logout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    const { error } = await createClient().auth.signOut();
+    if (error) {
+      setError(error.message || "خروج از حساب انجام نشد.");
+      setLoggingOut(false);
+      setLogoutConfirmOpen(false);
+      return;
+    }
+    setLogoutConfirmOpen(false);
+    router.replace("/");
+    router.refresh();
+  }
+
+  const formattedCreatedAt = formatPersianDate(createdAt);
+
+  return (
+    <main className="min-h-screen bg-[#FAFBF9] px-3 py-5 sm:px-6 sm:py-7">
+      <div className="mx-auto max-w-5xl">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <button type="button" onClick={() => router.push("/dashboard")} className="mb-3 inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-bold text-[#17794F] transition hover:bg-[#EDEFE2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17794F]">← بازگشت به داشبورد</button>
+            <p className="text-xs font-bold tracking-wide text-[#17794F]">حساب کاربری</p>
+            <h1 className="mt-1 text-xl font-black tracking-tight text-[#1A3637] sm:text-2xl">پروفایل و تنظیمات</h1>
           </div>
         </div>
+
+        <section className="relative overflow-hidden rounded-[30px] border border-[#D7DDD7] bg-white shadow-[0_14px_35px_rgba(26,54,55,0.10)]">
+          <div className="h-2.5 bg-[#07584E]" />
+          <div className="relative isolate min-h-[230px] overflow-hidden bg-[#FFF0EA] px-5 py-7 sm:min-h-[250px] sm:px-9 sm:py-8">
+            <svg aria-hidden="true" viewBox="0 0 640 260" preserveAspectRatio="none" className="pointer-events-none absolute inset-y-0 left-0 h-full w-[58%] opacity-80">
+              <path d="M-20 190 C120 145 142 175 235 95 C300 40 350 10 430 35 C355 62 335 125 270 163 C200 205 125 198 -20 232Z" fill="#F8D8CD" opacity=".58" />
+              <path d="M-20 215 C115 160 185 214 270 170 C360 120 430 120 660 170 L660 270 L-20 270Z" fill="#F9CBB9" opacity=".35" />
+              <path d="M-20 232 C115 192 180 222 270 190 C390 145 485 150 660 192" fill="none" stroke="#F3B9A5" strokeWidth="3" opacity=".45" />
+            </svg>
+            <svg aria-hidden="true" viewBox="0 0 190 190" className="pointer-events-none absolute bottom-5 left-5 h-28 w-28 sm:bottom-7 sm:left-8 sm:h-36 sm:w-36">
+              <path d="M89 151 C37 126 22 82 35 48 C72 48 101 88 89 151Z" fill="#16866B" opacity=".86" />
+              <path d="M91 150 C97 85 127 43 171 30 C176 82 147 133 91 150Z" fill="#179875" opacity=".88" />
+              <path d="M91 154 C118 113 155 100 183 105 C170 145 132 166 91 154Z" fill="#F39A75" opacity=".62" />
+              <path d="M90 154 C75 124 64 101 60 81" fill="none" stroke="#D8EEE3" strokeWidth="3" opacity=".55" />
+            </svg>
+
+            <div className="relative z-10 flex min-h-[175px] flex-col items-center justify-center gap-5 sm:min-h-[190px] sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div className="flex min-w-0 flex-1 flex-row items-center gap-4 sm:gap-6">
+                <div className="relative h-28 w-28 shrink-0 rounded-full border-[5px] border-white bg-white p-1 shadow-[0_0_0_4px_#16836A] sm:h-40 sm:w-40">
+                  <div className="relative h-full w-full overflow-hidden rounded-full bg-[#E4E8E8]">
+                    {avatarUrl ? (
+                      <Image src={avatarUrl} alt={"تصویر پروفایل " + (fullName || "کاربر")} fill unoptimized sizes="160px" className="object-cover" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-4xl font-black text-[#176B59]">{fullName.slice(0, 1) || "؟"}</span>
+                    )}
+                  </div>
+                  {baleConnected && (
+                    <span className="absolute -bottom-1 -right-1 flex h-10 w-10 items-center justify-center rounded-full border-[4px] border-white bg-[#19B45B] text-white shadow-sm sm:h-12 sm:w-12" title="متصل به بله">
+                      <Check size={25} strokeWidth={3.5} />
+                    </span>
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1 text-right">
+                  <h2 className="break-words text-2xl font-black leading-tight tracking-tight text-[#07584E] sm:text-3xl lg:text-[2.4rem]">{fullName || "کاربر سامانه"}</h2>
+                  <p className="mt-2 text-base font-bold text-[#687A7A] sm:text-xl">{roleLabel}</p>
+                  <div className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-2xl border border-[#BFE3CF] bg-[#DDF2E5] px-4 py-2.5 text-sm font-black text-[#07584E] shadow-sm" aria-live="polite">
+                    {baleConnected ? <Check size={20} strokeWidth={3} className="text-[#139B50]" /> : <span className="h-2.5 w-2.5 rounded-full bg-[#D97757]" />}
+                    {baleConnected ? "متصل به بله" : "اتصال بله برقرار نیست"}
+                  </div>
+                  <p className="mt-2 text-xs font-medium text-[#71807D]" dir="ltr">@{profile?.username || "…"}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 divide-y divide-[#DDE3DF] bg-white px-4 py-4 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:divide-x-reverse sm:px-5 sm:py-5">
+            <div className="flex min-h-[92px] items-center gap-4 px-3 py-3 sm:px-5">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#E3F2EA] text-[#07584E]"><Mail size={31} strokeWidth={2.2} /></span>
+              <div className="min-w-0"><p className="text-sm font-bold text-[#728080]">ایمیل</p><p className="mt-2 break-all text-sm font-semibold text-[#1A3637]" dir="ltr">{email || "ثبت نشده"}</p></div>
+            </div>
+            <div className="flex min-h-[92px] items-center gap-4 border-[#DDE3DF] px-3 py-3 sm:px-5">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#E3F2EA] text-[#07584E]"><BriefcaseBusiness size={31} strokeWidth={2.1} /></span>
+              <div className="min-w-0"><p className="text-sm font-bold text-[#728080]">سمت سازمانی</p><p className="mt-2 text-sm font-bold text-[#1A3637]">{roleLabel}</p></div>
+            </div>
+            <div className="flex min-h-[92px] items-center gap-4 px-3 py-3 sm:px-5">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#E3F2EA] text-[#07584E]"><CalendarDays size={31} strokeWidth={2.1} /></span>
+              <div className="min-w-0"><p className="text-sm font-bold text-[#728080]">عضویت از</p><p className="mt-2 text-sm font-bold text-[#1A3637]" dir="ltr">{formattedCreatedAt}</p></div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 border-t border-[#E8ECE8] bg-white p-4 sm:grid-cols-4 sm:gap-4 sm:px-5 sm:py-5">
+            <button type="button" onClick={() => setLogoutConfirmOpen(true)} className="relative flex min-h-[76px] items-center justify-center gap-3 rounded-[22px] bg-[#FAD8CE] px-3 py-4 text-base font-black text-[#8F251B] transition hover:bg-[#F6C9BC] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F26240]/20 sm:min-h-[88px] sm:text-lg">
+              <LogOut size={34} strokeWidth={2.2} />
+              خروج
+            </button>
+            <button type="button" onClick={() => router.push("/dashboard/notifications")} className="relative flex min-h-[76px] items-center justify-center gap-3 rounded-[22px] bg-[#E2F1E9] px-3 py-4 text-base font-black text-[#07584E] transition hover:bg-[#D3EBDD] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#17794F]/20 sm:min-h-[88px] sm:text-lg">
+              <Bell size={32} strokeWidth={2} />
+              اعلان‌ها
+              {unreadNotifications > 0 && <span className="absolute right-3 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-[#F15C3D] px-1.5 text-xs font-black text-white shadow-sm">{Math.min(unreadNotifications, 99).toLocaleString("fa-IR")}</span>}
+            </button>
+            <button type="button" onClick={() => router.push("/dashboard/chat")} className="relative flex min-h-[76px] items-center justify-center gap-3 rounded-[22px] bg-[#E2F1E9] px-3 py-4 text-base font-black text-[#07584E] transition hover:bg-[#D3EBDD] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#17794F]/20 sm:min-h-[88px] sm:text-lg">
+              <MessageCircle size={32} strokeWidth={2} />
+              گفت‌وگو
+              {unreadMessages > 0 && <span className="absolute right-3 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-[#F15C3D] px-1.5 text-xs font-black text-white shadow-sm">{Math.min(unreadMessages, 99).toLocaleString("fa-IR")}</span>}
+            </button>
+            <button type="button" onClick={() => setSettingsOpen((open) => !open)} aria-expanded={settingsOpen} aria-controls="profile-settings-panel" className="flex min-h-[76px] items-center justify-center gap-3 rounded-[22px] bg-[#07584E] px-3 py-4 text-base font-black text-white transition hover:bg-[#06483F] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#17794F]/25 sm:min-h-[88px] sm:text-lg">
+              <Settings size={34} strokeWidth={2.1} />
+              تنظیمات
+              <ChevronDown size={18} className={"transition-transform " + (settingsOpen ? "rotate-180" : "")} />
+            </button>
+          </div>
+        </section>
+
+        {settingsOpen && (
+          <section id="profile-settings-panel" className="mt-6 space-y-5 rounded-3xl border border-[#DDE5DE] bg-[#F7FAF6] p-4 shadow-sm sm:p-6">
+            <div className="flex items-center justify-between gap-3 border-b border-[#DDE5DE] pb-4">
+              <div><p className="text-xs font-bold text-[#17794F]">مدیریت حساب</p><h2 className="mt-1 text-xl font-black text-[#1A3637]">تنظیمات پروفایل</h2><p className="mt-1 text-xs leading-6 text-[#6B7280]">اطلاعات شخصی، نام کاربری و اتصال بله را از این بخش مدیریت کنید.</p></div>
+              <button type="button" onClick={() => setSettingsOpen(false)} aria-label="بستن تنظیمات" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#1A3637]/10 bg-white text-[#1A3637] hover:bg-[#EEF4EF]"><X size={19} /></button>
+            </div>
+
+            <form onSubmit={save} className="space-y-5">
+              <section className="rounded-2xl border border-[#1A3637]/10 bg-white p-4 shadow-sm sm:p-6">
+                <div className="mb-5 flex items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDEFE2] text-[#17794F]"><UserRound size={20} /></span>
+                  <div><h3 className="text-base font-black text-[#1A3637]">اطلاعات شخصی</h3><p className="mt-1 text-xs leading-6 text-[#6B7280]">اطلاعات هویتی و راه‌های ارتباطی حساب خود را ویرایش کنید.</p></div>
+                </div>
+                <div className="mb-5 flex flex-col gap-4 rounded-2xl border border-dashed border-[#1A3637]/20 bg-[#FAFBF9] p-4 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#EDEFE2] text-lg font-black text-[#17794F]">{avatarUrl ? <Image src={avatarUrl} alt="تصویر فعلی پروفایل" width={48} height={48} unoptimized className="h-full w-full object-cover" /> : fullName.slice(0, 1) || "؟"}</div>
+                    <div className="min-w-0"><p className="text-sm font-bold text-[#1A3637]">تصویر پروفایل</p><p className="mt-1 text-[11px] leading-5 text-[#6B7280]">JPG، PNG یا WebP؛ حداکثر ۵ مگابایت</p></div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center justify-center rounded-xl bg-[#17794F] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#126641] focus-within:ring-2 focus-within:ring-[#17794F] focus-within:ring-offset-2">{file ? "انتخاب تصویر دیگر" : "بارگذاری تصویر"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { setFile(e.target.files?.[0] || null); setRemoveAvatar(false); }} className="sr-only" /></label>
+                    {profile?.avatar_path && <button type="button" onClick={() => { setFile(null); setRemoveAvatar(true); setAvatarUrl(""); }} className="rounded-xl border border-[#C34D32]/25 px-3 py-2.5 text-xs font-bold text-[#B8442D] transition hover:bg-[#FFF5F1]">حذف تصویر</button>}
+                    {file && <span className="max-w-[170px] truncate text-[11px] text-[#17794F]">{file.name}</span>}
+                  </div>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-bold text-[#263F3D] sm:col-span-2">نام و نام خانوادگی<input required minLength={3} maxLength={120} value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" className="mt-2 w-full rounded-xl border border-[#1A3637]/15 bg-white px-4 py-3 text-sm font-normal text-[#1A3637] outline-none transition placeholder:text-[#9AA39B] hover:border-[#1A3637]/30 focus:border-[#17794F] focus:ring-4 focus:ring-[#17794F]/10" /></label>
+                  <label className="block text-sm font-bold text-[#263F3D]">شماره تماس<input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="شماره تماس" className="mt-2 w-full rounded-xl border border-[#1A3637]/15 bg-white px-4 py-3 text-sm font-normal text-[#1A3637] outline-none transition focus:border-[#17794F] focus:ring-4 focus:ring-[#17794F]/10" dir="ltr" /></label>
+                  <label className="block text-sm font-bold text-[#263F3D]">شماره داخلی<input value={extension} onChange={(e) => setExtension(e.target.value)} placeholder="شماره داخلی سازمانی" className="mt-2 w-full rounded-xl border border-[#1A3637]/15 bg-white px-4 py-3 text-sm font-normal text-[#1A3637] outline-none transition focus:border-[#17794F] focus:ring-4 focus:ring-[#17794F]/10" dir="ltr" /></label>
+                  <label className="block text-sm font-bold text-[#263F3D] sm:col-span-2">شناسه ایتا<input value={eitaa} onChange={(e) => setEitaa(e.target.value)} placeholder="شناسه کاربری ایتا (در صورت وجود)" className="mt-2 w-full rounded-xl border border-[#1A3637]/15 bg-white px-4 py-3 text-sm font-normal text-[#1A3637] outline-none transition focus:border-[#17794F] focus:ring-4 focus:ring-[#17794F]/10" dir="ltr" /></label>
+                </div>
+                <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-[#D9E7D9] bg-[#F7FAF5] p-4 text-sm leading-7 transition hover:border-[#17794F]/40">
+                  <input type="checkbox" checked={publicApproved} onChange={(e) => setPublicApproved(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#17794F]" />
+                  <span><b className="text-[#1A3637]">رضایت به انتشار اطلاعات تماس در صفحه عمومی</b><span className="mt-1 block text-xs leading-6 text-[#6B7280]">با فعال‌کردن این گزینه، به مدیرکل اجازه می‌دهید اطلاعات تماس ثبت‌شده شما را برای انتشار عمومی انتخاب کند. لغو این رضایت، انتشار عمومی را خودکار متوقف می‌کند.</span></span>
+                </label>
+                <div className="mt-5 flex justify-end border-t border-[#1A3637]/10 pt-4">
+                  <button disabled={busy} className="inline-flex min-w-40 items-center justify-center gap-2 rounded-xl bg-[#17794F] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#126641] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#17794F]/20 disabled:cursor-not-allowed disabled:opacity-50">{busy ? "در حال ذخیره…" : "ذخیره اطلاعات پروفایل"}</button>
+                </div>
+              </section>
+            </form>
+
+            <section className="rounded-2xl border border-[#1A3637]/10 bg-white p-4 shadow-sm sm:p-6">
+              <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F5] text-[#397C8A]"><UserRound size={20} /></span><div><h3 className="text-base font-black text-[#1A3637]">نام کاربری و سوابق تغییر</h3><p className="mt-1 text-xs leading-6 text-[#6B7280]">نام کاربری شناسه ورود شماست؛ پس از تغییر، برای ورودهای بعدی از نام جدید استفاده کنید.</p></div></div>
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row"><label className="min-w-0 flex-1"><span className="mb-2 block text-xs font-bold text-[#263F3D]">نام کاربری</span><input aria-label="نام کاربری" required minLength={3} maxLength={40} value={usernameInput} onChange={(e) => setUsernameInput(e.target.value.toLowerCase())} dir="ltr" autoComplete="username" className="w-full rounded-xl border border-[#1A3637]/15 px-4 py-3 text-left text-sm outline-none transition focus:border-[#17794F] focus:ring-4 focus:ring-[#17794F]/10" /></label><button type="button" disabled={usernameBusy || !profile} onClick={() => void changeUsername()} className="self-end rounded-xl bg-[#1A3637] px-5 py-3 text-xs font-bold text-white transition hover:bg-[#294C4A] disabled:opacity-50">{usernameBusy ? "در حال تغییر…" : "ثبت نام کاربری جدید"}</button></div>
+              {usernameHistory.length > 0 && <div className="mt-5 border-t border-[#1A3637]/10 pt-4"><h4 className="text-sm font-bold text-[#1A3637]">سوابق تغییر نام کاربری</h4><div className="mt-3 space-y-2">{usernameHistory.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F5F7F3] px-4 py-3 text-xs"><span dir="ltr" className="font-semibold text-[#1A3637]">{item.old_username} ← {item.new_username}</span><span className="text-[#6B7280]">{new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(item.changed_at))}</span></div>)}</div></div>}
+            </section>
+
+            <section className="rounded-2xl border border-[#1A3637]/10 bg-white p-4 shadow-sm sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E7F1F4] text-[#397C8A]"><ShieldCheck size={20} /></span><div><h3 className="text-base font-black text-[#1A3637]">اتصال حساب بله</h3><p className="mt-1 max-w-xl text-xs leading-6 text-[#6B7280]">برای دریافت اعلان‌های شخصی و امکان بازیابی رمز، حساب بله خود را به‌صورت امن متصل کنید.</p></div></div><span className={"inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-bold " + (baleConnected ? "bg-[#E8F3EC] text-[#17794F]" : "bg-[#FFF2ED] text-[#B65B42]")}><span className={"h-2 w-2 rounded-full " + (baleConnected ? "bg-[#17794F]" : "bg-[#D97757]")} />{baleConnected ? "متصل به بله" : "هنوز متصل نیست"}</span></div>
+              <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={baleBusy || baleConnected} onClick={() => void requestBaleCode()} className="rounded-xl bg-[#17794F] px-4 py-3 text-xs font-bold text-white transition hover:bg-[#126641] disabled:opacity-50">{baleBusy ? "در حال بررسی…" : "دریافت کد اتصال"}</button><button type="button" disabled={baleBusy} onClick={() => void refreshBaleConnection()} className="inline-flex items-center gap-2 rounded-xl border border-[#1A3637]/15 px-4 py-3 text-xs font-bold text-[#1A3637] transition hover:bg-[#F5F7F3] disabled:opacity-50"><RefreshCw size={14} />بررسی وضعیت اتصال</button>{baleConnected && <button type="button" disabled={baleBusy} onClick={() => setBaleDisconnectConfirmOpen(true)} className="rounded-xl border border-[#C34D32]/25 bg-[#FFF5F1] px-4 py-3 text-xs font-bold text-[#B8442D] transition hover:bg-[#FDE9E2] disabled:opacity-50">{baleBusy ? "در حال انجام…" : "قطع اتصال بله"}</button>}</div>
+              {baleCode && <div className="mt-4 rounded-2xl border border-[#E6E8D9] bg-[#FAFBF5] p-4"><p className="text-xs font-bold text-[#6B7280]">کد یک‌بارمصرف اتصال</p><div className="mt-3 flex flex-wrap items-center gap-4" dir="rtl"><CopyButton value={baleCode} /><p dir="ltr" className="text-3xl font-black tracking-[0.35em] text-[#1A3637]">{baleCode}</p></div><p className="mt-3 text-xs leading-6 text-[#6B7280]">ربات: @kara1bot — کد را فقط در گفت‌وگوی ربات ارسال کنید؛ آن را برای هیچ شخص دیگری نفرستید. کد ده دقیقه اعتبار دارد.</p></div>}
+            </section>
+          </section>
+        )}
+
+        {baleDisconnectConfirmOpen && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-[#102526]/60 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !baleBusy) setBaleDisconnectConfirmOpen(false); }}>
+            <section role="alertdialog" aria-modal="true" aria-labelledby="bale-disconnect-title" aria-describedby="bale-disconnect-description" className="w-full max-w-sm rounded-3xl border border-[#1A3637]/10 bg-white p-6 text-center shadow-2xl" dir="rtl">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF1EC] text-[#C34D32]"><LogOut size={24} /></div>
+              <h2 id="bale-disconnect-title" className="mt-4 text-base font-black text-[#1A3637]">قطع اتصال حساب بله</h2>
+              <p id="bale-disconnect-description" className="mt-2 text-sm leading-7 text-[#6B7280]">آیا مطمئن هستید که می‌خواهید اتصال حساب بله را قطع کنید؟ پس از قطع اتصال، اعلان‌های سامانه و کدهای بازیابی از طریق بله برای شما ارسال نخواهند شد.</p>
+              <div className="mt-6 flex gap-3"><button type="button" disabled={baleBusy} onClick={() => setBaleDisconnectConfirmOpen(false)} className="flex-1 rounded-xl border border-[#1A3637]/15 px-4 py-3 text-xs font-bold text-[#1A3637] transition hover:bg-[#F5F7F3] disabled:opacity-50">انصراف</button><button type="button" disabled={baleBusy} onClick={() => void disconnectBale()} className="flex-1 rounded-xl bg-[#C34D32] px-4 py-3 text-xs font-bold text-white transition hover:bg-[#A83D27] disabled:opacity-60">{baleBusy ? "در حال قطع اتصال…" : "بله، قطع شود"}</button></div>
+            </section>
+          </div>
+        )}
+
+        {logoutConfirmOpen && (
+          <div className="fixed inset-0 z-[120] flex items-center justify-center bg-[#102526]/60 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !loggingOut) setLogoutConfirmOpen(false); }}>
+            <section role="alertdialog" aria-modal="true" aria-labelledby="profile-logout-title" aria-describedby="profile-logout-description" className="w-full max-w-sm rounded-3xl border border-[#1A3637]/10 bg-white p-6 text-center shadow-2xl" dir="rtl">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF1EC] text-[#C34D32]"><LogOut size={24} /></div>
+              <h2 id="profile-logout-title" className="mt-4 text-base font-black text-[#1A3637]">خروج از حساب کاربری</h2>
+              <p id="profile-logout-description" className="mt-2 text-sm leading-7 text-[#6B7280]">آیا مطمئن هستید که می‌خواهید از سامانه خارج شوید؟</p>
+              <div className="mt-6 flex gap-3"><button type="button" disabled={loggingOut} onClick={() => setLogoutConfirmOpen(false)} className="flex-1 rounded-xl border border-[#1A3637]/15 px-4 py-3 text-xs font-bold text-[#1A3637] transition hover:bg-[#F5F7F3] disabled:opacity-50">انصراف</button><button type="button" disabled={loggingOut} onClick={() => void logout()} className="flex-1 rounded-xl bg-[#C34D32] px-4 py-3 text-xs font-bold text-white transition hover:bg-[#A83D27] disabled:opacity-60">{loggingOut ? "در حال خروج…" : "بله، خارج می‌شوم"}</button></div>
+            </section>
+          </div>
+        )}
       </div>
-    </section>
-
-    <form onSubmit={save} className="space-y-6">
-      <section className="rounded-3xl border border-[#1A3637]/10 bg-white p-5 shadow-sm sm:p-7">
-        <div className="mb-6 flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDEFE2] text-[#17794F]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.5 3.1-5.3 7-5.3s6.3 1.8 7 5.3"/></svg></span>
-          <div><h2 className="text-base font-black text-[#1A3637]">اطلاعات شخصی</h2><p className="mt-1 text-xs leading-6 text-[#6B7280]">اطلاعاتی که برای شناسایی و ارتباط سازمانی شما استفاده می‌شود.</p></div>
-        </div>
-        <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-dashed border-[#1A3637]/20 bg-[#FAFBF9] p-4 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#EDEFE2] text-lg font-black text-[#17794F]">{avatarUrl?<Image src={avatarUrl} alt="تصویر فعلی پروفایل" width={48} height={48} unoptimized className="h-full w-full object-cover"/>:fullName.slice(0,1)||"؟"}</div>
-            <div className="min-w-0"><p className="text-sm font-bold text-[#1A3637]">تصویر پروفایل</p><p className="mt-1 text-[11px] leading-5 text-[#6B7280]">JPG، PNG یا WebP؛ حداکثر ۵ مگابایت</p></div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex cursor-pointer items-center justify-center rounded-xl bg-[#17794F] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#126641] focus-within:ring-2 focus-within:ring-[#17794F] focus-within:ring-offset-2">{file?"انتخاب تصویر دیگر":"بارگذاری تصویر"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{setFile(e.target.files?.[0]||null);setRemoveAvatar(false)}} className="sr-only"/></label>
-            {profile?.avatar_path&&<button type="button" onClick={()=>{setFile(null);setRemoveAvatar(true);setAvatarUrl("")}} className="rounded-xl border border-[#C34D32]/25 px-3 py-2.5 text-xs font-bold text-[#B8442D] transition hover:bg-[#FFF5F1]">حذف تصویر</button>}
-            {file&&<span className="max-w-[170px] truncate text-[11px] text-[#17794F]">{file.name}</span>}
-          </div>
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <label className="block text-sm font-bold text-[#263F3D] sm:col-span-2">نام و نام خانوادگی<input required minLength={3} maxLength={120} value={fullName} onChange={e=>setFullName(e.target.value)} autoComplete="name" className="mt-2 w-full rounded-xl border border-[#1A3637]/15 bg-white px-4 py-3 text-sm font-normal text-[#1A3637] outline-none transition placeholder:text-[#9AA39B] hover:border-[#1A3637]/30 focus:border-[#17794F] focus:ring-4 focus:ring-[#17794F]/10"/></label>
-          <label className="block text-sm font-bold text-[#263F3D]">شماره تماس<input type="tel" value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel" placeholder="شماره تماس" className="mt-2 w-full rounded-xl border border-[#1A3637]/15 bg-white px-4 py-3 text-sm font-normal text-[#1A3637] outline-none transition focus:border-[#17794F] focus:ring-4 focus:ring-[#17794F]/10" dir="ltr"/></label>
-          <label className="block text-sm font-bold text-[#263F3D]">شماره داخلی<input value={extension} onChange={e=>setExtension(e.target.value)} placeholder="شماره داخلی سازمانی" className="mt-2 w-full rounded-xl border border-[#1A3637]/15 bg-white px-4 py-3 text-sm font-normal text-[#1A3637] outline-none transition focus:border-[#17794F] focus:ring-4 focus:ring-[#17794F]/10" dir="ltr"/></label>
-          <label className="block text-sm font-bold text-[#263F3D] sm:col-span-2">شناسه ایتا<input value={eitaa} onChange={e=>setEitaa(e.target.value)} placeholder="شناسه کاربری ایتا (در صورت وجود)" className="mt-2 w-full rounded-xl border border-[#1A3637]/15 bg-white px-4 py-3 text-sm font-normal text-[#1A3637] outline-none transition focus:border-[#17794F] focus:ring-4 focus:ring-[#17794F]/10" dir="ltr"/></label>
-        </div>
-        <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-[#D9E7D9] bg-[#F7FAF5] p-4 text-sm leading-7 transition hover:border-[#17794F]/40">
-          <input type="checkbox" checked={publicApproved} onChange={e=>setPublicApproved(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#17794F]"/>
-          <span><b className="text-[#1A3637]">رضایت به انتشار اطلاعات تماس در صفحه عمومی</b><span className="mt-1 block text-xs leading-6 text-[#6B7280]">با فعال‌کردن این گزینه، به مدیرکل اجازه می‌دهید اطلاعات تماس ثبت‌شده شما را برای انتشار عمومی انتخاب کند. لغو این رضایت، انتشار عمومی را خودکار متوقف می‌کند.</span></span>
-        </label>
-        <div className="mt-6 flex justify-end border-t border-[#1A3637]/10 pt-5">
-          <button disabled={busy} className="inline-flex min-w-40 items-center justify-center gap-2 rounded-xl bg-[#17794F] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#126641] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#17794F]/20 disabled:cursor-not-allowed disabled:opacity-50">{busy?"در حال ذخیره…":"ذخیره اطلاعات پروفایل"}</button>
-        </div>
-      </section>
-    </form>
-
-    <section className="mt-6 rounded-3xl border border-[#1A3637]/10 bg-white p-5 shadow-sm sm:p-7">
-      <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F5] text-[#397C8A]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.5 3.1-5.3 7-5.3s6.3 1.8 7 5.3"/></svg></span><div><h2 className="text-base font-black text-[#1A3637]">نام کاربری و سوابق تغییر</h2><p className="mt-1 text-xs leading-6 text-[#6B7280]">نام کاربری شناسه ورود شماست؛ پس از تغییر، برای ورودهای بعدی از نام جدید استفاده کنید.</p></div></div>
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row"><label className="min-w-0 flex-1"><span className="mb-2 block text-xs font-bold text-[#263F3D]">نام کاربری جدید</span><input aria-label="نام کاربری جدید" required minLength={3} maxLength={40} value={usernameInput} onChange={e=>setUsernameInput(e.target.value.toLowerCase())} dir="ltr" autoComplete="username" className="w-full rounded-xl border border-[#1A3637]/15 px-4 py-3 text-left text-sm outline-none transition focus:border-[#17794F] focus:ring-4 focus:ring-[#17794F]/10"/></label><button type="button" disabled={usernameBusy||!profile} onClick={()=>void changeUsername()} className="self-end rounded-xl bg-[#1A3637] px-5 py-3 text-xs font-bold text-white transition hover:bg-[#294C4A] disabled:opacity-50">{usernameBusy?"در حال تغییر…":"ثبت نام کاربری جدید"}</button></div>
-      {usernameHistory.length>0&&<div className="mt-6 border-t border-[#1A3637]/10 pt-5"><h3 className="text-sm font-bold text-[#1A3637]">سوابق تغییر نام کاربری</h3><div className="mt-3 space-y-2">{usernameHistory.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F5F7F3] px-4 py-3 text-xs"><span dir="ltr" className="font-semibold text-[#1A3637]">{item.old_username} ← {item.new_username}</span><span className="text-[#6B7280]">{new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(item.changed_at))}</span></div>)}</div></div>}
-    </section>
-
-    <section className="mt-6 rounded-3xl border border-[#1A3637]/10 bg-white p-5 shadow-sm sm:p-7">
-      <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E7F1F4] text-[#397C8A]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5"><path d="M5 5h14v14H5z"/><path d="M8 9h8M8 13h5"/></svg></span><div><h2 className="text-base font-black text-[#1A3637]">اتصال حساب بله</h2><p className="mt-1 max-w-xl text-xs leading-6 text-[#6B7280]">برای دریافت اعلان‌های شخصی و امکان بازیابی رمز، حساب بله خود را به‌صورت امن متصل کنید.</p></div></div><span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-bold ${baleConnected?"bg-[#E8F3EC] text-[#17794F]":"bg-[#F3F4EF] text-[#68756D]"}`}><span className={`h-1.5 w-1.5 rounded-full ${baleConnected?"bg-[#17794F]":"bg-[#9AA39B]"}`}/>{baleConnected?"متصل و تأییدشده":"هنوز متصل نیست"}</span></div>
-      <div className="mt-5 flex flex-wrap gap-2"><button type="button" disabled={baleBusy||baleConnected} onClick={()=>void requestBaleCode()} className="rounded-xl bg-[#17794F] px-4 py-3 text-xs font-bold text-white transition hover:bg-[#126641] disabled:opacity-50">{baleBusy?"در حال بررسی…":"دریافت کد اتصال"}</button><button type="button" disabled={baleBusy} onClick={()=>void refreshBaleConnection()} className="rounded-xl border border-[#1A3637]/15 px-4 py-3 text-xs font-bold text-[#1A3637] transition hover:bg-[#F5F7F3] disabled:opacity-50">بررسی وضعیت اتصال</button>{baleConnected&&<button type="button" disabled={baleBusy} onClick={()=>setBaleDisconnectConfirmOpen(true)} className="rounded-xl border border-[#C34D32]/25 bg-[#FFF5F1] px-4 py-3 text-xs font-bold text-[#B8442D] transition hover:bg-[#FDE9E2] disabled:opacity-50">{baleBusy?"در حال انجام…":"قطع اتصال بله"}</button>}</div>
-      {baleCode&&<div className="mt-5 rounded-2xl border border-[#E6E8D9] bg-[#FAFBF5] p-4 sm:p-5"><p className="text-xs font-bold text-[#6B7280]">کد یک‌بارمصرف اتصال</p><div className="mt-3 flex flex-wrap items-center gap-4" dir="rtl"><CopyButton value={baleCode}/><p dir="ltr" className="text-3xl font-black tracking-[0.35em] text-[#1A3637]">{baleCode}</p></div><p className="mt-3 text-xs leading-6 text-[#6B7280]">ربات: @kara1bot — کد را فقط در گفت‌وگوی ربات ارسال کنید؛ آن را برای هیچ شخص دیگری نفرستید. کد ده دقیقه اعتبار دارد.</p></div>}
-    </section>
-    {baleDisconnectConfirmOpen&&<div className="fixed inset-0 z-[110] flex items-center justify-center bg-[#102526]/60 p-4 backdrop-blur-sm" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!baleBusy)setBaleDisconnectConfirmOpen(false);}}><section role="alertdialog" aria-modal="true" aria-labelledby="bale-disconnect-title" aria-describedby="bale-disconnect-description" className="w-full max-w-sm rounded-3xl border border-[#1A3637]/10 bg-white p-6 text-center shadow-2xl" dir="rtl"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF1EC] text-[#C34D32]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-6 w-6"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></div><h2 id="bale-disconnect-title" className="mt-4 text-base font-black text-[#1A3637]">قطع اتصال حساب بله</h2><p id="bale-disconnect-description" className="mt-2 text-sm leading-7 text-[#6B7280]">آیا مطمئن هستید که می‌خواهید اتصال حساب بله را قطع کنید؟ پس از قطع اتصال، اعلان‌های سامانه و کدهای بازیابی از طریق بله برای شما ارسال نخواهند شد.</p><div className="mt-6 flex gap-3"><button type="button" disabled={baleBusy} onClick={()=>setBaleDisconnectConfirmOpen(false)} className="flex-1 rounded-xl border border-[#1A3637]/15 px-4 py-3 text-xs font-bold text-[#1A3637] transition hover:bg-[#F5F7F3] disabled:opacity-50">انصراف</button><button type="button" disabled={baleBusy} onClick={()=>void disconnectBale()} className="flex-1 rounded-xl bg-[#C34D32] px-4 py-3 text-xs font-bold text-white transition hover:bg-[#A83D27] disabled:opacity-60">{baleBusy?"در حال قطع اتصال…":"بله، قطع شود"}</button></div></section></div>}
-    <p className="mt-6 text-center text-[11px] leading-6 text-[#89938B]">اطلاعات حساب شما مطابق سطح دسترسی تعیین‌شده در سامانه مدیریت جلسات نگهداری می‌شود.</p>
-  </div>
-</main>
-);}
+    </main>
+  );
+}
