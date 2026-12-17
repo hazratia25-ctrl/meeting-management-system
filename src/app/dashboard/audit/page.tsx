@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
+import { ArrowRight, ShieldCheck, Activity, ClipboardList, PlusCircle, Pencil, Trash2, Search, RefreshCw, ChevronDown, UserRound, Clock3, FileSearch, History } from "lucide-react";
 
 const LIVE_TABLES = ["audit_logs", "profiles"] as const;
 
@@ -120,53 +121,78 @@ export default function AuditPage() {
   ), [logs, entity, operation, search, profiles]);
   const entities = useMemo(() => [...new Set(logs.map((log) => log.entity_type))].sort(), [logs]);
 
-  return (
-    <main className="min-h-screen bg-[#FFFAF0] px-5 py-8 sm:px-8">
-      <div className="mx-auto max-w-7xl">
-        <button onClick={() => router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← داشبورد</button>
-        <h1 className="mt-5 text-2xl font-black">سوابق نظارتی و تاریخچه تغییرات</h1>
-        <p className="mt-2 text-sm leading-7 text-[#818169]">تمام رویدادهای مهم سامانه همراه با عامل، نوع عملیات، زمان و شرح تغییرات؛ این سوابق فقط برای مدیرکل قابل مشاهده‌اند.</p>
+  const createdCount = logs.filter((log) => log.operation === "INSERT").length;
+  const updatedCount = logs.filter((log) => log.operation === "UPDATE").length;
+  const deletedCount = logs.filter((log) => log.operation === "DELETE").length;
 
-        <section className="mt-6 grid gap-3 rounded-2xl border border-[#1A3537]/10 bg-white p-5 sm:grid-cols-3">
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="جست‌وجوی کاربر یا دلیل رویداد…" className="rounded-xl border px-3 py-2 text-sm" />
-          <select value={entity} onChange={(event) => setEntity(event.target.value)} className="rounded-xl border bg-white px-3 py-2 text-sm">
-            <option value="all">همه بخش‌ها</option>
-            {entities.map((item) => <option key={item} value={item}>{entityLabels[item] || "سایر اطلاعات"}</option>)}
-          </select>
-          <select value={operation} onChange={(event) => setOperation(event.target.value)} className="rounded-xl border bg-white px-3 py-2 text-sm">
-            <option value="all">همه عملیات</option><option value="INSERT">ایجاد</option><option value="UPDATE">ویرایش</option><option value="DELETE">حذف</option>
-          </select>
+  return (
+    <main className="min-h-screen bg-[#F7FAF7] px-4 py-6 text-[#1A3637] sm:px-6 sm:py-8" dir="rtl">
+      <div className="mx-auto max-w-7xl">
+        <header className="relative overflow-hidden rounded-[28px] bg-gradient-to-l from-[#1A3637] via-[#214B43] to-[#187A4F] p-5 text-white shadow-[0_16px_45px_rgba(26,54,55,0.12)] sm:p-8">
+          <div className="pointer-events-none absolute -left-12 -top-20 h-56 w-56 rounded-full border-[28px] border-white/[0.05]" />
+          <div className="relative flex flex-wrap items-center justify-between gap-5">
+            <div className="flex items-start gap-4">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-[#F2A18F]"><ShieldCheck size={29} strokeWidth={1.8}/></div>
+              <div><p className="text-xs font-bold tracking-wide text-[#B9D9C6]">شفافیت و پاسخ‌گویی سازمانی</p><h1 className="mt-1 text-2xl font-black sm:text-3xl">سوابق نظارتی</h1><p className="mt-2 max-w-2xl text-sm leading-7 text-white/70">تاریخچه مستند فعالیت‌ها و تغییرات سامانه؛ همراه با هویت عامل، زمان رویداد و مقایسه داده‌های پیشین و جدید.</p></div>
+            </div>
+            <button onClick={() => router.push("/dashboard")} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A18F]"><ArrowRight size={17}/> بازگشت به داشبورد</button>
+          </div>
+          <div className="relative mt-6 flex flex-wrap items-center gap-2 text-xs text-white/70">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5"><ShieldCheck size={14}/> دسترسی اختصاصی مدیرکل</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5"><Activity size={14}/> پایش بلادرنگ رویدادها</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5"><History size={14}/> {faNumber(logs.length)} رویداد اخیر</span>
+          </div>
+        </header>
+
+        <section aria-label="آمار سوابق نظارتی" className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+          <article className="rounded-2xl border border-[#1A3637]/[0.07] bg-white p-4 shadow-sm sm:p-5"><div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-[#718078]">کل رویدادها</span><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF3ED] text-[#187A4F]"><ClipboardList size={18}/></span></div><p className="mt-3 text-3xl font-black tabular-nums">{faNumber(logs.length)}</p><p className="mt-1 text-[11px] text-[#87938B]">سوابق دریافت‌شده</p></article>
+          <article className="rounded-2xl border border-[#1A3637]/[0.07] bg-white p-4 shadow-sm sm:p-5"><div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-[#718078]">ایجادها</span><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF3ED] text-[#187A4F]"><PlusCircle size={18}/></span></div><p className="mt-3 text-3xl font-black tabular-nums text-[#187A4F]">{faNumber(createdCount)}</p><p className="mt-1 text-[11px] text-[#87938B]">ثبت اطلاعات جدید</p></article>
+          <article className="rounded-2xl border border-[#1A3637]/[0.07] bg-white p-4 shadow-sm sm:p-5"><div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-[#718078]">ویرایش‌ها</span><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF3E8] text-[#B8752F]"><Pencil size={18}/></span></div><p className="mt-3 text-3xl font-black tabular-nums text-[#A96E32]">{faNumber(updatedCount)}</p><p className="mt-1 text-[11px] text-[#87938B]">تغییر اطلاعات ثبت‌شده</p></article>
+          <article className="rounded-2xl border border-[#1A3637]/[0.07] bg-white p-4 shadow-sm sm:p-5"><div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-[#718078]">حذف‌ها</span><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF0EC] text-[#D65D46]"><Trash2 size={18}/></span></div><p className="mt-3 text-3xl font-black tabular-nums text-[#C65A45]">{faNumber(deletedCount)}</p><p className="mt-1 text-[11px] text-[#87938B]">حذف اطلاعات ثبت‌شده</p></article>
         </section>
 
-        <section className="mt-5 overflow-hidden rounded-2xl border border-[#1A3537]/10 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1A3537]/10 px-5 py-4">
-            <h2 className="font-black">فهرست رویدادها</h2>
-            <p className="text-xs text-[#818169]">{faNumber(filtered.length)} رویداد از {faNumber(logs.length)} رویداد اخیر</p>
+        <section className="mt-7">
+          <div className="mb-4"><p className="text-xs font-bold text-[#187A4F]">جست‌وجو و پالایش</p><h2 className="mt-1 text-xl font-black">فیلتر سوابق نظارتی</h2><p className="mt-1 text-xs text-[#87938B]">رویدادها را بر اساس کاربر، دلیل، بخش سامانه یا نوع عملیات محدود کنید.</p></div>
+          <div className="grid gap-3 rounded-2xl border border-[#1A3637]/[0.07] bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)] sm:p-5">
+            <label className="block text-xs font-bold text-[#52665A]">جست‌وجوی متنی
+              <span className="relative mt-2 block"><Search size={17} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#87938B]"/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="نام کاربر، نام کاربری یا دلیل رویداد…" className="min-h-11 w-full rounded-xl border border-[#1A3637]/15 bg-[#FBFDFC] py-2 pr-10 pl-3 text-sm font-normal text-[#1A3637] outline-none transition placeholder:text-[#A0AAA3] focus:border-[#187A4F] focus:ring-2 focus:ring-[#187A4F]/15"/></span>
+            </label>
+            <label className="block text-xs font-bold text-[#52665A]">بخش سامانه
+              <span className="relative mt-2 block"><select value={entity} onChange={(event) => setEntity(event.target.value)} className="min-h-11 w-full appearance-none rounded-xl border border-[#1A3637]/15 bg-[#FBFDFC] px-3 pl-9 text-sm font-normal text-[#1A3637] outline-none transition focus:border-[#187A4F] focus:ring-2 focus:ring-[#187A4F]/15"><option value="all">همه بخش‌ها</option>{entities.map((item) => <option key={item} value={item}>{entityLabels[item] || "سایر اطلاعات"}</option>)}</select><ChevronDown size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#87938B]"/></span>
+            </label>
+            <label className="block text-xs font-bold text-[#52665A]">نوع عملیات
+              <span className="relative mt-2 block"><select value={operation} onChange={(event) => setOperation(event.target.value)} className="min-h-11 w-full appearance-none rounded-xl border border-[#1A3637]/15 bg-[#FBFDFC] px-3 pl-9 text-sm font-normal text-[#1A3637] outline-none transition focus:border-[#187A4F] focus:ring-2 focus:ring-[#187A4F]/15"><option value="all">همه عملیات</option><option value="INSERT">ایجاد</option><option value="UPDATE">ویرایش</option><option value="DELETE">حذف</option></select><ChevronDown size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#87938B]"/></span>
+            </label>
           </div>
-          {loading ? <p className="py-12 text-center text-sm text-[#818169]">در حال بارگذاری سوابق…</p>
-            : filtered.length === 0 ? <p className="py-12 text-center text-sm text-[#818169]">رویدادی با این مشخصات یافت نشد.</p>
+        </section>
+
+        <section className="mt-7 overflow-hidden rounded-2xl border border-[#1A3637]/[0.07] bg-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1A3637]/[0.07] bg-[#FBFDFC] px-4 py-4 sm:px-5">
+            <div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF3ED] text-[#187A4F]"><FileSearch size={20}/></span><div><h2 className="font-black">فهرست رویدادها</h2><p className="mt-1 text-[11px] text-[#87938B]">جزئیات قابل پیگیری هر فعالیت ثبت‌شده</p></div></div>
+            <span className="rounded-full bg-[#EAF3ED] px-3 py-1.5 text-xs font-bold text-[#187A4F]">{faNumber(filtered.length)} رویداد از {faNumber(logs.length)}</span>
+          </div>
+          {loading ? <div className="py-14 text-center text-sm text-[#718078]"><RefreshCw size={20} className="mx-auto mb-3 animate-spin text-[#187A4F]"/>در حال بارگذاری سوابق نظارتی…</div>
+            : filtered.length === 0 ? <div className="px-5 py-14 text-center"><span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#F1F6F2] text-[#718078]"><Search size={22}/></span><p className="mt-3 font-bold">رویدادی یافت نشد</p><p className="mt-1 text-xs text-[#87938B]">فیلترها یا عبارت جست‌وجو را تغییر دهید.</p></div>
             : <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] text-right text-sm">
-                <thead className="bg-[#EEEFE3] text-[#1A3537]"><tr>
-                  <th className="px-4 py-3 font-bold">زمان</th><th className="px-4 py-3 font-bold">کاربر</th>
-                  <th className="px-4 py-3 font-bold">بخش</th><th className="px-4 py-3 font-bold">رویداد</th>
-                  <th className="px-4 py-3 font-bold">توضیح</th><th className="px-4 py-3 font-bold">جزئیات</th>
-                </tr></thead>
-                <tbody className="divide-y divide-[#1A3537]/10">
+              <table className="w-full min-w-[850px] text-right text-sm">
+                <thead className="bg-[#F1F6F2] text-xs font-bold text-[#52665A]"><tr><th className="px-4 py-4">زمان رویداد</th><th className="px-4 py-4">عامل تغییر</th><th className="px-4 py-4">بخش سامانه</th><th className="px-4 py-4">عملیات</th><th className="px-4 py-4">شرح / دلیل</th><th className="px-4 py-4">جزئیات تغییر</th></tr></thead>
+                <tbody className="divide-y divide-[#1A3637]/[0.07]">
                   {filtered.map((log) => {
                     const actor = log.actor_id ? profiles[log.actor_id] : null;
-                    return <tr key={log.id} className="align-top hover:bg-[#FFFAF0]/70">
-                      <td className="whitespace-nowrap px-4 py-4 text-xs text-[#68756D]">{formatDate(log.created_at)}</td>
-                      <td className="px-4 py-4"><div className="font-bold">{actor?.full_name || "کاربر نامشخص"}</div><div className="mt-1 text-xs text-[#818169]" dir="ltr">{actor?.username ? "@" + actor.username : "—"}</div></td>
-                      <td className="px-4 py-4">{entityLabels[log.entity_type] || "سایر اطلاعات"}</td>
-                      <td className="px-4 py-4"><span className="rounded-full bg-[#EEEFE3] px-3 py-1 text-xs font-bold text-[#17794F]">{operationLabels[log.operation] || "سایر عملیات"}</span></td>
-                      <td className="max-w-[260px] whitespace-normal px-4 py-4 text-xs leading-6">{log.reason || "—"}</td>
+                    const opStyle = log.operation === "INSERT" ? "bg-[#EAF3ED] text-[#187A4F]" : log.operation === "DELETE" ? "bg-[#FFF0EC] text-[#C65A45]" : "bg-[#FFF3E8] text-[#A96E32]";
+                    const OpIcon = log.operation === "INSERT" ? PlusCircle : log.operation === "DELETE" ? Trash2 : Pencil;
+                    return <tr key={log.id} className="align-top transition hover:bg-[#FBFDFC]">
+                      <td className="whitespace-nowrap px-4 py-4 text-xs leading-6 text-[#68756D]"><span className="inline-flex items-center gap-1.5"><Clock3 size={13} className="text-[#87938B]"/>{formatDate(log.created_at)}</span></td>
+                      <td className="px-4 py-4"><div className="flex items-center gap-2.5"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F1F6F2] text-[#187A4F]"><UserRound size={17}/></span><div><div className="font-bold">{actor?.full_name || "کاربر نامشخص"}</div><div className="mt-1 text-[11px] text-[#87938B]" dir="ltr">{actor?.username ? "@"+actor.username : "—"}</div></div></div></td>
+                      <td className="px-4 py-4"><span className="inline-flex rounded-lg bg-[#F1F6F2] px-2.5 py-1.5 text-xs font-semibold text-[#40564C]">{entityLabels[log.entity_type] || "سایر اطلاعات"}</span></td>
+                      <td className="px-4 py-4"><span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold ${opStyle}`}><OpIcon size={13}/>{operationLabels[log.operation] || "سایر عملیات"}</span></td>
+                      <td className="max-w-[250px] whitespace-normal px-4 py-4 text-xs leading-6 text-[#68756D]">{log.reason || "—"}</td>
                       <td className="px-4 py-4">
-                        <details className="min-w-[180px]">
-                          <summary className="cursor-pointer whitespace-nowrap text-xs font-bold text-[#17794F]">مشاهده داده‌های قبل و بعد</summary>
-                          <div className="mt-3 grid min-w-[560px] gap-3 rounded-xl bg-[#F7F8F4] p-3 md:grid-cols-2">
-                            <div><h3 className="mb-2 text-xs font-bold">داده‌های قبل</h3><pre dir="rtl" className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-white p-3 text-[11px] leading-6">{prettyData(log.old_data)}</pre></div>
-                            <div><h3 className="mb-2 text-xs font-bold">داده‌های بعد</h3><pre dir="rtl" className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-white p-3 text-[11px] leading-6">{prettyData(log.new_data)}</pre></div>
+                        <details className="min-w-[170px] group">
+                          <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg border border-[#187A4F]/20 bg-[#F4F9F5] px-3 py-2 text-xs font-bold text-[#187A4F] transition hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]"><FileSearch size={14}/> مقایسه قبل و بعد <ChevronDown size={14} className="transition group-open:rotate-180"/></summary>
+                          <div className="mt-3 grid min-w-[560px] gap-3 rounded-xl border border-[#1A3637]/10 bg-[#F7FAF7] p-3 md:grid-cols-2">
+                            <div><h3 className="mb-2 flex items-center gap-2 text-xs font-bold text-[#68756D]"><span className="h-2 w-2 rounded-full bg-[#D69A58]"/> داده‌های پیشین</h3><pre dir="rtl" className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[#1A3637]/[0.07] bg-white p-3 text-[11px] leading-6 text-[#40564C]">{prettyData(log.old_data)}</pre></div>
+                            <div><h3 className="mb-2 flex items-center gap-2 text-xs font-bold text-[#187A4F]"><span className="h-2 w-2 rounded-full bg-[#187A4F]"/> داده‌های جدید</h3><pre dir="rtl" className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[#1A3637]/[0.07] bg-white p-3 text-[11px] leading-6 text-[#40564C]">{prettyData(log.new_data)}</pre></div>
                           </div>
                         </details>
                       </td>
@@ -175,6 +201,7 @@ export default function AuditPage() {
                 </tbody>
               </table>
             </div>}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1A3637]/[0.07] bg-[#FBFDFC] px-4 py-3 text-[11px] text-[#87938B] sm:px-5"><span>نمایش حداکثر ۱۰۰۰ رویداد اخیر</span><span className="inline-flex items-center gap-1.5"><ShieldCheck size={13} className="text-[#187A4F]"/> دسترسی محدود به مدیرکل</span></div>
         </section>
       </div>
     </main>
