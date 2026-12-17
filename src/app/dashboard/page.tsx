@@ -346,25 +346,33 @@ export default function DashboardPage() {
             </Link>
           </header>
           {meetings.length===0 ? <p className="p-8 text-center text-sm text-[#718078]">جلسه‌ای برای نمایش وجود ندارد.</p> : (
-            <div className="divide-y divide-[#EDF1ED]">
-              {meetings.map(m=><div key={m.id} className="grid min-w-0 grid-cols-2 gap-3 px-4 py-4 sm:px-5 xl:grid-cols-4">
-                <div className="min-w-0 rounded-xl bg-[#F7FAF7] px-3 py-2.5">
-                  <span className="block text-[10px] font-semibold text-[#829087]">تاریخ جلسه</span>
-                  <span className="mt-1.5 block break-words text-xs font-extrabold leading-6 text-[#315B48]">{dateLabel(m.meeting_date)}</span>
-                </div>
-                <div className="min-w-0 rounded-xl bg-[#F7FAF7] px-3 py-2.5">
-                  <span className="block text-[10px] font-semibold text-[#829087]">ساعت شروع</span>
-                  <span className="mt-1.5 block text-xs font-extrabold leading-6 tabular-nums text-[#315B48]">{m.start_time.slice(0,5)}</span>
-                </div>
-                <div className="min-w-0 rounded-xl bg-[#F7FAF7] px-3 py-2.5">
-                  <span className="block text-[10px] font-semibold text-[#829087]">عنوان جلسه</span>
-                  <p className="mt-1.5 break-words text-xs font-extrabold leading-6 text-[#263F36]">{m.subject}</p>
-                </div>
-                <div className="min-w-0 rounded-xl bg-[#F7FAF7] px-3 py-2.5">
-                  <span className="block text-[10px] font-semibold text-[#829087]">وضعیت</span>
-                  <span className={`mt-1.5 inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-[10px] font-bold leading-5 ${["rejected","cancelled"].includes(m.status)?"bg-[#FFF0EB] text-[#B94E39]":["completed","closed"].includes(m.status)?"bg-[#EAF4ED] text-[#187A4F]":"bg-[#EDF1ED] text-[#64756B]"}`}>{statusLabels[m.status]||"وضعیت نامشخص"}</span>
-                </div>
-              </div>)}
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[620px] table-fixed border-collapse text-right" aria-label="فهرست جلسات ثبت‌شده">
+                <colgroup>
+                  <col className="w-[20%]"/>
+                  <col className="w-[14%]"/>
+                  <col className="w-[43%]"/>
+                  <col className="w-[23%]"/>
+                </colgroup>
+                <thead className="bg-[#F7FAF7]">
+                  <tr className="border-b border-[#E5ECE6]">
+                    <th scope="col" className="px-5 py-3.5 text-[11px] font-extrabold text-[#65766B]">تاریخ جلسه</th>
+                    <th scope="col" className="px-4 py-3.5 text-[11px] font-extrabold text-[#65766B]">ساعت شروع</th>
+                    <th scope="col" className="px-5 py-3.5 text-[11px] font-extrabold text-[#65766B]">عنوان جلسه</th>
+                    <th scope="col" className="px-5 py-3.5 text-[11px] font-extrabold text-[#65766B]">وضعیت</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EDF1ED]">
+                  {meetings.map(m=><tr key={m.id} className="transition-colors duration-150 hover:bg-[#F9FBF9]">
+                    <td className="whitespace-nowrap px-5 py-4 text-xs font-bold tabular-nums text-[#315B48]">{dateLabel(m.meeting_date)}</td>
+                    <td className="whitespace-nowrap px-4 py-4 text-xs font-semibold tabular-nums text-[#536B5D]">{m.start_time.slice(0,5)}</td>
+                    <td className="px-5 py-4 text-xs font-extrabold leading-6 text-[#263F36]"><span className="line-clamp-2 break-words">{m.subject}</span></td>
+                    <td className="px-5 py-4">
+                      <span className={"inline-flex max-w-full items-center whitespace-nowrap rounded-full px-3 py-1.5 text-[10px] font-bold leading-5 " + (["rejected","cancelled"].includes(m.status) ? "bg-[#FFF0EB] text-[#B94E39]" : ["completed","closed"].includes(m.status) ? "bg-[#EAF4ED] text-[#187A4F]" : "bg-[#EDF1ED] text-[#64756B]")}>{statusLabels[m.status]||"وضعیت نامشخص"}</span>
+                    </td>
+                  </tr>)}
+                </tbody>
+              </table>
             </div>
           )}
         </article>
