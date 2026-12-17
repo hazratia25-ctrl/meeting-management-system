@@ -6,7 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bell, BriefcaseBusiness, CalendarDays, Check, ChevronDown, LogOut,
-  Mail, MessageCircle, RefreshCw, Settings, ShieldCheck, UserRound, X,
+  Mail, MessageCircleMore, RefreshCw, Settings, ShieldCheck, UserRound, X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import CopyButton from "@/components/copy-button";
@@ -396,22 +396,43 @@ export default function ProfilePage() {
 
         <section className="relative overflow-hidden rounded-[30px] border border-[#D7DDD7] bg-white shadow-[0_14px_35px_rgba(26,54,55,0.10)]">
           <div className="h-2.5 bg-[#07584E]" />
-          <div className="relative isolate min-h-[230px] overflow-hidden bg-[#FFF0EA] px-5 py-7 sm:min-h-[250px] sm:px-9 sm:py-8">
-            <svg aria-hidden="true" viewBox="0 0 640 260" preserveAspectRatio="none" className="pointer-events-none absolute inset-y-0 left-0 h-full w-[58%] opacity-80">
-              <path d="M-20 190 C120 145 142 175 235 95 C300 40 350 10 430 35 C355 62 335 125 270 163 C200 205 125 198 -20 232Z" fill="#F8D8CD" opacity=".58" />
-              <path d="M-20 215 C115 160 185 214 270 170 C360 120 430 120 660 170 L660 270 L-20 270Z" fill="#F9CBB9" opacity=".35" />
-              <path d="M-20 232 C115 192 180 222 270 190 C390 145 485 150 660 192" fill="none" stroke="#F3B9A5" strokeWidth="3" opacity=".45" />
+          <div className="relative isolate min-h-[190px] overflow-hidden bg-[#FFF0EA] px-4 py-5 sm:min-h-[210px] sm:px-7 sm:py-6">
+            <svg aria-hidden="true" viewBox="0 0 1000 260" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
+              <defs>
+                <linearGradient id="profile-wave-fill" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#F4BFAE" stopOpacity=".34" />
+                  <stop offset="34%" stopColor="#F8D9CF" stopOpacity=".48" />
+                  <stop offset="68%" stopColor="#F7D8CF" stopOpacity=".28" />
+                  <stop offset="100%" stopColor="#F7D8CF" stopOpacity=".035" />
+                </linearGradient>
+                <linearGradient id="profile-wave-line" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#F1AA94" stopOpacity=".34" />
+                  <stop offset="55%" stopColor="#F2BBA9" stopOpacity=".28" />
+                  <stop offset="100%" stopColor="#F2BBA9" stopOpacity=".025" />
+                </linearGradient>
+                <radialGradient id="profile-wave-haze" cx="73%" cy="52%" r="53%">
+                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity=".16" />
+                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+                </radialGradient>
+                <filter id="profile-wave-blur" x="-10%" y="-20%" width="120%" height="140%">
+                  <feGaussianBlur stdDeviation="7" />
+                </filter>
+              </defs>
+              <path d="M-35 178 C100 133 153 181 267 119 C360 68 401 13 516 35 C630 57 676 129 790 145 C873 157 946 137 1035 151 L1035 260 L-35 260Z" fill="url(#profile-wave-fill)" filter="url(#profile-wave-blur)" />
+              <path d="M-35 210 C106 159 167 222 309 178 C436 139 502 150 632 176 C770 203 884 177 1035 202 L1035 260 L-35 260Z" fill="#F6CABB" opacity=".20" />
+              <path d="M-35 231 C100 190 183 228 284 191 C402 148 479 145 596 166 C731 189 868 180 1035 190" fill="none" stroke="url(#profile-wave-line)" strokeWidth="5" filter="url(#profile-wave-blur)" />
+              <path d="M-35 232 C111 196 179 226 285 194 C403 157 493 154 608 174 C744 198 874 187 1035 198" fill="none" stroke="url(#profile-wave-line)" strokeWidth="2.5" />
+              <rect width="1000" height="260" fill="url(#profile-wave-haze)" />
             </svg>
-            <svg aria-hidden="true" viewBox="0 0 190 190" className="pointer-events-none absolute bottom-5 left-5 h-28 w-28 sm:bottom-7 sm:left-8 sm:h-36 sm:w-36">
-              <path d="M89 151 C37 126 22 82 35 48 C72 48 101 88 89 151Z" fill="#16866B" opacity=".86" />
-              <path d="M91 150 C97 85 127 43 171 30 C176 82 147 133 91 150Z" fill="#179875" opacity=".88" />
-              <path d="M91 154 C118 113 155 100 183 105 C170 145 132 166 91 154Z" fill="#F39A75" opacity=".62" />
-              <path d="M90 154 C75 124 64 101 60 81" fill="none" stroke="#D8EEE3" strokeWidth="3" opacity=".55" />
+            <svg aria-hidden="true" viewBox="0 0 220 190" className="pointer-events-none absolute bottom-4 left-4 h-28 w-32 sm:bottom-5 sm:left-7 sm:h-32 sm:w-40">
+              <path d="M105 151 C68 137 35 111 27 82 C64 74 99 104 105 151Z" fill="#16866B" />
+              <path d="M105 151 C99 100 116 48 165 17 C190 62 160 124 105 151Z" fill="#179875" />
+              <path d="M105 153 C133 113 177 91 207 104 C193 145 151 165 105 153Z" fill="#F39A75" />
             </svg>
 
-            <div className="relative z-10 flex min-h-[175px] flex-col items-center justify-center gap-5 sm:min-h-[190px] sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-              <div className="flex min-w-0 flex-1 flex-row items-center gap-4 sm:gap-6">
-                <div className="relative h-28 w-28 shrink-0 rounded-full border-[5px] border-white bg-white p-1 shadow-[0_0_0_4px_#16836A] sm:h-40 sm:w-40">
+            <div className="relative z-10 flex min-h-[148px] flex-col items-center justify-center gap-4 sm:min-h-[164px] sm:flex-row sm:items-center sm:justify-between sm:gap-5">
+              <div className="flex min-w-0 flex-1 flex-row items-center gap-3 sm:gap-5">
+                <div className="relative h-24 w-24 shrink-0 rounded-full border-[4px] border-white bg-white p-1 shadow-[0_0_0_3px_#16836A] sm:h-32 sm:w-32">
                   <div className="relative h-full w-full overflow-hidden rounded-full bg-[#E4E8E8]">
                     {avatarUrl ? (
                       <Image src={avatarUrl} alt={"تصویر پروفایل " + (fullName || "کاربر")} fill unoptimized sizes="160px" className="object-cover" />
@@ -420,57 +441,59 @@ export default function ProfilePage() {
                     )}
                   </div>
                   {baleConnected && (
-                    <span className="absolute -bottom-1 -right-1 flex h-10 w-10 items-center justify-center rounded-full border-[4px] border-white bg-[#19B45B] text-white shadow-sm sm:h-12 sm:w-12" title="متصل به بله">
-                      <Check size={25} strokeWidth={3.5} />
+                    <span className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-[4px] border-white bg-[#19B45B] text-white shadow-sm sm:h-10 sm:w-10" title="متصل به بله">
+                      <Check size={21} strokeWidth={3.5} />
                     </span>
                   )}
                 </div>
 
                 <div className="min-w-0 flex-1 text-right">
                   <h2 className="break-words text-2xl font-black leading-tight tracking-tight text-[#07584E] sm:text-3xl lg:text-[2.4rem]">{fullName || "کاربر سامانه"}</h2>
-                  <p className="mt-2 text-base font-bold text-[#687A7A] sm:text-xl">{roleLabel}</p>
-                  <div className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-2xl border border-[#BFE3CF] bg-[#DDF2E5] px-4 py-2.5 text-sm font-black text-[#07584E] shadow-sm" aria-live="polite">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <p className="text-base font-bold text-[#687A7A] sm:text-lg">{roleLabel}</p>
+                    <p className="text-base font-bold text-[#687A7A] sm:text-lg" dir="ltr">@{profile?.username || "…"}</p>
+                  </div>
+                  <div className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-2xl border border-[#BFE3CF] bg-[#DDF2E5] px-4 py-2 text-sm font-black text-[#07584E] shadow-sm" aria-live="polite">
                     {!baleStatusLoaded ? <RefreshCw size={18} className="animate-spin text-[#71807D]" /> : baleConnected ? <Check size={20} strokeWidth={3} className="text-[#139B50]" /> : <span className="h-2.5 w-2.5 rounded-full bg-[#D97757]" />}
                     {!baleStatusLoaded ? "در حال بررسی اتصال…" : baleConnected ? "متصل به بله" : "اتصال بله برقرار نیست"}
                   </div>
-                  <p className="mt-2 text-xs font-medium text-[#71807D]" dir="ltr">@{profile?.username || "…"}</p>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 divide-y divide-[#DDE3DF] bg-white px-4 py-4 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:divide-x-reverse sm:px-5 sm:py-5">
-            <div className="flex min-h-[92px] items-center gap-4 px-3 py-3 sm:px-5">
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#E3F2EA] text-[#07584E]"><Mail size={31} strokeWidth={2.2} /></span>
-              <div className="min-w-0"><p className="text-sm font-bold text-[#728080]">ایمیل</p><p className="mt-2 break-all text-sm font-semibold text-[#1A3637]" dir="ltr">{email || "ثبت نشده"}</p></div>
+          <div className="grid grid-cols-1 divide-y divide-[#DDE3DF] bg-white px-3 py-3 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:divide-x-reverse sm:px-4 sm:py-4">
+            <div className="flex min-h-[78px] items-center gap-3 px-2 py-2 sm:px-4">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#E3F2EA] text-[#07584E]"><Mail size={31} strokeWidth={2.2} /></span>
+              <div className="min-w-0"><p className="text-base font-bold text-[#728080] sm:text-lg">ایمیل</p><p className="mt-1.5 break-all text-base font-bold text-[#1A3637] sm:text-lg" dir="ltr">{email || "ثبت نشده"}</p></div>
             </div>
-            <div className="flex min-h-[92px] items-center gap-4 border-[#DDE3DF] px-3 py-3 sm:px-5">
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#E3F2EA] text-[#07584E]"><BriefcaseBusiness size={31} strokeWidth={2.1} /></span>
-              <div className="min-w-0"><p className="text-sm font-bold text-[#728080]">سمت سازمانی</p><p className="mt-2 text-sm font-bold text-[#1A3637]">{roleLabel}</p></div>
+            <div className="flex min-h-[78px] items-center gap-3 border-[#DDE3DF] px-2 py-2 sm:px-4">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#E3F2EA] text-[#07584E]"><BriefcaseBusiness size={31} strokeWidth={2.1} /></span>
+              <div className="min-w-0"><p className="text-base font-bold text-[#728080] sm:text-lg">سمت سازمانی</p><p className="mt-1.5 text-base font-black text-[#1A3637] sm:text-lg">{roleLabel}</p></div>
             </div>
-            <div className="flex min-h-[92px] items-center gap-4 px-3 py-3 sm:px-5">
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#E3F2EA] text-[#07584E]"><CalendarDays size={31} strokeWidth={2.1} /></span>
-              <div className="min-w-0"><p className="text-sm font-bold text-[#728080]">عضویت از</p><p className="mt-2 text-sm font-bold text-[#1A3637]" dir="ltr">{formattedCreatedAt}</p></div>
+            <div className="flex min-h-[78px] items-center gap-3 px-2 py-2 sm:px-4">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#E3F2EA] text-[#07584E]"><CalendarDays size={31} strokeWidth={2.1} /></span>
+              <div className="min-w-0"><p className="text-base font-bold text-[#728080] sm:text-lg">عضویت از</p><p className="mt-1.5 text-base font-black text-[#1A3637] sm:text-lg" dir="ltr">{formattedCreatedAt}</p></div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 border-t border-[#E8ECE8] bg-white p-4 sm:grid-cols-4 sm:gap-4 sm:px-5 sm:py-5">
-            <button type="button" onClick={() => setLogoutConfirmOpen(true)} className="relative flex min-h-[76px] items-center justify-center gap-3 rounded-[22px] bg-[#FAD8CE] px-3 py-4 text-base font-black text-[#8F251B] transition hover:bg-[#F6C9BC] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F26240]/20 sm:min-h-[88px] sm:text-lg">
-              <LogOut size={34} strokeWidth={2.2} />
+          <div className="grid grid-cols-2 gap-2 border-t border-[#E8ECE8] bg-white p-3 sm:grid-cols-4 sm:gap-3 sm:px-4 sm:py-4">
+            <button type="button" onClick={() => setLogoutConfirmOpen(true)} className="relative flex min-h-[64px] items-center justify-center gap-2 rounded-[18px] bg-[#FAD8CE] px-2 py-3 text-base font-black text-[#8F251B] transition hover:bg-[#F6C9BC] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F26240]/20 sm:min-h-[72px] sm:text-lg">
+              <LogOut size={30} strokeWidth={2.2} />
               خروج
             </button>
-            <button type="button" onClick={() => router.push("/dashboard/notifications")} className="relative flex min-h-[76px] items-center justify-center gap-3 rounded-[22px] bg-[#E2F1E9] px-3 py-4 text-base font-black text-[#07584E] transition hover:bg-[#D3EBDD] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#17794F]/20 sm:min-h-[88px] sm:text-lg">
-              <Bell size={32} strokeWidth={2} />
+            <button type="button" onClick={() => router.push("/dashboard/notifications")} className="relative flex min-h-[64px] items-center justify-center gap-2 rounded-[18px] bg-[#E2F1E9] px-2 py-3 text-base font-black text-[#07584E] transition hover:bg-[#D3EBDD] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#17794F]/20 sm:min-h-[72px] sm:text-lg">
+              <Bell size={34} strokeWidth={2} />
               اعلان‌ها
-              {unreadNotifications > 0 && <span className="absolute right-3 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-[#F15C3D] px-1.5 text-xs font-black text-white shadow-sm">{Math.min(unreadNotifications, 99).toLocaleString("fa-IR")}</span>}
+              {unreadNotifications > 0 && <span className="absolute left-3 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#F15C3D] px-1.5 text-[11px] font-black text-white shadow-sm">{Math.min(unreadNotifications, 99).toLocaleString("fa-IR")}</span>}
             </button>
-            <button type="button" onClick={() => router.push("/dashboard/chat")} className="relative flex min-h-[76px] items-center justify-center gap-3 rounded-[22px] bg-[#E2F1E9] px-3 py-4 text-base font-black text-[#07584E] transition hover:bg-[#D3EBDD] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#17794F]/20 sm:min-h-[88px] sm:text-lg">
-              <MessageCircle size={32} strokeWidth={2} />
+            <button type="button" onClick={() => router.push("/dashboard/chat")} className="relative flex min-h-[64px] items-center justify-center gap-2 rounded-[18px] bg-[#E2F1E9] px-2 py-3 text-base font-black text-[#07584E] transition hover:bg-[#D3EBDD] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#17794F]/20 sm:min-h-[72px] sm:text-lg">
+              <MessageCircleMore size={34} strokeWidth={2} />
               گفت‌وگو
-              {unreadMessages > 0 && <span className="absolute right-3 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-[#F15C3D] px-1.5 text-xs font-black text-white shadow-sm">{Math.min(unreadMessages, 99).toLocaleString("fa-IR")}</span>}
+              {unreadMessages > 0 && <span className="absolute left-3 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#F15C3D] px-1.5 text-[11px] font-black text-white shadow-sm">{Math.min(unreadMessages, 99).toLocaleString("fa-IR")}</span>}
             </button>
-            <button type="button" onClick={() => setSettingsOpen((open) => !open)} aria-expanded={settingsOpen} aria-controls="profile-settings-panel" className="flex min-h-[76px] items-center justify-center gap-3 rounded-[22px] bg-[#07584E] px-3 py-4 text-base font-black text-white transition hover:bg-[#06483F] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#17794F]/25 sm:min-h-[88px] sm:text-lg">
-              <Settings size={34} strokeWidth={2.1} />
+            <button type="button" onClick={() => setSettingsOpen((open) => !open)} aria-expanded={settingsOpen} aria-controls="profile-settings-panel" className="flex min-h-[64px] items-center justify-center gap-2 rounded-[18px] bg-[#07584E] px-2 py-3 text-base font-black text-white transition hover:bg-[#06483F] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#17794F]/25 sm:min-h-[72px] sm:text-lg">
+              <Settings size={30} strokeWidth={2.1} />
               تنظیمات
               <ChevronDown size={18} className={"transition-transform " + (settingsOpen ? "rotate-180" : "")} />
             </button>
