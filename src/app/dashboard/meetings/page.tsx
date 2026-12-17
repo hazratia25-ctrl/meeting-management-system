@@ -28,10 +28,12 @@ function SectionHeading({
   icon: Icon,
   title,
   description,
+  id,
 }: {
   icon: typeof CalendarDays;
   title: string;
   description: string;
+  id: string;
 }) {
   return (
     <div className="mb-5 flex items-start gap-3">
@@ -39,7 +41,7 @@ function SectionHeading({
         <Icon size={19} strokeWidth={1.9} aria-hidden="true" />
       </span>
       <div className="min-w-0">
-        <h2 className="text-base font-black text-[#1A3637]">{title}</h2>
+        <h2 id={id} className="text-base font-black text-[#1A3637]">{title}</h2>
         <p className="mt-1 text-xs leading-6 text-[#78857C]">{description}</p>
       </div>
     </div>
@@ -181,8 +183,9 @@ export default function NewMeetingPage() {
               icon={FileText}
               title="مشخصات جلسه"
               description="موضوع و اطلاعات پایه جلسه را وارد کنید."
+              id="meeting-details-heading"
             />
-            <h2 id="meeting-details-heading" className="sr-only">مشخصات جلسه</h2>
+            
             <div className="grid gap-4 md:grid-cols-2">
               <label htmlFor="meeting-subject" className="block text-sm font-bold text-[#344C3D] md:col-span-2">
                 موضوع جلسه <span className="text-[#C45C3C]" aria-hidden="true">*</span>
@@ -234,8 +237,9 @@ export default function NewMeetingPage() {
               icon={CalendarDays}
               title="زمان‌بندی جلسه"
               description="تاریخ شمسی و بازه زمانی برگزاری را مشخص کنید."
+              id="meeting-schedule-heading"
             />
-            <h2 id="meeting-schedule-heading" className="sr-only">زمان‌بندی جلسه</h2>
+            
             <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,0.65fr)]">
               <div className="min-w-0 rounded-2xl border border-[#E6EDE7] bg-[#FAFCFA] p-3 sm:p-4">
                 <JalaliDatePicker value={date} onChange={setDate} required />
@@ -290,6 +294,7 @@ export default function NewMeetingPage() {
                 icon={Users}
                 title="مهمانان جلسه"
                 description="نام افراد حاضر در جلسه را اضافه کنید."
+                id="meeting-guests-heading"
               />
               <button
                 type="button"
@@ -300,7 +305,7 @@ export default function NewMeetingPage() {
                 افزودن مهمان
               </button>
             </div>
-            <h2 id="meeting-guests-heading" className="sr-only">مهمانان جلسه</h2>
+            
             <div className="grid gap-3 md:grid-cols-2">
               {guests.map((guest, index) => (
                 <div key={index} className="flex min-w-0 items-center gap-2 rounded-xl border border-[#E8EEE9] bg-[#FAFCFA] p-2">
