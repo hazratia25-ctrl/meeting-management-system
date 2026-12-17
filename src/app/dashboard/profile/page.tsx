@@ -616,10 +616,10 @@ export default function ProfilePage() {
               {usernameHistory.length > 0 && <div className="mt-5 border-t border-[#1A3637]/10 pt-4"><h4 className="text-sm font-bold text-[#1A3637]">سوابق تغییر نام کاربری</h4><div className="mt-3 space-y-2">{usernameHistory.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F5F7F3] px-4 py-3 text-xs"><span dir="ltr" className="font-semibold text-[#1A3637]">{item.old_username} ← {item.new_username}</span><span className="text-[#6B7280]">{new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(item.changed_at))}</span></div>)}</div></div>}
             </section>
 
-            <section className="rounded-2xl border border-[#D7DDD7] bg-white p-4 shadow-sm sm:p-6">
+            <section className="rounded-2xl border border-[#B8DEC7] bg-[#E8F3EC] p-4 shadow-sm sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E7F1F4] text-[#397C8A]"><ShieldCheck size={21} /></span>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#17794F] text-white"><ShieldCheck size={21} /></span>
                   <div className="min-w-0">
                     <h3 className="text-base font-black text-[#1A3637]">اتصال حساب بله</h3>
                     <p className="mt-1 max-w-xl text-xs leading-6 text-[#6B7280]">برای دریافت اعلان‌های شخصی و امکان بازیابی رمز، حساب بله خود را به‌صورت امن متصل کنید.</p>
