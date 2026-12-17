@@ -150,6 +150,13 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   const visibleItems = navItems.filter((item) => role && (!item.roles || item.roles.includes(role)));
   const activeRole = role ? roleLabels[role] : "در حال بررسی";
+  const currentPageLabel = pathname === "/dashboard"
+    ? "نمای کلی"
+    : pathname.startsWith("/dashboard/meetings/") && pathname !== "/dashboard/meetings/list"
+      ? pathname.includes("/reports") ? "گزارش جلسه" : "جزئیات جلسه"
+      : visibleItems
+          .filter((item) => pathname === item.href || pathname.startsWith(item.href + "/"))
+          .sort((a, b) => b.href.length - a.href.length)[0]?.label || "فضای کاربری";
 
   // Warm the most frequently used role-authorized routes before navigation.
   useEffect(() => {
@@ -249,12 +256,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="min-h-screen lg:mr-[272px]">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#1A3537]/10 bg-white/95 px-4 backdrop-blur-md sm:px-6">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setMobileOpen(true)} aria-label="باز کردن منو" className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#1A3537]/10 bg-white text-[#1A3537] lg:hidden"><Menu size={18}/></button>
-            <div><p className="text-sm font-black">پنل مدیریت و پیگیری</p><p className="mt-0.5 text-[10px] text-[#818169]">سامانه سامان‌دهی و مدیریت جلسات</p></div>
+        <header className="sticky top-0 z-30 grid h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center border-b border-[#1A3537]/10 bg-white/95 px-3 backdrop-blur-md sm:px-6">
+          <div className="flex items-center justify-start">
+            <button onClick={() => setMobileOpen(true)} aria-label="باز کردن منو" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#1A3537]/10 bg-white text-[#1A3637] transition hover:bg-[#F4F8F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 lg:hidden"><Menu size={18}/></button>
           </div>
-          <Link href="/dashboard/chat" className="inline-flex items-center gap-2 rounded-lg bg-[#EEEFE3] px-3 py-2 text-xs font-bold text-[#17794F] transition hover:bg-[#17794F] hover:text-white">
+          <div className="min-w-0 px-2 text-center" aria-label="عنوان و بخش جاری سامانه">
+            <p className="truncate text-[13px] font-black tracking-tight text-[#1A3637] sm:text-[15px]">سامانه سامان‌دهی و مدیریت جلسات</p>
+            <p className="mt-0.5 truncate text-[10px] font-semibold text-[#718078] sm:text-[11px]" aria-live="polite">{currentPageLabel}</p>
+          </div>
+          <Link href="/dashboard/chat" className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#EEEFE3] px-2.5 py-2 text-[10px] font-bold text-[#17794F] transition hover:bg-[#17794F] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 sm:gap-2 sm:px-3 sm:text-xs">
             <span className="relative inline-flex h-4 w-4 items-center justify-center">
               <MessageCircle size={15}/>
               {unreadMessages > 0 && <UnreadPulse ringClass="ring-[#EEEFE3]"/>}
