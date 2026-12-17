@@ -22,6 +22,38 @@ const dateLabel=(value:string)=>new Intl.DateTimeFormat("fa-IR-u-ca-persian",{da
 const dateTimeLabel=(value:string)=>new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(value));
 const shortTime=(value:string|null)=>value?value.slice(0,5):"ثبت نشده";
 
+function IconFileTypePdf() {
+ return <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e8604c" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+  <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+  <path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4" />
+  <path d="M5 18h1.5a1.5 1.5 0 0 0 0 -3h-1.5v6" />
+  <path d="M17 18h2" />
+  <path d="M20 15h-3v6" />
+  <path d="M11 15v6h1a2 2 0 0 0 2 -2v-2a2 2 0 0 0 -2 -2h-1" />
+ </svg>;
+}
+
+function IconFileTypeXls() {
+ return <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e8604c" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+  <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+  <path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4" />
+  <path d="M4 15l4 6" />
+  <path d="M4 21l4 -6" />
+  <path d="M17 20.25c0 .414 .336 .75 .75 .75h1.25a1 1 0 0 0 1 -1v-1a1 1 0 0 0 -1 -1h-1a1 1 0 0 1 -1 -1v-1a1 1 0 0 1 1 -1h1.25a.75 .75 0 0 1 .75 .75" />
+  <path d="M11 15v6h3" />
+ </svg>;
+}
+
+function IconFileTypeCsv() {
+ return <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e8604c" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+  <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+  <path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4" />
+  <path d="M7 16.5a1.5 1.5 0 0 0 -3 0v3a1.5 1.5 0 0 0 3 0" />
+  <path d="M10 20.25c0 .414 .336 .75 .75 .75h1.25a1 1 0 0 0 1 -1v-1a1 1 0 0 0 -1 -1h-1a1 1 0 0 1 -1 -1v-1a1 1 0 0 1 1 -1h1.25a.75 .75 0 0 1 .75 .75" />
+  <path d="M16 15l2 6l2 -6" />
+ </svg>;
+}
+
 export default function ExportsPage(){
  const router=useRouter();
  const [rows,setRows]=useState<Meeting[]>([]);
@@ -165,9 +197,9 @@ export default function ExportsPage(){
     <label className="text-sm font-bold">وضعیت جلسه<select value={status} onChange={e=>{setStatus(e.target.value);setPreviewOpen(false);}} className="mt-2 w-full rounded-xl border bg-white px-3 py-3 font-normal"><option value="all">همه وضعیت‌ها</option>{Object.entries(statusLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
     <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><span className="me-auto text-sm text-[#68756D]">{faNumber(filtered.length)} جلسه، {faNumber(visibleGuests.length)} مهمان و {faNumber(visibleActions.length)} اقدام</span>
      <button disabled={busy||loading} onClick={()=>{setPreviewOpen(true);setError("");}} className="rounded-xl border border-[#17794F]/30 bg-white px-5 py-3 text-sm font-bold text-[#17794F] disabled:opacity-50">مشاهده پیش‌نمایش</button>
-     <button disabled={busy||loading||!previewOpen} onClick={()=>void exportCsv()} className="rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">دریافت CSV</button>
-     <button disabled={busy||loading||!previewOpen} onClick={()=>void exportXlsx()} className="rounded-xl bg-[#1A3537] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">دریافت Excel</button>
-     <button disabled={busy||loading||!previewOpen} onClick={()=>void exportPdf()} className="rounded-xl border border-[#17794F]/30 bg-[#EEEFE3] px-5 py-3 text-sm font-bold text-[#17794F] disabled:opacity-40">ذخیره PDF</button>
+     <button type="button" aria-label="دریافت CSV" title="دریافت CSV" disabled={busy||loading||!previewOpen} onClick={()=>void exportCsv()} className="inline-flex size-10 items-center justify-center rounded-lg border-0 bg-transparent p-0 transition-opacity duration-200 hover:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-30"><IconFileTypeCsv /></button>
+     <button type="button" aria-label="دریافت اکسل" title="دریافت اکسل" disabled={busy||loading||!previewOpen} onClick={()=>void exportXlsx()} className="inline-flex size-10 items-center justify-center rounded-lg border-0 bg-transparent p-0 transition-opacity duration-200 hover:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-30"><IconFileTypeXls /></button>
+     <button type="button" aria-label="دریافت PDF" title="دریافت PDF" disabled={busy||loading||!previewOpen} onClick={()=>void exportPdf()} className="inline-flex size-10 items-center justify-center rounded-lg border-0 bg-transparent p-0 transition-opacity duration-200 hover:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-30"><IconFileTypePdf /></button>
     </div>
    </section>
    <section className="mt-8">
