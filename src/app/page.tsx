@@ -81,10 +81,10 @@ export default function HomePage() {
               {features.map((feature, index) => {
                 const FeatureIcon = [CalendarDays, ListChecks, ShieldCheck][index];
                 return (
-                  <article key={feature.number} className={\`group relative isolate overflow-hidden rounded-[1.65rem] border \${feature.border} \${feature.surface} p-6 shadow-[0_8px_28px_rgba(26,53,55,0.045)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_18px_42px_rgba(26,53,55,0.10)] motion-reduce:transform-none motion-reduce:transition-none sm:p-7\`}>
+                  <article key={feature.number} className={`group relative isolate overflow-hidden rounded-[1.65rem] border ${feature.border} ${feature.surface} p-6 shadow-[0_8px_28px_rgba(26,53,55,0.045)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_18px_42px_rgba(26,53,55,0.10)] motion-reduce:transform-none motion-reduce:transition-none sm:p-7`}>
                     <span aria-hidden="true" className="pointer-events-none absolute -left-8 -top-10 -z-10 h-36 w-36 rounded-full bg-white/55 blur-2xl transition-transform duration-500 group-hover:scale-125 motion-reduce:transition-none" />
                     <div className="flex items-start justify-between gap-4">
-                      <span className={\`inline-flex h-14 w-14 items-center justify-center rounded-2xl \${feature.numberTone} shadow-sm ring-1 ring-black/[0.03]\`}>
+                      <span className={`inline-flex h-14 w-14 items-center justify-center rounded-2xl ${feature.numberTone} shadow-sm ring-1 ring-black/[0.03]`}>
                         <FeatureIcon size={25} strokeWidth={1.8} aria-hidden="true" />
                       </span>
                       <span className="rounded-full border border-white/80 bg-white/75 px-3 py-1 text-[11px] font-black tracking-wide text-[#718078]">{feature.number}</span>
