@@ -245,19 +245,53 @@ export default function ActionManagementPage() {
                     </span>
                     <div><h3 className="text-sm font-black text-[#1A3637]">زمان‌بندی و مسئولیت</h3><p className="mt-0.5 text-xs text-[#68756D]">تعیین مهلت، اولویت و کارشناس پیگیری</p></div>
                   </div>
-                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    <div className="text-sm font-bold text-[#1A3637]">تاریخ مهلت انجام<div className="mt-2"><JalaliDatePicker value={dueDate} onChange={setDueDate} /></div></div>
-                    <label className="block text-sm font-bold text-[#1A3637]">ساعت تحویل<div className="mt-2"><TimePicker value={dueTime || null} onChange={(value) => setDueTime(value || "")} step={5}/></div></label>
-                    <label className="block text-sm font-bold text-[#1A3637]">اولویت
-                      <select value={priority} onChange={(e) => setPriority(e.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-[#1A3637]/15 bg-white px-3 py-3 text-sm font-normal outline-none transition focus:border-[#187A4F] focus:ring-2 focus:ring-[#187A4F]/15">
-                        <option value="urgent">فوری</option><option value="high">بالا</option><option value="normal">عادی</option><option value="low">پایین</option>
-                      </select>
-                    </label>
-                    <label className="block text-sm font-bold text-[#1A3637] md:col-span-2 lg:col-span-1">کارشناس پیگیری
-                      <select required value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-[#1A3637]/15 bg-white px-3 py-3 text-sm font-normal outline-none transition focus:border-[#187A4F] focus:ring-2 focus:ring-[#187A4F]/15">
-                        <option value="">انتخاب مسئول</option>{experts.map((item) => <option key={item.user_id} value={item.user_id}>{item.full_name}</option>)}
-                      </select>
-                    </label>
+                  <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,0.65fr)]">
+                    <div className="min-w-0 rounded-2xl border border-[#E6EDE7] bg-[#FAFCFA] p-3 sm:p-4">
+                      <div className="mb-3 flex items-center gap-2 text-sm font-bold text-[#344C3D]">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EAF3ED] text-[#187A4F]">
+                          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.8"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17" strokeLinecap="round"/></svg>
+                        </span>
+                        تاریخ مهلت انجام
+                      </div>
+                      <JalaliDatePicker value={dueDate} onChange={setDueDate} />
+                    </div>
+
+                    <div className="grid content-start gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                      <div className="rounded-2xl border border-[#E6EDE7] bg-[#FAFCFA] p-4">
+                        <label htmlFor="action-due-time" className="flex cursor-pointer items-center gap-2 text-sm font-bold text-[#344C3D]">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EAF3ED] text-[#187A4F]">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2" strokeLinecap="round"/></svg>
+                          </span>
+                          ساعت تحویل
+                        </label>
+                        <div className="mt-3"><TimePicker id="action-due-time" value={dueTime || null} onChange={(value) => setDueTime(value || "")} step={5} className="w-full" /></div>
+                        <p className="mt-2 text-[11px] leading-5 text-[#849087]">زمان نهایی انجام اقدام را تعیین کنید.</p>
+                      </div>
+
+                      <div className="rounded-2xl border border-[#E6EDE7] bg-[#FAFCFA] p-4">
+                        <label htmlFor="action-priority" className="flex items-center gap-2 text-sm font-bold text-[#344C3D]">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFF1EB] text-[#C45C3C]">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.8"><path d="M5 21V4m0 1h12l-2.5 3L17 11H5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                          </span>
+                          اولویت
+                        </label>
+                        <select id="action-priority" value={priority} onChange={(e) => setPriority(e.target.value)} className="mt-3 min-h-12 w-full rounded-xl border border-[#DCE5DE] bg-white px-3 py-3 text-sm font-normal text-[#1A3637] outline-none transition hover:border-[#B9CDBF] focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10">
+                          <option value="urgent">فوری</option><option value="high">بالا</option><option value="normal">عادی</option><option value="low">پایین</option>
+                        </select>
+                      </div>
+
+                      <div className="rounded-2xl border border-[#E6EDE7] bg-[#FAFCFA] p-4 sm:col-span-2 lg:col-span-1">
+                        <label htmlFor="action-assignee" className="flex items-center gap-2 text-sm font-bold text-[#344C3D]">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EAF3ED] text-[#187A4F]">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0m2-10h5m-2.5-2.5v5" strokeLinecap="round"/></svg>
+                          </span>
+                          کارشناس پیگیری
+                        </label>
+                        <select id="action-assignee" required value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className="mt-3 min-h-12 w-full rounded-xl border border-[#DCE5DE] bg-white px-3 py-3 text-sm font-normal text-[#1A3637] outline-none transition hover:border-[#B9CDBF] focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10">
+                          <option value="">انتخاب مسئول</option>{experts.map((item) => <option key={item.user_id} value={item.user_id}>{item.full_name}</option>)}
+                        </select>
+                      </div>
+                    </div>
                   </div>
                 </section>
 
