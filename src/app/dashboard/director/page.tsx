@@ -104,7 +104,6 @@ export default function DirectorDashboardPage() {
           </div>
           <div className="relative mt-6 flex flex-wrap items-center gap-2 text-xs text-white/65">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5"><ShieldCheck size={14} /> دسترسی مدیرکل</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5"><RefreshCw size={13} /> همگام‌سازی بلادرنگ</span>
           </div>
         </header>
 
