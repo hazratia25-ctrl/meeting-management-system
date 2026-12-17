@@ -454,7 +454,7 @@ export default function ProfilePage() {
                     <p className="text-base font-bold text-[#687A7A] sm:text-lg" dir="ltr">@{profile?.username || "…"}</p>
                   </div>
                   <div className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-2xl border border-[#BFE3CF] bg-[#DDF2E5] px-4 py-2 text-sm font-black text-[#07584E] shadow-sm" aria-live="polite">
-                    {!baleStatusLoaded ? <RefreshCw size={18} className="animate-spin text-[#71807D]" /> : baleConnected ? <Check size={20} strokeWidth={3} className="text-[#139B50]" /> : <span className="h-2.5 w-2.5 rounded-full bg-[#D97757]" />}
+                    {!baleStatusLoaded ? <RefreshCw size={18} className="animate-spin text-[#71807D]" /> : baleConnected ? <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#19B45B] text-white shadow-sm"><Check size={17} strokeWidth={3.5} /></span> : <span className="h-2.5 w-2.5 rounded-full bg-[#D97757]" />}
                     {!baleStatusLoaded ? "در حال بررسی اتصال…" : baleConnected ? "متصل به بله" : "اتصال بله برقرار نیست"}
                   </div>
                 </div>
