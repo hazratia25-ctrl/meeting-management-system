@@ -25,12 +25,18 @@ export default function ChatPage() {
   const [selectedId, setSelectedId] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
+  const [roomSearch, setRoomSearch] = useState("");
+  const [contactSearch, setContactSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const { setError } = useAlertMessages();
 
   const contactById = useMemo(() => new Map(contacts.map((c) => [c.user_id, c])), [contacts]);
   const selected = conversations.find((c) => c.id === selectedId) || null;
+  const normalizedRoomSearch = roomSearch.trim().toLocaleLowerCase("fa");
+  const normalizedContactSearch = contactSearch.trim().toLocaleLowerCase("fa");
+  const visibleConversations = conversations.filter((room) => conversationName(room).toLocaleLowerCase("fa").includes(normalizedRoomSearch));
+  const visibleContacts = contacts.filter((person) => person.full_name.toLocaleLowerCase("fa").includes(normalizedContactSearch) || (roleLabels[person.role] || "کاربر").toLocaleLowerCase("fa").includes(normalizedContactSearch));
   const conversationName = (conversation: Conversation) => {
     if (conversation.kind === "group") return conversation.title || "گفت‌وگوی عمومی";
     const other = members.find((m) => m.conversation_id === conversation.id && m.user_id !== userId);
@@ -148,7 +154,7 @@ export default function ChatPage() {
           {conversations.map((room) => <button key={room.id} onClick={() => setSelectedId(room.id)} className={`w-full rounded-xl p-3 text-right transition ${selectedId === room.id ? "bg-[#1A3537] text-white" : "hover:bg-[#EEEFE3]"}`}>
             <span className="flex items-center gap-2"><span className={`flex h-9 w-9 items-center justify-center rounded-xl text-lg ${selectedId === room.id ? "bg-white/10" : "bg-[#EEEFE3] text-[#17794F]"}`}>{room.kind === "group" ? <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>}</span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold">{conversationName(room)}</span><span className={`mt-1 block text-[10px] ${selectedId === room.id ? "text-white/60" : "text-[#818169]"}`}>{room.kind === "group" ? "اتاق مشترک کارکنان" : "گفت‌وگوی خصوصی"}</span></span></span>
           </button>)}
-          {conversations.length === 0 && <p className="p-3 text-xs leading-6 text-[#818169]">اتاق گفت‌وگو در دسترس نیست.</p>}
+          {visibleConversations.length === 0 && <p className="p-3 text-xs leading-6 text-[#6B7280]">{conversations.length ? "گفت‌وگویی با این عنوان پیدا نشد." : "اتاق گفت‌وگو در دسترس نیست."}</p>}
         </div>
         <div className="border-t border-[#1A3537]/10 p-4"><h3 className="text-xs font-black">شروع گفت‌وگوی خصوصی</h3><p className="mt-1 text-[10px] text-[#818169]">یکی از همکاران را انتخاب کنید.</p></div>
         <div className="max-h-[260px] space-y-1 overflow-y-auto px-3 pb-4">
@@ -157,17 +163,17 @@ export default function ChatPage() {
             <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold">{person.full_name}</span><span className="mt-1 block text-[10px] text-[#818169]">{roleLabels[person.role] || "کاربر"}</span></span>
             <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-xl text-[#17794F] transition group-hover:bg-white"><svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8z"/></svg></span>
           </button>)}
-          {contacts.length === 0 && <p className="px-3 text-[11px] text-[#818169]">همکار فعال دیگری ثبت نشده است.</p>}
+          {visibleContacts.length === 0 && <p className="px-3 text-[11px] text-[#6B7280]">{contacts.length ? "همکاری با این مشخصات پیدا نشد." : "همکار فعال دیگری ثبت نشده است."}</p>}
         </div>
       </aside>
 
-      <section className="flex min-h-[560px] flex-col">
+      <section className="flex min-h-[560px] min-w-0 flex-col bg-white">
         {selected ? <>
-          <header className="flex items-center gap-3 border-b border-[#1A3537]/10 px-5 py-4">
+          <header className="flex items-center gap-3 border-b border-[#1A3637]/10 bg-white px-4 py-4 sm:px-5">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EEEFE3] text-lg text-[#17794F]">{selected.kind === "group" ? <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>}</span>
             <div><h2 className="text-sm font-black">{conversationName(selected)}</h2><p className="mt-1 text-[10px] text-[#818169]">{selected.kind === "group" ? "پیام‌ها برای همه اعضای فعال اتاق عمومی قابل مشاهده است." : "این گفت‌وگو فقط برای دو طرف قابل مشاهده است."}</p></div>
           </header>
-          <div className="flex-1 space-y-3 overflow-y-auto bg-[#F8FAF8] p-4 sm:p-6">
+          <div aria-live="polite" aria-relevant="additions" className="flex-1 space-y-3 overflow-y-auto bg-[#F7F9F6] p-4 sm:p-6">
             {messages.length === 0 ? <div className="flex h-full min-h-[300px] items-center justify-center"><div className="text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEEFE3] text-[#17794F]"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg></div><p className="mt-4 text-sm font-bold">هنوز پیامی ارسال نشده است</p><p className="mt-2 text-xs text-[#818169]">می‌توانید گفت‌وگو را آغاز کنید.</p></div></div> : messages.map((message, index) => {
               const own = message.sender_id === userId;
               const sender = own ? myName : (contactById.get(message.sender_id)?.full_name || "همکار");
@@ -202,7 +208,7 @@ export default function ChatPage() {
                 aria-label="ارسال پیام"
                 title="ارسال پیام"
                 disabled={!draft.trim() || sending}
-                className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#187A4F] px-4 text-white shadow-sm transition hover:bg-[#1A3637] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#187A4F] px-4 text-white shadow-sm transition hover:bg-[#1A3637] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#187A4F]/20 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {sending ? (
                   <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 animate-spin" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
