@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { ArrowLeft, CalendarDays, CalendarClock, Clock3 } from "lucide-react";
+import Marquee from "@/components/marquee";
 
 type PublicMeeting = {
   id: string;
@@ -167,7 +168,7 @@ export default function PublicHeroDashboard() {
                 {time.format(next.at)}
               </span>
               <span className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
-                <strong className="min-w-0 flex-1 truncate text-xs font-black text-[#1A3537] sm:text-sm">{next.subject}</strong>
+                <Marquee text={next.subject} className="min-w-0 flex-1 text-xs font-black text-[#1A3537] sm:text-sm" />
                 <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-1 text-[9px] font-extrabold sm:text-[10px] ${statusClasses(next.status)}`}>
                   {statusLabel(next.status)}
                 </span>
