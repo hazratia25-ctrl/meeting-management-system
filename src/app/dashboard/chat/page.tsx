@@ -145,18 +145,34 @@ export default function ChatPage() {
   if (loading) return <div className="rounded-2xl bg-white p-12 text-center text-sm text-[#818169]">در حال بارگذاری گفت‌وگوها…</div>;
 
   return <div className="space-y-5">
-    <div><h1 className="text-2xl font-black">گفت‌وگوهای سازمانی</h1><p className="mt-2 text-sm leading-7 text-[#818169]">ارتباط خصوصی با مدیرکل و کارشناسان یا مشارکت در گفت‌وگوی عمومی کارکنان.</p></div>
-    
-    <div className="grid min-h-[650px] overflow-hidden rounded-3xl border border-[#1A3537]/10 bg-white shadow-sm lg:grid-cols-[290px_minmax(0,1fr)]">
+    <section className="relative overflow-hidden rounded-[28px] border border-[#187A4F]/10 bg-gradient-to-l from-[#EAF3ED] via-white to-[#F8FAF7] p-5 shadow-sm sm:p-7">
+      <div className="pointer-events-none absolute -left-12 -top-16 h-48 w-48 rounded-full bg-[#187A4F]/[0.06]" />
+      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="max-w-2xl">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#187A4F]/15 bg-white/80 px-3 py-1.5 text-[10px] font-bold text-[#187A4F]"><span className="h-2 w-2 rounded-full bg-[#187A4F]" /> ارتباطات داخلی کارا</div>
+          <h1 className="text-2xl font-black tracking-tight text-[#1A3637] sm:text-[28px]">گفت‌وگوهای سازمانی</h1>
+          <p className="mt-2 text-xs leading-7 text-[#596B62] sm:text-sm">ارتباط مستقیم با همکاران و تبادل پیام در فضای مشترک کارکنان؛ با به‌روزرسانی بلادرنگ.</p>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:min-w-[220px]">
+          <div className="rounded-2xl border border-white bg-white/85 p-3"><span className="block text-[10px] text-[#6B7280]">گفت‌وگوها</span><strong className="mt-1 block text-xl font-black tabular-nums text-[#1A3637]">{conversations.length}</strong></div>
+          <div className="rounded-2xl border border-white bg-white/85 p-3"><span className="block text-[10px] text-[#6B7280]">همکاران</span><strong className="mt-1 block text-xl font-black tabular-nums text-[#1A3637]">{contacts.length}</strong></div>
+        </div>
+      </div>
+    </section>
+    <div className="grid min-h-[680px] overflow-hidden rounded-[28px] border border-[#1A3637]/10 bg-white shadow-[0_12px_40px_rgba(26,54,55,0.06)] lg:grid-cols-[310px_minmax(0,1fr)]">
       <aside className="border-b border-[#1A3537]/10 bg-[#F8F8F1] lg:border-b-0 lg:border-l">
-        <div className="border-b border-[#1A3537]/10 p-4"><h2 className="font-black">گفت‌وگوها</h2><p className="mt-1 text-[11px] text-[#818169]">اتاق عمومی و پیام‌های خصوصی</p></div>
-        <div className="max-h-[270px] space-y-1 overflow-y-auto p-3 lg:max-h-[340px]">
-          {conversations.map((room) => <button key={room.id} onClick={() => setSelectedId(room.id)} className={`w-full rounded-xl p-3 text-right transition ${selectedId === room.id ? "bg-[#1A3537] text-white" : "hover:bg-[#EEEFE3]"}`}>
+        <div className="border-b border-[#1A3637]/[0.08] p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-black text-[#1A3637]">فهرست گفت‌وگوها</h2><span className="rounded-full bg-[#187A4F]/10 px-2.5 py-1 text-[10px] font-bold text-[#187A4F]">{conversations.length} اتاق</span></div>
+          <p className="mt-1 text-[10px] text-[#6B7280]">اتاق عمومی و پیام‌های خصوصی</p>
+          <label className="mt-3 block"><span className="sr-only">جست‌وجوی گفت‌وگوها</span><input value={roomSearch} onChange={e=>setRoomSearch(e.target.value)} placeholder="جست‌وجوی گفت‌وگو…" className="w-full rounded-xl border border-[#1A3637]/10 bg-[#F8FAF7] px-3 py-2.5 text-xs outline-none transition placeholder:text-[#89938C] focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10"/></label>
+        </div>
+        <div className="max-h-[260px] space-y-1 overflow-y-auto p-3 lg:max-h-[350px]">
+          {visibleConversations.map((room) => <button key={room.id} onClick={() => setSelectedId(room.id)} className={`w-full rounded-xl p-3 text-right transition ${selectedId === room.id ? "bg-[#1A3537] text-white" : "hover:bg-[#EEEFE3]"}`}>
             <span className="flex items-center gap-2"><span className={`flex h-9 w-9 items-center justify-center rounded-xl text-lg ${selectedId === room.id ? "bg-white/10" : "bg-[#EEEFE3] text-[#17794F]"}`}>{room.kind === "group" ? <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>}</span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold">{conversationName(room)}</span><span className={`mt-1 block text-[10px] ${selectedId === room.id ? "text-white/60" : "text-[#818169]"}`}>{room.kind === "group" ? "اتاق مشترک کارکنان" : "گفت‌وگوی خصوصی"}</span></span></span>
           </button>)}
           {visibleConversations.length === 0 && <p className="p-3 text-xs leading-6 text-[#6B7280]">{conversations.length ? "گفت‌وگویی با این عنوان پیدا نشد." : "اتاق گفت‌وگو در دسترس نیست."}</p>}
         </div>
-        <div className="border-t border-[#1A3637]/10 p-4"><h3 className="text-xs font-black text-[#1A3637]">همکاران</h3><p className="mt-1 text-[10px] text-[#6B7280]">برای آغاز گفت‌وگوی خصوصی انتخاب کنید.</p><label className="mt-3 block"><span className="sr-only">جست‌وجوی همکاران</span><input value={contactSearch} onChange={e=>setContactSearch(e.target.value)} placeholder="جست‌وجوی نام یا سمت…" className="w-full rounded-xl border border-[#1A3637]/10 bg-[#F8FAF7] px-3 py-2.5 text-xs outline-none transition focus:border-[#187A4F] focus:ring-2 focus:ring-[#187A4F]/10"/></label></div>
+        <div className="border-t border-[#1A3637]/[0.08] bg-white p-4"><div className="flex items-center justify-between"><h3 className="text-xs font-black text-[#1A3637]">همکاران</h3><span className="text-[10px] text-[#6B7280]">{contacts.length} نفر</span></div><p className="mt-1 text-[10px] text-[#6B7280]">برای آغاز گفت‌وگوی خصوصی انتخاب کنید.</p><label className="mt-3 block"><span className="sr-only">جست‌وجوی همکاران</span><input value={contactSearch} onChange={e=>setContactSearch(e.target.value)} placeholder="جست‌وجوی نام یا سمت…" className="w-full rounded-xl border border-[#1A3637]/10 bg-[#F8FAF7] px-3 py-2.5 text-xs outline-none transition focus:border-[#187A4F] focus:ring-2 focus:ring-[#187A4F]/10"/></label></div>
         <div className="max-h-[260px] space-y-1 overflow-y-auto px-3 pb-4">
           {visibleContacts.map((person) => <button key={person.user_id} onClick={() => void openPrivateChat(person.user_id)} className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-right transition hover:bg-[#EEEFE3]">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#17794F]/10 text-xs font-black text-[#17794F]">{person.full_name.slice(0,1)}</span>
@@ -169,11 +185,11 @@ export default function ChatPage() {
 
       <section className="flex min-h-[560px] min-w-0 flex-col bg-white">
         {selected ? <>
-          <header className="flex items-center gap-3 border-b border-[#1A3637]/10 bg-white px-4 py-4 sm:px-5">
+          <header className="flex items-center gap-3 border-b border-[#1A3637]/[0.08] bg-white px-4 py-4 sm:px-6 sm:py-5">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EEEFE3] text-lg text-[#17794F]">{selected.kind === "group" ? <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>}</span>
-            <div><h2 className="text-sm font-black">{conversationName(selected)}</h2><p className="mt-1 text-[10px] text-[#818169]">{selected.kind === "group" ? "پیام‌ها برای همه اعضای فعال اتاق عمومی قابل مشاهده است." : "این گفت‌وگو فقط برای دو طرف قابل مشاهده است."}</p></div>
+            <div className="min-w-0 flex-1"><h2 className="truncate text-sm font-black text-[#1A3637]">{conversationName(selected)}</h2><p className="mt-1 text-[10px] text-[#6B7280]">{selected.kind === "group" ? "پیام‌ها برای همه اعضای فعال اتاق عمومی قابل مشاهده است." : "این گفت‌وگو فقط برای دو طرف قابل مشاهده است."}</p></div><span className="hidden shrink-0 items-center gap-1.5 rounded-full bg-[#EAF3ED] px-3 py-1.5 text-[10px] font-bold text-[#187A4F] sm:inline-flex"><span className="h-1.5 w-1.5 rounded-full bg-[#187A4F]"/> بلادرنگ</span>
           </header>
-          <div aria-live="polite" aria-relevant="additions" className="flex-1 space-y-3 overflow-y-auto bg-[#F7F9F6] p-4 sm:p-6">
+          <div aria-live="polite" aria-relevant="additions" className="flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(#DDE8DF_0.7px,transparent_0.7px)] [background-size:18px_18px] bg-[#F8FAF8] p-4 sm:p-6">
             {messages.length === 0 ? <div className="flex h-full min-h-[300px] items-center justify-center"><div className="text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEEFE3] text-[#17794F]"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg></div><p className="mt-4 text-sm font-bold">هنوز پیامی ارسال نشده است</p><p className="mt-2 text-xs text-[#818169]">می‌توانید گفت‌وگو را آغاز کنید.</p></div></div> : messages.map((message, index) => {
               const own = message.sender_id === userId;
               const sender = own ? myName : (contactById.get(message.sender_id)?.full_name || "همکار");
@@ -186,7 +202,7 @@ export default function ChatPage() {
               );
             })}
           </div>
-          <form onSubmit={sendMessage} dir="rtl" className="border-t border-[#1A3637]/[0.08] bg-white p-3 sm:p-4">
+          <form onSubmit={sendMessage} dir="rtl" className="border-t border-[#1A3637]/[0.08] bg-white p-3 sm:p-5">
             <div className="flex items-end gap-2 rounded-[22px] border border-[#1A3637]/10 bg-[#F8FAF7] p-2 transition focus-within:border-[#187A4F]/50 focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(24,122,79,0.07)]">
               <textarea
                 value={draft}
