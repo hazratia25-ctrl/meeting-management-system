@@ -15,6 +15,20 @@
   box-shadow: inset 0 0 0 1px rgb(26 53 55 / 18%), 0 0 0 3px rgb(26 53 55 / 5%);
 }
 
+.code-slots[data-accent="coral"][data-focused] {
+  background: #fffaf8;
+  box-shadow: inset 0 0 0 1px rgb(232 96 76 / 48%), 0 0 0 3px rgb(232 96 76 / 12%);
+}
+
+.code-slots[data-accent="coral"] .code-slots__slot[data-active] {
+  border-color: rgb(232 96 76 / 55%);
+  box-shadow: inset 0 0 0 1px rgb(232 96 76 / 8%);
+}
+
+.code-slots[data-accent="coral"] .code-slots__caret > span {
+  background: #e8604c;
+}
+
 
 .code-slots[data-status="success"] {
   background: #edf7f0;
