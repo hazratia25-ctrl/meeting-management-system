@@ -149,9 +149,7 @@ export default function ChatPage() {
       <div className="pointer-events-none absolute -left-12 -top-16 h-48 w-48 rounded-full bg-[#187A4F]/[0.06]" />
       <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="max-w-2xl">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#187A4F]/15 bg-white/80 px-3 py-1.5 text-[10px] font-bold text-[#187A4F]"><span className="h-2 w-2 rounded-full bg-[#187A4F]" /> ارتباطات داخلی کارا</div>
           <h1 className="text-2xl font-black tracking-tight text-[#1A3637] sm:text-[28px]">گفت‌وگوهای سازمانی</h1>
-          <p className="mt-2 text-xs leading-7 text-[#596B62] sm:text-sm">ارتباط مستقیم با همکاران و تبادل پیام در فضای مشترک کارکنان؛ با به‌روزرسانی بلادرنگ.</p>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:min-w-[220px]">
           <div className="rounded-2xl border border-white bg-white/85 p-3"><span className="block text-[10px] text-[#6B7280]">گفت‌وگوها</span><strong className="mt-1 block text-xl font-black tabular-nums text-[#1A3637]">{conversations.length}</strong></div>
