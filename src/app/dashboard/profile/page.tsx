@@ -638,7 +638,7 @@ export default function ProfilePage() {
                 {baleConnected && <button type="button" disabled={baleBusy} onClick={() => setBaleDisconnectConfirmOpen(true)} className="min-h-11 rounded-xl border border-[#C34D32]/25 bg-[#FFF5F1] px-4 py-3 text-xs font-bold text-[#B8442D] transition hover:bg-[#FDE9E2] disabled:opacity-50">{baleBusy ? "در حال انجام…" : "قطع اتصال بله"}</button>}
               </div>
               {baleCode && <div className="mt-4 rounded-2xl border border-[#E6E8D9] bg-[#FAFBF5] p-4"><p className="text-xs font-bold text-[#6B7280]">کد یک‌بارمصرف اتصال</p><div className="mt-3 flex flex-wrap items-center gap-4" dir="rtl"><CopyButton value={baleCode} /><p dir="ltr" className="text-3xl font-black tracking-[0.35em] text-[#1A3637]">{baleCode}</p></div><p className="mt-3 text-xs leading-6 text-[#6B7280]">ربات: @kara1bot — کد را فقط در گفت‌وگوی ربات ارسال کنید؛ آن را برای هیچ شخص دیگری نفرستید. کد ده دقیقه اعتبار دارد.</p></div>}
-            </section>  </section>
+            </section>
           </section>
         )}
 
