@@ -215,7 +215,7 @@ export default function NewMeetingPage() {
                 />
               </label>
 
-              <label htmlFor="meeting-description" className="block text-sm font-bold text-[#344C3D]">
+              <label htmlFor="meeting-description" className="block text-sm font-bold text-[#344C3D] md:col-span-2">
                 <span className="inline-flex items-center gap-2">
                   <FileText size={15} className="text-[#187A4F]" aria-hidden="true" />
                   توضیحات
@@ -247,12 +247,12 @@ export default function NewMeetingPage() {
 
               <div className="grid content-start gap-3 sm:grid-cols-2 lg:grid-cols-1">
                 <div className="rounded-2xl border border-[#E6EDE7] bg-[#FAFCFA] p-4">
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#344C3D]">
+                  <label htmlFor="meeting-start-time" className="flex cursor-pointer items-center gap-2 text-sm font-bold text-[#344C3D]">
                     <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EAF3ED] text-[#187A4F]">
                       <Clock3 size={16} aria-hidden="true" />
                     </span>
                     <span>ساعت شروع <span className="text-[#C45C3C]" aria-hidden="true">*</span></span>
-                  </div>
+                  </label>
                   <div className="mt-3">
                     <TimePicker
                       id="meeting-start-time"
@@ -266,12 +266,12 @@ export default function NewMeetingPage() {
                 </div>
 
                 <div className="rounded-2xl border border-[#E6EDE7] bg-[#FAFCFA] p-4">
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#344C3D]">
+                  <label htmlFor="meeting-end-time" className="flex cursor-pointer items-center gap-2 text-sm font-bold text-[#344C3D]">
                     <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFF1EB] text-[#C45C3C]">
                       <Clock3 size={16} aria-hidden="true" />
                     </span>
                     <span>ساعت پایان <span className="text-[#C45C3C]" aria-hidden="true">*</span></span>
-                  </div>
+                  </label>
                   <div className="mt-3">
                     <TimePicker
                       id="meeting-end-time"
