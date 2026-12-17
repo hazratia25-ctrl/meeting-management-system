@@ -261,32 +261,41 @@ a { color: inherit; text-decoration: none; }
 }
 
 
-/* Accessible, seamless RTL meeting-title marquee. */
+/* Accessible RTL title: static by default, animated only on measured overflow. */
 .kara-marquee-viewport {
   display: block;
+  width: 100%;
   min-width: 0;
   overflow: hidden;
   direction: ltr;
   white-space: nowrap;
+}
+.kara-marquee-track {
+  display: block;
+  width: 100%;
+  direction: ltr;
+  transform: none;
+}
+.kara-marquee-content {
+  display: block;
+  width: max-content;
+  max-width: none;
+  direction: rtl;
+  white-space: nowrap;
+}
+.kara-marquee-overflow {
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%);
   mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%);
 }
-.kara-marquee-track {
+.kara-marquee-overflow .kara-marquee-track {
   display: inline-flex;
   width: max-content;
-  direction: ltr;
-  transform: translateX(0);
+  gap: 2.5rem;
+  animation: kara-marquee-ltr 12s linear infinite;
 }
-.kara-marquee-content {
+.kara-marquee-overflow .kara-marquee-content {
   display: inline-block;
   flex: 0 0 auto;
-  direction: rtl;
-  padding-inline-end: 2.5rem;
-}
-.kara-marquee-content[aria-hidden="true"] { display: none; }
-.kara-marquee-overflow .kara-marquee-content[aria-hidden="true"] { display: inline-block; }
-.kara-marquee-overflow .kara-marquee-track {
-  animation: kara-marquee-ltr var(--kara-marquee-duration, 12s) linear infinite;
 }
 .kara-marquee-viewport:hover .kara-marquee-track,
 .kara-marquee-viewport:focus-visible .kara-marquee-track {
@@ -296,9 +305,6 @@ a { color: inherit; text-decoration: none; }
   border-radius: 0.25rem;
   outline: 2px solid var(--ring);
   outline-offset: 3px;
-}
-.kara-marquee-overflow .kara-marquee-track {
-  animation-duration: inherit;
 }
 @keyframes kara-marquee-ltr {
   from { transform: translateX(-50%); }
