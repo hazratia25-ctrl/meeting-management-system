@@ -616,11 +616,29 @@ export default function ProfilePage() {
               {usernameHistory.length > 0 && <div className="mt-5 border-t border-[#1A3637]/10 pt-4"><h4 className="text-sm font-bold text-[#1A3637]">سوابق تغییر نام کاربری</h4><div className="mt-3 space-y-2">{usernameHistory.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F5F7F3] px-4 py-3 text-xs"><span dir="ltr" className="font-semibold text-[#1A3637]">{item.old_username} ← {item.new_username}</span><span className="text-[#6B7280]">{new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(item.changed_at))}</span></div>)}</div></div>}
             </section>
 
-            <section className="rounded-[22px] border border-[#DDE5DE] bg-white p-4 shadow-[0_5px_18px_rgba(26,54,55,0.04)] sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E7F1F4] text-[#397C8A]"><ShieldCheck size={20} /></span><div><h3 className="text-base font-black text-[#1A3637]">اتصال حساب بله</h3><p className="mt-1 max-w-xl text-xs leading-6 text-[#6B7280]">برای دریافت اعلان‌های شخصی و امکان بازیابی رمز، حساب بله خود را به‌صورت امن متصل کنید.</p></div></div><span className={"inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-bold " + (baleConnected ? "bg-[#E8F3EC] text-[#17794F]" : "bg-[#FFF2ED] text-[#B65B42]")}><span className={"h-2 w-2 rounded-full " + (baleConnected ? "bg-[#17794F]" : "bg-[#D97757]")} />{!baleStatusLoaded ? "در حال بررسی…" : baleConnected ? "متصل به بله" : "هنوز متصل نیست"}</span></div>
-              <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={baleBusy || baleConnected} onClick={() => void requestBaleCode()} className="rounded-xl bg-[#17794F] px-4 py-3 text-xs font-bold text-white transition hover:bg-[#126641] disabled:opacity-50">{baleBusy ? "در حال بررسی…" : "دریافت کد اتصال"}</button><button type="button" disabled={baleBusy} onClick={() => void refreshBaleConnection()} className="inline-flex items-center gap-2 rounded-xl border border-[#1A3637]/15 px-4 py-3 text-xs font-bold text-[#1A3637] transition hover:bg-[#F5F7F3] disabled:opacity-50"><RefreshCw size={14} />بررسی وضعیت اتصال</button>{baleConnected && <button type="button" disabled={baleBusy} onClick={() => setBaleDisconnectConfirmOpen(true)} className="rounded-xl border border-[#C34D32]/25 bg-[#FFF5F1] px-4 py-3 text-xs font-bold text-[#B8442D] transition hover:bg-[#FDE9E2] disabled:opacity-50">{baleBusy ? "در حال انجام…" : "قطع اتصال بله"}</button>}</div>
+            <section className="rounded-2xl border border-[#D7DDD7] bg-white p-4 shadow-sm sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E7F1F4] text-[#397C8A]"><ShieldCheck size={21} /></span>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-black text-[#1A3637]">اتصال حساب بله</h3>
+                    <p className="mt-1 max-w-xl text-xs leading-6 text-[#6B7280]">برای دریافت اعلان‌های شخصی و امکان بازیابی رمز، حساب بله خود را به‌صورت امن متصل کنید.</p>
+                  </div>
+                </div>
+                <span className={"inline-flex min-h-9 items-center gap-2 rounded-full border px-3 py-2 text-[11px] font-bold " + (baleConnected ? "border-[#B8DEC7] bg-[#E8F3EC] text-[#17794F]" : "border-[#F0D2C7] bg-[#FFF2ED] text-[#B65B42]")}>
+                  <span className={"flex h-6 w-6 items-center justify-center rounded-full " + (baleConnected ? "bg-[#17794F] text-white" : "bg-[#F5D9CE] text-[#B65B42]")}>
+                    {!baleStatusLoaded ? <RefreshCw size={13} className="animate-spin" /> : baleConnected ? <Check size={14} strokeWidth={3} /> : <span className="h-2 w-2 rounded-full bg-current" />}
+                  </span>
+                  {!baleStatusLoaded ? "در حال بررسی…" : baleConnected ? "متصل به بله" : "هنوز متصل نیست"}
+                </span>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" disabled={baleBusy || baleConnected} onClick={() => void requestBaleCode()} className="min-h-11 rounded-xl bg-[#17794F] px-4 py-3 text-xs font-bold text-white transition hover:bg-[#126641] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17794F] focus-visible:ring-offset-2 disabled:opacity-50">{baleBusy ? "در حال بررسی…" : "دریافت کد اتصال"}</button>
+                <button type="button" disabled={baleBusy} onClick={() => void refreshBaleConnection()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1A3637]/15 px-4 py-3 text-xs font-bold text-[#1A3637] transition hover:bg-[#F5F7F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17794F] focus-visible:ring-offset-2 disabled:opacity-50"><RefreshCw size={14} />بررسی وضعیت اتصال</button>
+                {baleConnected && <button type="button" disabled={baleBusy} onClick={() => setBaleDisconnectConfirmOpen(true)} className="min-h-11 rounded-xl border border-[#C34D32]/25 bg-[#FFF5F1] px-4 py-3 text-xs font-bold text-[#B8442D] transition hover:bg-[#FDE9E2] disabled:opacity-50">{baleBusy ? "در حال انجام…" : "قطع اتصال بله"}</button>}
+              </div>
               {baleCode && <div className="mt-4 rounded-2xl border border-[#E6E8D9] bg-[#FAFBF5] p-4"><p className="text-xs font-bold text-[#6B7280]">کد یک‌بارمصرف اتصال</p><div className="mt-3 flex flex-wrap items-center gap-4" dir="rtl"><CopyButton value={baleCode} /><p dir="ltr" className="text-3xl font-black tracking-[0.35em] text-[#1A3637]">{baleCode}</p></div><p className="mt-3 text-xs leading-6 text-[#6B7280]">ربات: @kara1bot — کد را فقط در گفت‌وگوی ربات ارسال کنید؛ آن را برای هیچ شخص دیگری نفرستید. کد ده دقیقه اعتبار دارد.</p></div>}
-            </section>
+            </section>  </section>
           </section>
         )}
 
