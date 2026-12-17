@@ -25,8 +25,8 @@ const roleLabels: Record<Role, string> = {
 const navItems: NavItem[] = [
   { href: "/dashboard", label: "نمای کلی", icon: LayoutDashboard, section: "میز کار" },
   { href: "/dashboard/meetings/list", label: "فهرست جلسات", icon: CalendarDays, section: "مدیریت جلسات" },
-  { href: "/dashboard/meetings", label: "ثبت درخواست جلسه", icon: ClipboardList, section: "جلسات" },
-  { href: "/dashboard/reviews", label: "بررسی درخواست جلسات", icon: ShieldCheck, section: "جلسات", roles: ["director_general", "responsible_expert"] },
+  { href: "/dashboard/meetings", label: "ثبت درخواست جلسه", icon: ClipboardList, section: "مدیریت جلسات" },
+  { href: "/dashboard/reviews", label: "بررسی درخواست جلسات", icon: ShieldCheck, section: "مدیریت جلسات", roles: ["director_general", "responsible_expert"] },
   { href: "/dashboard/my-actions", label: "اقدامات ارجاع‌شده", icon: ClipboardCheck, section: "اقدامات و پیگیری" },
   { href: "/dashboard/action-management", label: "مدیریت اقدامات", icon: Settings2, section: "اقدامات و پیگیری", roles: ["director_general", "responsible_expert"] },
   { href: "/dashboard/action-reviews", label: "بررسی گزارش اقدامات", icon: Activity, section: "اقدامات و پیگیری", roles: ["director_general", "responsible_expert"] },
