@@ -347,14 +347,22 @@ export default function DashboardPage() {
           </header>
           {meetings.length===0 ? <p className="p-8 text-center text-sm text-[#718078]">جلسه‌ای برای نمایش وجود ندارد.</p> : (
             <div className="divide-y divide-[#EDF1ED]">
-              {meetings.map(m=><div key={m.id} className="flex min-w-0 items-center gap-3 px-4 py-4 sm:px-5">
-                <div className="flex w-[112px] shrink-0 flex-col items-center justify-center rounded-xl bg-[#F3F7F3] px-2 py-2 text-center">
-                  <span className="text-[10px] font-bold leading-5 text-[#315B48]">{dateLabel(m.meeting_date)}</span>
-                  <span className="mt-0.5 text-[10px] tabular-nums text-[#7C8B81]">{m.start_time.slice(0,5)}</span>
+              {meetings.map(m=><div key={m.id} className="grid min-w-0 grid-cols-2 gap-3 px-4 py-4 sm:px-5 xl:grid-cols-4">
+                <div className="min-w-0 rounded-xl bg-[#F7FAF7] px-3 py-2.5">
+                  <span className="block text-[10px] font-semibold text-[#829087]">تاریخ جلسه</span>
+                  <span className="mt-1.5 block break-words text-xs font-extrabold leading-6 text-[#315B48]">{dateLabel(m.meeting_date)}</span>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="line-clamp-2 text-xs font-extrabold leading-6 text-[#263F36]">{m.subject}</p>
-                  <span className={`mt-1.5 inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${["rejected","cancelled"].includes(m.status)?"bg-[#FFF0EB] text-[#B94E39]":["completed","closed"].includes(m.status)?"bg-[#EAF4ED] text-[#187A4F]":"bg-[#F2F5F2] text-[#64756B]"}`}>{statusLabels[m.status]||"وضعیت نامشخص"}</span>
+                <div className="min-w-0 rounded-xl bg-[#F7FAF7] px-3 py-2.5">
+                  <span className="block text-[10px] font-semibold text-[#829087]">ساعت شروع</span>
+                  <span className="mt-1.5 block text-xs font-extrabold leading-6 tabular-nums text-[#315B48]">{m.start_time.slice(0,5)}</span>
+                </div>
+                <div className="min-w-0 rounded-xl bg-[#F7FAF7] px-3 py-2.5">
+                  <span className="block text-[10px] font-semibold text-[#829087]">عنوان جلسه</span>
+                  <p className="mt-1.5 break-words text-xs font-extrabold leading-6 text-[#263F36]">{m.subject}</p>
+                </div>
+                <div className="min-w-0 rounded-xl bg-[#F7FAF7] px-3 py-2.5">
+                  <span className="block text-[10px] font-semibold text-[#829087]">وضعیت</span>
+                  <span className={`mt-1.5 inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-[10px] font-bold leading-5 ${["rejected","cancelled"].includes(m.status)?"bg-[#FFF0EB] text-[#B94E39]":["completed","closed"].includes(m.status)?"bg-[#EAF4ED] text-[#187A4F]":"bg-[#EDF1ED] text-[#64756B]"}`}>{statusLabels[m.status]||"وضعیت نامشخص"}</span>
                 </div>
               </div>)}
             </div>
