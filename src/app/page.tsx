@@ -43,7 +43,7 @@ export default function HomePage() {
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#1A3537] text-lg font-bold text-[#FFFAF0]">ج</span>
             <span className="text-sm font-bold sm:text-base">سامانه سامان‌دهی و مدیریت جلسات</span>
           </Link>
-          <Link href="/login" className="rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#125f3e]">ورود به سامانه</Link>
+          <Link href="/login" className="group inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#187A4F]/15 bg-[#187A4F] px-5 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(24,122,79,0.16)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#146641] hover:shadow-[0_12px_24px_rgba(24,122,79,0.22)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#187A4F]/20 motion-reduce:transform-none"><span>ورود به سامانه</span><span aria-hidden="true" className="text-base transition-transform group-hover:-translate-x-0.5">←</span></Link>
         </header>
 
         <section className="mx-auto grid max-w-7xl items-center gap-14 px-6 pb-16 pt-10 sm:pb-20 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:pt-14">
@@ -58,9 +58,9 @@ export default function HomePage() {
             <p className="mt-6 text-base leading-9 text-[#6B7280] sm:text-lg">
               فضایی یکپارچه برای ثبت و برنامه‌ریزی جلسات، مدیریت مصوبات و پیگیری مسئولیت‌ها؛ با گردش‌کار روشن و دسترسی متناسب با نقش هر کاربر.
             </p>
-            <div className="mt-9 flex flex-wrap justify-center gap-3 lg:justify-start">
-              <Link href="/login" className="rounded-xl bg-[#17794F] px-7 py-4 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#125f3e]">ورود به پنل کاربری</Link>
-              <a href="#features" className="rounded-xl border border-[#DCE8DF] bg-white px-7 py-4 text-sm font-bold text-[#1A3537] transition hover:border-[#17794F]/40 hover:bg-[#F4F8F5]">آشنایی با امکانات</a>
+            <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap lg:justify-start">
+              <Link href="/login" className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-2xl bg-[#187A4F] px-7 py-4 text-sm font-black text-white shadow-[0_12px_26px_rgba(24,122,79,0.19)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#146641] hover:shadow-[0_16px_30px_rgba(24,122,79,0.24)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#187A4F]/20 motion-reduce:transform-none"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 text-base" aria-hidden="true">↗</span><span>ورود به پنل کاربری</span></Link>
+              <a href="#features" className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-2xl border border-[#D8E6DC] bg-white px-7 py-4 text-sm font-bold text-[#1A3537] shadow-[0_6px_18px_rgba(26,53,55,0.045)] transition duration-200 hover:-translate-y-0.5 hover:border-[#187A4F]/40 hover:bg-[#F5F9F6] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#187A4F]/15 motion-reduce:transform-none"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EAF3ED] text-[#187A4F]" aria-hidden="true">✦</span><span>آشنایی با امکانات</span><span aria-hidden="true" className="text-[#187A4F] transition-transform group-hover:-translate-x-0.5">←</span></a>
             </div>
           </div>
           <div className="order-1 w-full lg:order-2">
