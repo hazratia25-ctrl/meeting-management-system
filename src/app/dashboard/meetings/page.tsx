@@ -187,7 +187,7 @@ export default function NewMeetingPage() {
             />
             
             <div className="grid gap-4 md:grid-cols-2">
-              <label htmlFor="meeting-subject" className="block text-sm font-bold text-[#344C3D] md:col-span-2">
+              <label htmlFor="meeting-subject" className="block text-sm font-bold text-[#344C3D]">
                 موضوع جلسه <span className="text-[#C45C3C]" aria-hidden="true">*</span>
                 <input
                   id="meeting-subject"
