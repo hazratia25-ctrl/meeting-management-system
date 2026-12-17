@@ -147,10 +147,7 @@ export default function PublicInfoAdmin() {
     void load();
   }, [load]);
 
-  useRealtimeRefresh({
-    tables: [...LIVE_TABLES],
-    onRefresh: load,
-  });
+  useRealtimeRefresh(LIVE_TABLES, load);
 
   async function toggleContact(expert: Expert) {
     setBusyRow(expert.id);
