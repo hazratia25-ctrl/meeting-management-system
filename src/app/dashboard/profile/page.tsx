@@ -132,7 +132,7 @@ export default function ProfilePage() {
   const [usernameInput, setUsernameInput] = useState("");
   const [usernameHistory, setUsernameHistory] = useState<UsernameHistory[]>([]);
   const [usernameBusy, setUsernameBusy] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profilePanel, setProfilePanel] = useState<"personal" | "settings" | null>(null);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [email, setEmail] = useState("");
@@ -538,13 +538,15 @@ export default function ProfilePage() {
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#6B7280]">
                     <span className="font-semibold text-[#1A3637]">{roleLabel}</span><span className="text-[#D7A99D]">•</span><span dir="ltr">@{profile?.username || "…"}</span>
                   </div>
-                  <div className="mt-3 inline-flex min-h-9 items-center gap-2 rounded-xl border border-[#E8C8BE] bg-white/70 px-3 py-2 text-xs font-bold text-[#75554E]" aria-live="polite">
-                    {!baleStatusLoaded ? <RefreshCw size={15} className="animate-spin"/> : baleConnected ? <Check size={16} className="text-[#187A4F]"/> : <span className="h-2 w-2 rounded-full bg-[#E8604C]"/>}
+                  <div className={"mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold " + (baleConnected ? "border-[#B8DEC7] bg-[#E8F3EC] text-[#17794F]" : "border-[#F0D2C7] bg-[#FFF2ED] text-[#B65B42]")} aria-live="polite">
+                    <span className={"flex h-6 w-6 items-center justify-center rounded-full " + (baleConnected ? "bg-[#17794F] text-white" : "bg-[#F5D9CE] text-[#B65B42]")}>
+                      {!baleStatusLoaded ? <RefreshCw size={13} className="animate-spin"/> : baleConnected ? <Check size={14} strokeWidth={3}/> : <span className="h-2 w-2 rounded-full bg-current"/>}
+                    </span>
                     {!baleStatusLoaded ? "در حال بررسی اتصال…" : baleConnected ? "حساب بله متصل است" : "حساب بله متصل نیست"}
                   </div>
                 </div>
               </div>
-              <button type="button" onClick={() => setSettingsOpen((open) => !open)} aria-expanded={settingsOpen} aria-controls="profile-settings-panel" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#187A4F] px-5 py-3 text-sm font-black text-white shadow-sm transition hover:bg-[#126641] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2">{settingsOpen ? "بستن ویرایش" : "ویرایش پروفایل"} <ChevronDown size={16} className={"transition-transform " + (settingsOpen ? "rotate-180" : "")}/></button>
+              <button type="button" onClick={() => setProfilePanel((panel) => panel === "personal" ? null : "personal")} aria-expanded={profilePanel === "personal"} aria-controls="profile-settings-panel" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#187A4F] px-5 py-3 text-sm font-black text-white shadow-sm transition hover:bg-[#126641] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2">{profilePanel === "personal" ? "بستن ویرایش" : "ویرایش پروفایل"} <ChevronDown size={16} className={"transition-transform " + (profilePanel === "personal" ? "rotate-180" : "")}/></button>
             </div>
           </div>
           <div className="grid gap-3 bg-[#FBFDFC] p-4 sm:grid-cols-3 sm:p-5">
@@ -555,19 +557,19 @@ export default function ProfilePage() {
           <div className="grid grid-cols-2 gap-2 border-t border-[#1A3637]/[0.07] bg-white p-4 sm:grid-cols-4 sm:gap-3 sm:px-5">
             <button type="button" onClick={() => router.push("/dashboard/notifications")} className="relative inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#EAF3ED] px-3 py-3 text-sm font-bold text-[#187A4F] transition hover:bg-[#DDEFE3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]"><Bell size={19}/> اعلان‌ها{unreadNotifications > 0 && <span className="absolute left-2 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#E8604C] px-1 text-[10px] font-black text-white">{Math.min(unreadNotifications,99).toLocaleString("fa-IR")}</span>}</button>
             <button type="button" onClick={() => router.push("/dashboard/chat")} className="relative inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#EAF3ED] px-3 py-3 text-sm font-bold text-[#187A4F] transition hover:bg-[#DDEFE3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]"><MessageCircleMore size={19}/> گفت‌وگو{unreadMessages > 0 && <span className="absolute left-2 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#E8604C] px-1 text-[10px] font-black text-white">{Math.min(unreadMessages,99).toLocaleString("fa-IR")}</span>}</button>
-            <button type="button" onClick={() => setSettingsOpen((open) => !open)} aria-expanded={settingsOpen} aria-controls="profile-settings-panel" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#187A4F]/20 bg-white px-3 py-3 text-sm font-bold text-[#187A4F] transition hover:bg-[#F4F9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]"><Settings size={19}/> تنظیمات</button>
+            <button type="button" onClick={() => setProfilePanel((panel) => panel === "settings" ? null : "settings")} aria-expanded={profilePanel === "settings"} aria-controls="profile-settings-panel" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#187A4F]/20 bg-white px-3 py-3 text-sm font-bold text-[#187A4F] transition hover:bg-[#F4F9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]"><Settings size={19}/> تنظیمات</button>
             <button type="button" onClick={() => setLogoutConfirmOpen(true)} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#FFF0EC] px-3 py-3 text-sm font-bold text-[#B94E3A] transition hover:bg-[#FCE3DC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8604C]"><LogOut size={19}/> خروج از حساب</button>
           </div>
         </section>
 
-        {settingsOpen && (
+        {profilePanel && (
           <section id="profile-settings-panel" className="mt-6 space-y-5 rounded-[28px] border border-[#DDE5DE] bg-[#F5F8F5] p-3 shadow-[0_12px_35px_rgba(26,54,55,0.06)] sm:p-6">
             <div className="flex items-center justify-between gap-3 border-b border-[#DDE5DE] pb-4">
               <div><p className="text-xs font-bold text-[#17794F]">مدیریت حساب</p><h2 className="mt-1 text-xl font-black text-[#1A3637]">تنظیمات پروفایل</h2><p className="mt-1 text-xs leading-6 text-[#6B7280]">اطلاعات شخصی، نام کاربری و اتصال بله را از این بخش مدیریت کنید.</p></div>
-              <button type="button" onClick={() => setSettingsOpen(false)} aria-label="بستن تنظیمات" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#1A3637]/10 bg-white text-[#1A3637] hover:bg-[#EEF4EF]"><X size={19} /></button>
+              <button type="button" onClick={() => setProfilePanel(null)} aria-label="بستن تنظیمات" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#1A3637]/10 bg-white text-[#1A3637] hover:bg-[#EEF4EF]"><X size={19} /></button>
             </div>
 
-            <form onSubmit={save} className="space-y-5">
+            {profilePanel === "personal" && <form onSubmit={save} className="space-y-5">
               <section className="rounded-[22px] border border-[#DDE5DE] bg-white p-4 shadow-[0_5px_18px_rgba(26,54,55,0.04)] sm:p-6">
                 <div className="mb-5 flex items-start gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDEFE2] text-[#17794F]"><UserRound size={20} /></span>
@@ -608,8 +610,9 @@ export default function ProfilePage() {
                   <button disabled={busy} className="inline-flex min-w-40 items-center justify-center gap-2 rounded-xl bg-[#17794F] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#126641] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#17794F]/20 disabled:cursor-not-allowed disabled:opacity-50">{busy ? "در حال ذخیره…" : "ذخیره اطلاعات پروفایل"}</button>
                 </div>
               </section>
-            </form>
+            </form>}
 
+            {profilePanel === "settings" && <>
             <section className="rounded-[22px] border border-[#DDE5DE] bg-white p-4 shadow-[0_5px_18px_rgba(26,54,55,0.04)] sm:p-6">
               <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F5] text-[#397C8A]"><UserRound size={20} /></span><div><h3 className="text-base font-black text-[#1A3637]">نام کاربری و سوابق تغییر</h3><p className="mt-1 text-xs leading-6 text-[#6B7280]">نام کاربری شناسه ورود شماست؛ پس از تغییر، برای ورودهای بعدی از نام جدید استفاده کنید.</p></div></div>
               <div className="mt-4 flex flex-col gap-3 sm:flex-row"><label className="min-w-0 flex-1"><span className="mb-2 block text-xs font-bold text-[#263F3D]">نام کاربری</span><input aria-label="نام کاربری" required minLength={3} maxLength={40} value={usernameInput} onChange={(e) => setUsernameInput(e.target.value.toLowerCase())} dir="ltr" autoComplete="username" className="w-full rounded-xl border border-[#1A3637]/15 px-4 py-3 text-left text-sm outline-none transition focus:border-[#17794F] focus:ring-4 focus:ring-[#17794F]/10" /></label><button type="button" disabled={usernameBusy || !profile} onClick={() => void changeUsername()} className="self-end rounded-xl bg-[#1A3637] px-5 py-3 text-xs font-bold text-white transition hover:bg-[#294C4A] disabled:opacity-50">{usernameBusy ? "در حال تغییر…" : "ثبت نام کاربری جدید"}</button></div>
@@ -639,6 +642,7 @@ export default function ProfilePage() {
               </div>
               {baleCode && <div className="mt-4 rounded-2xl border border-[#E6E8D9] bg-[#FAFBF5] p-4"><p className="text-xs font-bold text-[#6B7280]">کد یک‌بارمصرف اتصال</p><div className="mt-3 flex flex-wrap items-center gap-4" dir="rtl"><CopyButton value={baleCode} /><p dir="ltr" className="text-3xl font-black tracking-[0.35em] text-[#1A3637]">{baleCode}</p></div><p className="mt-3 text-xs leading-6 text-[#6B7280]">ربات: @kara1bot — کد را فقط در گفت‌وگوی ربات ارسال کنید؛ آن را برای هیچ شخص دیگری نفرستید. کد ده دقیقه اعتبار دارد.</p></div>}
             </section>
+            </>}
           </section>
         )}
 
