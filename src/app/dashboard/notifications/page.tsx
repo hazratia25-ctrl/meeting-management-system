@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -41,6 +42,7 @@ export default function NotificationsPage() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [deleting, setDeleting] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const pageSize = 10;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const visibleItems = items;
@@ -112,9 +114,13 @@ export default function NotificationsPage() {
   const toggleSelected = (id: string) => setSelectedIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
   const togglePageSelection = () => setSelectedIds(selectedIds.length === visibleItems.length ? [] : visibleItems.map(item => item.id));
 
-  async function deleteSelected() {
+  function deleteSelected() {
     if (!selectedIds.length || deleting) return;
-    if (!window.confirm(`آیا از حذف ${selectedIds.length} اعلان انتخاب‌شده اطمینان دارید؟ این عمل قابل بازگشت نیست.`)) return;
+    setDeleteConfirmOpen(true);
+  }
+
+  async function confirmDeleteSelected() {
+    if (!selectedIds.length || deleting) return;
     setDeleting(true);
     const { error } = await supabase.from("notifications").delete().eq("user_id", userId).in("id", selectedIds);
     if (!error) {
@@ -124,6 +130,7 @@ export default function NotificationsPage() {
       await loadNotifications(userId, nextPage, filter);
       setTotalCount(Math.max(0, remaining));
       window.dispatchEvent(new Event("unread-indicators-refresh"));
+      setDeleteConfirmOpen(false);
     } else {
       window.alert("حذف اعلان‌ها انجام نشد. لطفاً دوباره تلاش کنید.");
     }
@@ -174,6 +181,29 @@ export default function NotificationsPage() {
         </section>
         <p className="mt-4 text-center text-[11px] text-[#8A948D]">اعلان‌های جدید به‌صورت بلادرنگ در این صفحه به‌روزرسانی می‌شوند.</p>
       </div>
+
+      {deleteConfirmOpen && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-[#102526]/60 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !deleting) setDeleteConfirmOpen(false);
+        }}>
+          <section role="alertdialog" aria-modal="true" aria-labelledby="notifications-delete-title" aria-describedby="notifications-delete-description" dir="rtl" className="w-full max-w-sm rounded-3xl border border-[#1A3637]/10 bg-white p-6 text-center shadow-2xl">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF1EC] text-[#C34D32]">
+              <AlertTriangle size={25} strokeWidth={2.2} />
+            </div>
+            <h2 id="notifications-delete-title" className="mt-4 text-base font-black text-[#1A3637]">تأیید حذف اعلان‌ها</h2>
+            <p id="notifications-delete-description" className="mt-2 text-sm leading-7 text-[#6B7280]">
+              آیا از حذف <strong className="font-black text-[#1A3637]">{selectedIds.length.toLocaleString("fa-IR")} اعلان انتخاب‌شده</strong> اطمینان دارید؟
+              <span className="mt-1 block text-xs font-semibold text-[#B84432]">این عملیات قابل بازگشت نیست.</span>
+            </p>
+            <div className="mt-6 flex gap-3">
+              <button type="button" disabled={deleting} onClick={() => setDeleteConfirmOpen(false)} className="flex-1 rounded-xl border border-[#1A3637]/15 px-4 py-3 text-xs font-bold text-[#1A3637] transition hover:bg-[#F5F7F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17794F] disabled:opacity-50">انصراف</button>
+              <button type="button" disabled={deleting} onClick={() => void confirmDeleteSelected()} className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#C34D32] px-4 py-3 text-xs font-bold text-white transition hover:bg-[#A83D27] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C34D32] disabled:cursor-not-allowed disabled:opacity-60">
+                <Trash2 size={15} />{deleting ? "در حال حذف…" : "بله، حذف شود"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
