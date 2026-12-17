@@ -399,35 +399,43 @@ export default function ProfilePage() {
           <div className="relative isolate min-h-[190px] overflow-hidden bg-[#FFF0EA] px-4 py-5 sm:min-h-[210px] sm:px-7 sm:py-6">
             <svg aria-hidden="true" viewBox="0 0 1000 260" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
               <defs>
-                <linearGradient id="profile-wave-fill" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#F4BFAE" stopOpacity=".34" />
-                  <stop offset="34%" stopColor="#F8D9CF" stopOpacity=".48" />
-                  <stop offset="68%" stopColor="#F7D8CF" stopOpacity=".28" />
-                  <stop offset="100%" stopColor="#F7D8CF" stopOpacity=".035" />
+                <linearGradient id="profile-wave-ribbon" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#F4B8A7" stopOpacity=".48" />
+                  <stop offset="30%" stopColor="#F7D1C6" stopOpacity=".52" />
+                  <stop offset="66%" stopColor="#F9DFD7" stopOpacity=".34" />
+                  <stop offset="100%" stopColor="#FFF0EA" stopOpacity=".015" />
                 </linearGradient>
-                <linearGradient id="profile-wave-line" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#F1AA94" stopOpacity=".34" />
-                  <stop offset="55%" stopColor="#F2BBA9" stopOpacity=".28" />
-                  <stop offset="100%" stopColor="#F2BBA9" stopOpacity=".025" />
+                <linearGradient id="profile-wave-lower" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#F3B39F" stopOpacity=".52" />
+                  <stop offset="42%" stopColor="#F7CFC2" stopOpacity=".42" />
+                  <stop offset="76%" stopColor="#F9DCD3" stopOpacity=".22" />
+                  <stop offset="100%" stopColor="#FFF0EA" stopOpacity=".01" />
                 </linearGradient>
-                <radialGradient id="profile-wave-haze" cx="73%" cy="52%" r="53%">
-                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity=".16" />
+                <linearGradient id="profile-wave-edge" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#EFA58F" stopOpacity=".42" />
+                  <stop offset="50%" stopColor="#F3BDAE" stopOpacity=".28" />
+                  <stop offset="100%" stopColor="#F3BDAE" stopOpacity="0" />
+                </linearGradient>
+                <radialGradient id="profile-wave-softness" cx="48%" cy="46%" r="64%">
+                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity=".18" />
+                  <stop offset="70%" stopColor="#FFFFFF" stopOpacity=".06" />
                   <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
                 </radialGradient>
-                <filter id="profile-wave-blur" x="-10%" y="-20%" width="120%" height="140%">
-                  <feGaussianBlur stdDeviation="7" />
+                <filter id="profile-wave-soft-blur" x="-12%" y="-22%" width="124%" height="144%">
+                  <feGaussianBlur stdDeviation="8" />
                 </filter>
               </defs>
-              <path d="M-35 178 C100 133 153 181 267 119 C360 68 401 13 516 35 C630 57 676 129 790 145 C873 157 946 137 1035 151 L1035 260 L-35 260Z" fill="url(#profile-wave-fill)" filter="url(#profile-wave-blur)" />
-              <path d="M-35 210 C106 159 167 222 309 178 C436 139 502 150 632 176 C770 203 884 177 1035 202 L1035 260 L-35 260Z" fill="#F6CABB" opacity=".20" />
-              <path d="M-35 231 C100 190 183 228 284 191 C402 148 479 145 596 166 C731 189 868 180 1035 190" fill="none" stroke="url(#profile-wave-line)" strokeWidth="5" filter="url(#profile-wave-blur)" />
-              <path d="M-35 232 C111 196 179 226 285 194 C403 157 493 154 608 174 C744 198 874 187 1035 198" fill="none" stroke="url(#profile-wave-line)" strokeWidth="2.5" />
-              <rect width="1000" height="260" fill="url(#profile-wave-haze)" />
+              <path d="M-34 165 C88 192 158 183 253 119 C337 63 405 8 493 13 C560 17 595 53 664 68 C588 57 550 70 492 111 C395 180 331 223 239 223 C143 222 67 194 -34 179Z" fill="url(#profile-wave-ribbon)" filter="url(#profile-wave-soft-blur)" />
+              <path d="M-34 187 C75 223 151 239 238 222 C342 202 379 153 477 147 C588 140 642 197 745 183 C849 169 927 166 1034 190 L1034 226 C925 204 850 211 750 225 C642 241 588 196 489 197 C397 198 359 244 249 250 C151 256 73 229 -34 211Z" fill="url(#profile-wave-lower)" filter="url(#profile-wave-soft-blur)" />
+              <path d="M-34 190 C77 227 154 239 244 220 C345 199 380 158 478 152 C587 146 641 201 746 188 C850 175 932 174 1034 197" fill="none" stroke="url(#profile-wave-edge)" strokeWidth="7" filter="url(#profile-wave-soft-blur)" />
+              <path d="M-34 190 C77 227 154 239 244 220 C345 199 380 158 478 152 C587 146 641 201 746 188 C850 175 932 174 1034 197" fill="none" stroke="url(#profile-wave-edge)" strokeWidth="2.3" />
+              <path d="M-20 174 C115 203 167 176 271 104 C351 49 418 9 497 18 C570 27 602 67 664 78" fill="none" stroke="#FFFFFF" strokeOpacity=".22" strokeWidth="5" filter="url(#profile-wave-soft-blur)" />
+              <rect width="1000" height="260" fill="url(#profile-wave-softness)" />
             </svg>
-            <svg aria-hidden="true" viewBox="0 0 220 190" className="pointer-events-none absolute bottom-4 left-4 h-28 w-32 sm:bottom-5 sm:left-7 sm:h-32 sm:w-40">
-              <path d="M105 151 C68 137 35 111 27 82 C64 74 99 104 105 151Z" fill="#16866B" />
-              <path d="M105 151 C99 100 116 48 165 17 C190 62 160 124 105 151Z" fill="#179875" />
-              <path d="M105 153 C133 113 177 91 207 104 C193 145 151 165 105 153Z" fill="#F39A75" />
+            <svg aria-hidden="true" viewBox="0 0 220 190" className="pointer-events-none absolute bottom-3 left-4 h-28 w-36 sm:bottom-4 sm:left-7 sm:h-36 sm:w-44">
+              <path d="M91 166 C68 146 32 117 1 57 C41 49 70 70 81 106 C87 127 89 148 91 166Z" fill="#16866B" />
+              <path d="M91 166 C99 108 125 46 190 1 C197 61 162 129 91 166Z" fill="#179875" />
+              <path d="M91 169 C121 126 166 94 210 90 C201 132 158 161 91 169Z" fill="#F39A75" />
             </svg>
 
             <div className="relative z-10 flex min-h-[148px] flex-col items-center justify-center gap-4 sm:min-h-[164px] sm:flex-row sm:items-center sm:justify-between sm:gap-5">
