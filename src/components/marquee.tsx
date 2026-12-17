@@ -8,11 +8,7 @@ type MarqueeProps = {
   speed?: number;
 };
 
-export default function Marquee({
-  text,
-  className = "",
-  speed = 34,
-}: MarqueeProps) {
+export default function Marquee({ text, className = "", speed = 34 }: MarqueeProps) {
   const viewportRef = useRef<HTMLSpanElement>(null);
   const contentRef = useRef<HTMLSpanElement>(null);
   const [overflowing, setOverflowing] = useState(false);
@@ -23,7 +19,8 @@ export default function Marquee({
     if (!viewport || !content) return;
 
     const measure = () => {
-      setOverflowing(content.scrollWidth > viewport.clientWidth + 1);
+      const next = content.getBoundingClientRect().width > viewport.clientWidth + 1;
+      setOverflowing((current) => current === next ? current : next);
     };
 
     measure();
@@ -39,21 +36,16 @@ export default function Marquee({
     <span
       ref={viewportRef}
       dir="ltr"
-      tabIndex={0}
-      role="group"
-      aria-label={text}
+      tabIndex={overflowing ? 0 : undefined}
+      role={overflowing ? "group" : undefined}
+      aria-label={overflowing ? text : undefined}
       className={`kara-marquee-viewport ${overflowing ? "kara-marquee-overflow" : ""} ${className}`}
     >
-      <span
-        className="kara-marquee-track"
-        style={{ animationDuration: `${duration}s` }}
-      >
-        <span ref={contentRef} dir="rtl" className="kara-marquee-content">
-          {text}
-        </span>
-        <span dir="rtl" aria-hidden="true" className="kara-marquee-content">
-          {text}
-        </span>
+      <span className="kara-marquee-track" style={{ animationDuration: `${duration}s` }}>
+        <span ref={contentRef} dir="rtl" className="kara-marquee-content">{text}</span>
+        {overflowing && (
+          <span dir="rtl" aria-hidden="true" className="kara-marquee-content">{text}</span>
+        )}
       </span>
     </span>
   );
