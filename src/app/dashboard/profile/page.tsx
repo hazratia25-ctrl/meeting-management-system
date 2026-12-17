@@ -55,6 +55,7 @@ export default function ProfilePage() {
   const [busy, setBusy] = useState(false);
   const { setError, setMessage } = useAlertMessages();
   const [baleConnected, setBaleConnected] = useState(false);
+  const [baleStatusLoaded, setBaleStatusLoaded] = useState(false);
   const [baleDisconnectConfirmOpen, setBaleDisconnectConfirmOpen] = useState(false);
   const [baleCode, setBaleCode] = useState("");
   const [baleBusy, setBaleBusy] = useState(false);
@@ -84,7 +85,10 @@ export default function ProfilePage() {
         .eq("user_id", user.id)
         .eq("provider", "bale")
         .maybeSingle();
-      if (alive) setBaleConnected(Boolean(data?.is_verified && data?.chat_id));
+      if (alive) {
+        setBaleConnected(Boolean(data?.is_verified && data?.chat_id));
+        setBaleStatusLoaded(true);
+      }
     };
 
     const refreshUnreadCounts = async () => {
@@ -126,6 +130,7 @@ export default function ProfilePage() {
         }, (payload) => {
           const row = payload.new as { is_verified?: boolean; chat_id?: string | null };
           setBaleConnected(Boolean(row?.is_verified && row?.chat_id));
+          setBaleStatusLoaded(true);
           if (!row?.is_verified || !row?.chat_id) setBaleCode("");
         })
         .subscribe();
@@ -195,6 +200,7 @@ export default function ProfilePage() {
       ]);
       if (!alive) return;
       setBaleConnected(Boolean(connection?.is_verified && connection?.chat_id));
+      setBaleStatusLoaded(true);
       setUsernameHistory((history || []) as UsernameHistory[]);
 
       if (p.avatar_path) {
@@ -378,7 +384,7 @@ export default function ProfilePage() {
   const formattedCreatedAt = formatPersianDate(createdAt);
 
   return (
-    <main className="min-h-screen bg-[#FAFBF9] px-3 py-5 sm:px-6 sm:py-7">
+    <main dir="rtl" className="min-h-screen bg-[#FAFBF9] px-3 py-5 sm:px-6 sm:py-7">
       <div className="mx-auto max-w-5xl">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -424,8 +430,8 @@ export default function ProfilePage() {
                   <h2 className="break-words text-2xl font-black leading-tight tracking-tight text-[#07584E] sm:text-3xl lg:text-[2.4rem]">{fullName || "کاربر سامانه"}</h2>
                   <p className="mt-2 text-base font-bold text-[#687A7A] sm:text-xl">{roleLabel}</p>
                   <div className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-2xl border border-[#BFE3CF] bg-[#DDF2E5] px-4 py-2.5 text-sm font-black text-[#07584E] shadow-sm" aria-live="polite">
-                    {baleConnected ? <Check size={20} strokeWidth={3} className="text-[#139B50]" /> : <span className="h-2.5 w-2.5 rounded-full bg-[#D97757]" />}
-                    {baleConnected ? "متصل به بله" : "اتصال بله برقرار نیست"}
+                    {!baleStatusLoaded ? <RefreshCw size={18} className="animate-spin text-[#71807D]" /> : baleConnected ? <Check size={20} strokeWidth={3} className="text-[#139B50]" /> : <span className="h-2.5 w-2.5 rounded-full bg-[#D97757]" />}
+                    {!baleStatusLoaded ? "در حال بررسی اتصال…" : baleConnected ? "متصل به بله" : "اتصال بله برقرار نیست"}
                   </div>
                   <p className="mt-2 text-xs font-medium text-[#71807D]" dir="ltr">@{profile?.username || "…"}</p>
                 </div>
@@ -518,7 +524,7 @@ export default function ProfilePage() {
             </section>
 
             <section className="rounded-2xl border border-[#1A3637]/10 bg-white p-4 shadow-sm sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E7F1F4] text-[#397C8A]"><ShieldCheck size={20} /></span><div><h3 className="text-base font-black text-[#1A3637]">اتصال حساب بله</h3><p className="mt-1 max-w-xl text-xs leading-6 text-[#6B7280]">برای دریافت اعلان‌های شخصی و امکان بازیابی رمز، حساب بله خود را به‌صورت امن متصل کنید.</p></div></div><span className={"inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-bold " + (baleConnected ? "bg-[#E8F3EC] text-[#17794F]" : "bg-[#FFF2ED] text-[#B65B42]")}><span className={"h-2 w-2 rounded-full " + (baleConnected ? "bg-[#17794F]" : "bg-[#D97757]")} />{baleConnected ? "متصل به بله" : "هنوز متصل نیست"}</span></div>
+              <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E7F1F4] text-[#397C8A]"><ShieldCheck size={20} /></span><div><h3 className="text-base font-black text-[#1A3637]">اتصال حساب بله</h3><p className="mt-1 max-w-xl text-xs leading-6 text-[#6B7280]">برای دریافت اعلان‌های شخصی و امکان بازیابی رمز، حساب بله خود را به‌صورت امن متصل کنید.</p></div></div><span className={"inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-bold " + (baleConnected ? "bg-[#E8F3EC] text-[#17794F]" : "bg-[#FFF2ED] text-[#B65B42]")}><span className={"h-2 w-2 rounded-full " + (baleConnected ? "bg-[#17794F]" : "bg-[#D97757]")} />{!baleStatusLoaded ? "در حال بررسی…" : baleConnected ? "متصل به بله" : "هنوز متصل نیست"}</span></div>
               <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={baleBusy || baleConnected} onClick={() => void requestBaleCode()} className="rounded-xl bg-[#17794F] px-4 py-3 text-xs font-bold text-white transition hover:bg-[#126641] disabled:opacity-50">{baleBusy ? "در حال بررسی…" : "دریافت کد اتصال"}</button><button type="button" disabled={baleBusy} onClick={() => void refreshBaleConnection()} className="inline-flex items-center gap-2 rounded-xl border border-[#1A3637]/15 px-4 py-3 text-xs font-bold text-[#1A3637] transition hover:bg-[#F5F7F3] disabled:opacity-50"><RefreshCw size={14} />بررسی وضعیت اتصال</button>{baleConnected && <button type="button" disabled={baleBusy} onClick={() => setBaleDisconnectConfirmOpen(true)} className="rounded-xl border border-[#C34D32]/25 bg-[#FFF5F1] px-4 py-3 text-xs font-bold text-[#B8442D] transition hover:bg-[#FDE9E2] disabled:opacity-50">{baleBusy ? "در حال انجام…" : "قطع اتصال بله"}</button>}</div>
               {baleCode && <div className="mt-4 rounded-2xl border border-[#E6E8D9] bg-[#FAFBF5] p-4"><p className="text-xs font-bold text-[#6B7280]">کد یک‌بارمصرف اتصال</p><div className="mt-3 flex flex-wrap items-center gap-4" dir="rtl"><CopyButton value={baleCode} /><p dir="ltr" className="text-3xl font-black tracking-[0.35em] text-[#1A3637]">{baleCode}</p></div><p className="mt-3 text-xs leading-6 text-[#6B7280]">ربات: @kara1bot — کد را فقط در گفت‌وگوی ربات ارسال کنید؛ آن را برای هیچ شخص دیگری نفرستید. کد ده دقیقه اعتبار دارد.</p></div>}
             </section>
