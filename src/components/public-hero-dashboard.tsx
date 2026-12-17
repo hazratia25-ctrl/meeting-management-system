@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { ArrowLeft, CalendarDays, CalendarClock, Clock3 } from "lucide-react";
+import { ArrowLeft, CalendarDays, CalendarClock } from "lucide-react";
 import Marquee from "@/components/marquee";
 
 type PublicMeeting = {
@@ -159,13 +159,9 @@ export default function PublicHeroDashboard() {
             <p className="relative mt-4 rounded-xl border border-[#F0DDD5] bg-[#FFF6F2] px-3 py-4 text-xs leading-6 text-[#A65A46]">دریافت برنامه‌های عمومی ممکن نیست.</p>
           ) : next ? (
             <button type="button" onClick={() => openDate(next.meeting_date)} className="group relative mt-4 flex min-h-[4.5rem] w-full items-center gap-2 rounded-2xl border border-[#E0EBE3] bg-white/90 px-2.5 py-3 text-start shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#B8D5C1] hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#187A4F]/15 motion-reduce:transform-none sm:gap-3 sm:px-3.5">
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#F0F6F1] px-2 py-2 text-[10px] font-bold text-[#426B50] sm:px-2.5">
-                <CalendarDays size={14} aria-hidden="true" />
+              <span className="inline-flex shrink-0 flex-col items-center justify-center gap-1 rounded-xl bg-[#F0F6F1] px-2 py-1.5 text-[10px] font-bold leading-tight text-[#426B50] sm:px-2.5">
                 <span className="whitespace-nowrap text-[11px] sm:text-xs">{date.format(new Date(next.meeting_date + "T12:00:00Z"))}</span>
-              </span>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#187A4F] px-2 py-2 text-[11px] font-black tabular-nums text-white sm:px-2.5" dir="ltr">
-                <Clock3 size={13} aria-hidden="true" />
-                {time.format(next.at)}
+                <span className="whitespace-nowrap text-[11px] font-black tabular-nums text-[#187A4F]" dir="ltr">{time.format(next.at)}</span>
               </span>
               <span className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
                 <Marquee text={next.subject} className="min-w-0 flex-1 text-xs font-black text-[#1A3537] sm:text-sm" />
