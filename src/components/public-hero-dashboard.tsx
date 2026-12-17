@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { ArrowLeft, CalendarDays, CalendarClock, Clock3 } from "lucide-react";
 
 type PublicMeeting = {
   id: string;
@@ -134,7 +135,7 @@ export default function PublicHeroDashboard() {
           <span aria-hidden="true" className="pointer-events-none absolute -left-8 -top-10 h-28 w-28 rounded-full bg-[#DDEEE2]/70 blur-2xl" />
           <div className="relative flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E3F0E7] text-[#187A4F]" aria-hidden="true">◷</span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E3F0E7] text-[#187A4F]" aria-hidden="true"><CalendarClock size={19} strokeWidth={1.9} /></span>
               <div>
                 <span className="block text-sm font-black text-[#1A3537]">نزدیک‌ترین جلسه</span>
                 <span className="mt-0.5 block text-[10px] text-[#7A8980]">برنامه پیشِ‌رو</span>
@@ -150,20 +151,20 @@ export default function PublicHeroDashboard() {
           ) : failed ? (
             <p className="relative mt-4 rounded-xl border border-[#F0DDD5] bg-[#FFF6F2] px-3 py-4 text-xs leading-6 text-[#A65A46]">دریافت برنامه‌های عمومی ممکن نیست.</p>
           ) : next ? (
-            <button type="button" onClick={() => openDate(next.meeting_date)} className="group relative mt-4 flex w-full items-center gap-3 rounded-2xl border border-[#E0EBE3] bg-white/90 p-3.5 text-start shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#B8D5C1] hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#187A4F]/15 motion-reduce:transform-none sm:p-4">
-              <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-[#187A4F] text-white shadow-sm">
-                <span className="text-[10px] font-medium text-white/75">ساعت</span>
-                <strong className="mt-0.5 text-sm font-black tabular-nums" dir="ltr">{time.format(next.at)}</strong>
+            <button type="button" onClick={() => openDate(next.meeting_date)} className="group relative mt-4 flex min-h-[4.5rem] w-full items-center gap-2 rounded-2xl border border-[#E0EBE3] bg-white/90 px-2.5 py-3 text-start shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#B8D5C1] hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#187A4F]/15 motion-reduce:transform-none sm:gap-3 sm:px-3.5">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#F0F6F1] px-2 py-2 text-[10px] font-bold text-[#426B50] sm:px-2.5">
+                <CalendarDays size={14} aria-hidden="true" />
+                <span className="whitespace-nowrap">{date.format(new Date(next.meeting_date + "T12:00:00Z"))}</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#187A4F] px-2 py-2 text-[11px] font-black tabular-nums text-white sm:px-2.5" dir="ltr">
+                <Clock3 size={13} aria-hidden="true" />
+                {time.format(next.at)}
               </span>
               <span className="min-w-0 flex-1">
-                <strong className="block truncate text-sm font-black text-[#1A3537]">{next.subject}</strong>
-                <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-[#68756D]">
-                  <span>{date.format(new Date(next.meeting_date + "T12:00:00Z"))}</span>
-                  <span className="h-1 w-1 rounded-full bg-[#AAB8AE]" />
-                  <span className="rounded-full bg-[#EAF3ED] px-2 py-0.5 font-bold text-[#187A4F]">{statusLabel(next.status)}</span>
-                </span>
+                <strong className="block truncate text-xs font-black text-[#1A3537] sm:text-sm">{next.subject}</strong>
+                <span className="mt-1 block truncate text-[10px] font-semibold text-[#68756D]">{statusLabel(next.status)}</span>
               </span>
-              <span aria-hidden="true" className="shrink-0 text-lg text-[#187A4F] transition-transform group-hover:-translate-x-1">←</span>
+              <ArrowLeft size={17} aria-hidden="true" className="shrink-0 text-[#187A4F] transition-transform group-hover:-translate-x-1" />
             </button>
           ) : (
             <p className="relative mt-4 rounded-2xl border border-dashed border-[#D4E2D8] bg-white/75 px-3 py-5 text-center text-xs leading-6 text-[#68756D]">در حال حاضر جلسه عمومی آینده‌ای اعلام نشده است.</p>
@@ -171,9 +172,9 @@ export default function PublicHeroDashboard() {
         </section>
 
         <button type="button" onClick={() => document.getElementById("public-calendar")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="group mt-4 flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl border border-[#1A3537] bg-[#1A3537] px-5 py-3.5 text-sm font-black text-white shadow-[0_10px_22px_rgba(26,53,55,0.16)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#24484A] hover:shadow-[0_14px_26px_rgba(26,53,55,0.2)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#1A3537]/20 motion-reduce:transform-none">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10" aria-hidden="true">▦</span>
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10" aria-hidden="true"><CalendarDays size={17} strokeWidth={1.9} /></span>
           <span>مشاهده تقویم کامل جلسات</span>
-          <span aria-hidden="true" className="text-base transition-transform group-hover:-translate-x-1">←</span>
+          <ArrowLeft size={17} aria-hidden="true" className="transition-transform group-hover:-translate-x-1" />
         </button>
       </div>
     </div>
