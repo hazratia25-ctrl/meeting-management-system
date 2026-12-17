@@ -182,8 +182,8 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
   return (
     <>
       {(section === "calendar" || section === "all") && (
-        <section id="public-calendar" className="scroll-mt-6 bg-white px-2 py-12 sm:px-4 sm:py-16 lg:px-10">
-          <div className="mx-auto max-w-[1440px]">
+        <section id="public-calendar" className="w-full min-w-0 max-w-full scroll-mt-6 overflow-x-clip bg-white px-1 py-10 sm:px-4 sm:py-16 lg:px-10">
+          <div className="mx-auto w-full min-w-0 max-w-[1440px]">
             <div className="mb-7 max-w-3xl">
               <p className="text-sm font-bold text-[#17794F]">تقویم عمومی</p>
               <h2 className="mt-2 text-2xl font-black text-[#1A3537] sm:text-3xl">جلسات و برنامه‌های اعلام‌شده</h2>
@@ -192,12 +192,12 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
               </p>
             </div>
 
-            <div className="grid min-w-0 grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(17rem,.8fr)] xl:grid-cols-[minmax(0,1.55fr)_minmax(19rem,.8fr)]">
+            <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(17rem,.8fr)] xl:grid-cols-[minmax(0,1.55fr)_minmax(19rem,.8fr)]">
               <div className="w-full min-w-0 max-w-full overflow-hidden rounded-3xl border-2 border-[#D5E3D9] bg-[#FCFEFC] p-3 shadow-md ring-1 ring-[#1A3537]/[0.04] sm:p-5 lg:p-6">
                 <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2 sm:mb-4 sm:gap-3">
                   <h3 className="font-black text-[#1A3537]">تقویم جلسات</h3>
                 </div>
-                <div className="min-w-0 rounded-2xl border border-[#E0EAE3] bg-white p-2 sm:p-3">
+                <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-[#E0EAE3] bg-white p-1.5 sm:p-3">
                 <CalendarProvider timeZone="Asia/Tehran" secondary={null} weekend={[6]}>
                   <MonthView
                     events={calendarEvents}
@@ -221,7 +221,7 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
                 </div>
               </div>
 
-              <aside className="rounded-3xl border border-[#D8E6DC] bg-[#F2F7F3] p-5 shadow-sm sm:p-7">
+              <aside className="w-full min-w-0 rounded-3xl border border-[#D8E6DC] bg-[#F2F7F3] p-4 shadow-sm sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="font-black text-[#1A3537]">جلسات این روز</h3>
@@ -244,7 +244,7 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
                 ) : (
                   <div className="mt-5 space-y-3">
                     {selectedMeetings.map((meeting) => (
-                      <article key={meeting.id} className="flex items-center justify-between gap-4 rounded-2xl border border-[#DCE8DF] bg-white p-4 shadow-sm">
+                      <article key={meeting.id} className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-[#DCE8DF] bg-white p-3 shadow-sm sm:gap-4 sm:p-4">
                         <div className="min-w-0">
                           <h4 className="truncate font-bold text-[#1A3537]">{meeting.subject}</h4>
                           <span className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${statusTone(meeting.status)}`}>
