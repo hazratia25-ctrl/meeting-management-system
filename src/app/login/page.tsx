@@ -54,16 +54,101 @@ export default function LoginPage() {
     <DotsBackground />
     <section className="relative z-10 w-full max-w-md rounded-3xl border border-[#1A3537]/10 bg-white p-8 shadow-xl shadow-[#1A3537]/5 sm:p-10">
       <Link href="/" className="text-sm font-bold text-[#17794F]">← بازگشت به صفحه اصلی</Link>
-      <div className="mt-8"><p className="text-sm font-bold text-[#17794F]">حساب کاربری</p><h1 className="mt-2 text-2xl font-black">{mode === "signin" ? "ورود به سامانه" : "درخواست ثبت‌نام"}</h1><p className="mt-3 text-sm leading-7 text-[#6B7280]">ورود با نام کاربری و گذرواژه شش‌رقمی انجام می‌شود.</p></div>
+      <div className="mt-8 flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-[#17794F]">حساب کاربری</p>
+          <h1 className="mt-2 text-2xl font-black">{mode === "signin" ? "ورود به سامانه" : "درخواست ثبت‌نام"}</h1>
+          <p className="mt-3 text-sm leading-7 text-[#6B7280]">ورود با نام کاربری و گذرواژه انجام می‌شود.</p>
+        </div>
+        <span
+          aria-hidden="true"
+          className="flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-[22px] border border-[#F6D8D1] bg-[#FFF2EE] text-[#E8604C] shadow-[0_8px_24px_rgba(232,96,76,0.12)]"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="48"
+            height="48"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#e8604c"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M9 8v-2a2 2 0 0 1 2 -2h7a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-2" />
+            <path d="M3 12h13l-3 -3" />
+            <path d="M13 15l3 -3" />
+          </svg>
+        </span>
+      </div>
       <div className="mt-7 grid grid-cols-2 rounded-xl bg-[#EEEFE3] p-1 text-sm font-bold">
         <button type="button" onClick={() => {setMode("signin");setError("");setPasswordStatus("idle");}} className={`rounded-lg px-3 py-3 ${mode==="signin"?"bg-white text-[#1A3537] shadow-sm":"text-[#818169]"}`}>ورود</button>
         <button type="button" onClick={() => {setMode("signup");setError("");setPasswordStatus("idle");}} className={`rounded-lg px-3 py-3 ${mode==="signup"?"bg-white text-[#1A3537] shadow-sm":"text-[#818169]"}`}>ثبت‌نام</button>
       </div>
       <form onSubmit={submit} className="mt-6 space-y-5">
         {mode==="signup" && <label className="block text-sm font-bold">نام و نام خانوادگی<input required minLength={3} maxLength={120} value={fullName} onChange={e=>setFullName(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal outline-none focus:border-[#17794F]" /></label>}
-        <label htmlFor="login-username" className="block text-sm font-bold">نام کاربری<input id="login-username" name="username" type="text" required minLength={3} maxLength={40} autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={e=>setUsername(e.target.value.toLowerCase())} dir="ltr" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-left font-normal outline-none focus:border-[#17794F]" placeholder="username" /></label>
+        <label htmlFor="login-username" className="block text-sm font-bold">
+          <span className="mb-2 inline-flex items-center gap-2">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#e8604c"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 17v4" />
+              <path d="M10 20l4 -2" />
+              <path d="M10 18l4 2" />
+              <path d="M5 17v4" />
+              <path d="M3 20l4 -2" />
+              <path d="M3 18l4 2" />
+              <path d="M19 17v4" />
+              <path d="M17 20l4 -2" />
+              <path d="M17 18l4 2" />
+              <path d="M9 6a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+              <path d="M7 14a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2" />
+            </svg>
+            <span>نام کاربری</span>
+          </span>
+          <input id="login-username" name="username" type="text" required minLength={3} maxLength={40} autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={e=>setUsername(e.target.value.toLowerCase())} dir="ltr" className="w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-left font-normal outline-none focus:border-[#17794F]" placeholder="username" />
+        </label>
         <div>
-          <label htmlFor="login-password" className="block text-sm font-bold">گذرواژه شش‌رقمی</label>
+          <label htmlFor="login-password" className="block text-sm font-bold">
+            <span className="mb-2 inline-flex items-center gap-2">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#e8604c"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M17 8c.788 1 1 2 1 3v1" />
+                <path d="M9 11c0 -1.578 1.343 -3 3 -3s3 1.422 3 3v2" />
+                <path d="M12 11v2" />
+                <path d="M6 12v-1.397c-.006 -1.999 1.136 -3.849 2.993 -4.85a6.385 6.385 0 0 1 6.007 -.005" />
+                <path d="M12 17v4" />
+                <path d="M10 20l4 -2" />
+                <path d="M10 18l4 2" />
+                <path d="M5 17v4" />
+                <path d="M3 20l4 -2" />
+                <path d="M3 18l4 2" />
+                <path d="M19 17v4" />
+                <path d="M17 20l4 -2" />
+                <path d="M17 18l4 2" />
+              </svg>
+              <span>گذرواژه</span>
+            </span>
+          </label>
           {mode === "signin" ? (
             <div className="mt-2 flex w-full min-w-0 items-center gap-2.5" dir="ltr">
               <CodeSlots
@@ -75,7 +160,7 @@ export default function LoginPage() {
                 mask={!showPassword}
                 name="password"
                 autoComplete="current-password"
-                ariaLabel="گذرواژه شش‌رقمی"
+                ariaLabel="گذرواژه"
                 slotSize={42}
                 gap={5}
                 className="min-w-0 flex-1"
