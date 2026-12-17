@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { CalendarProvider } from "@/components/calendar/calendar-core";
 import { MonthView } from "@/components/calendar/month-view";
 import { dayKey, type CalendarEvent } from "@/lib/calendar-utils";
+import { Phone, PhoneCall, MessageCircle, UserRound } from "lucide-react";
 
 type PublicMeeting = {
   id: string;
@@ -266,33 +267,61 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
       )}
 
       {(section === "contacts" || section === "all") && (
-        <section className="bg-white px-6 py-14 lg:px-10">
+        <section id="contacts" className="relative isolate overflow-hidden bg-[#F7FAF7] px-6 py-16 lg:px-10">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-0 -z-10 h-72 w-72 rounded-full bg-[#E3F0E7] blur-3xl" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 left-0 -z-10 h-72 w-72 rounded-full bg-[#FBE9E1] blur-3xl" />
           <div className="mx-auto max-w-7xl">
-            <p className="text-sm font-bold text-[#17794F]">راه‌های ارتباطی</p>
-            <h2 className="mt-2 text-2xl font-black text-[#1A3537] sm:text-3xl">کارشناسان پیگیری</h2>
-            <p className="mt-3 text-sm leading-8 text-[#6B7280]">اطلاعات تماس افرادی که انتشار عمومی اطلاعات خود را تأیید کرده‌اند.</p>
+            <div className="mx-auto max-w-2xl text-center">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#D8E6DC] bg-white/85 px-4 py-2 text-xs font-black text-[#17794F]">
+                <span className="h-2 w-2 rounded-full bg-[#17794F]" />
+                راه‌های ارتباطی
+              </span>
+              <h2 className="mt-4 text-2xl font-black leading-relaxed text-[#1A3537] sm:text-3xl">کارشناسان پیگیری</h2>
+              <p className="mt-3 text-sm leading-8 text-[#68756D]">اطلاعات تماس افرادی که انتشار عمومی اطلاعات خود را تأیید کرده‌اند.</p>
+            </div>
             {loading ? (
-              <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {[1, 2, 3].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl bg-[#F2F7F3]" />)}
+              <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {[1, 2, 3].map((item) => <div key={item} className="h-44 animate-pulse rounded-[1.6rem] border border-[#E1EAE3] bg-white" />)}
               </div>
             ) : contacts.length === 0 ? (
-              <p className="mt-6 rounded-2xl border border-dashed border-[#D8E6DC] bg-[#F7FAF7] p-8 text-center text-sm text-[#818169]">
+              <p className="mx-auto mt-9 max-w-2xl rounded-2xl border border-dashed border-[#C9D9CF] bg-white/80 p-9 text-center text-sm leading-7 text-[#68756D]">
                 اطلاعات تماس عمومی هنوز ثبت نشده است.
               </p>
             ) : (
-              <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {contacts.map((contact, index) => (
-                  <article key={contact.id} className={`rounded-2xl border p-5 shadow-sm transition-shadow hover:shadow-md ${index % 3 === 1 ? "border-[#F0DDD5] bg-[#FFF6F2]" : "border-[#DCE8DF] bg-[#F4F8F5]"}`}>
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1A3537] font-black text-white">
-                        {contact.display_name.slice(0, 1)}
+              <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {contacts.map((contact) => (
+                  <article key={contact.id} className="group rounded-[1.6rem] border border-[#DCE8DF] bg-white p-5 shadow-[0_8px_26px_rgba(26,53,55,0.045)] transition-all duration-300 hover:-translate-y-1 hover:border-[#B9D5C2] hover:shadow-[0_16px_38px_rgba(26,53,55,0.09)] motion-reduce:transform-none motion-reduce:transition-none sm:p-6">
+                    <div className="flex items-center gap-3 border-b border-[#EDF2EE] pb-4">
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E8F2EA] text-[#17794F] ring-1 ring-[#D8E6DC]">
+                        <UserRound size={23} strokeWidth={1.8} aria-hidden="true" />
                       </span>
-                      <h3 className="font-black text-[#1A3537]">{contact.display_name}</h3>
+                      <div className="min-w-0">
+                        <h3 className="truncate font-black text-[#1A3537]">{contact.display_name}</h3>
+                        <p className="mt-1 text-[11px] font-medium text-[#89958D]">کارشناس پیگیری</p>
+                      </div>
                     </div>
-                    <div className="mt-4 space-y-2 text-sm text-[#6B7280]">
-                      {contact.phone && <p>تلفن: <b dir="ltr" className="text-[#1A3537]">{contact.phone}</b></p>}
-                      {contact.internal_extension && <p>داخلی: <b dir="ltr" className="text-[#1A3537]">{contact.internal_extension}</b></p>}
-                      {contact.eitaa_id && <p>ایتا: <b dir="ltr" className="text-[#1A3537]">{contact.eitaa_id}</b></p>}
+                    <div className="mt-4 space-y-2.5">
+                      {contact.phone && (
+                        <div className="flex items-center gap-3 rounded-xl bg-[#F5F8F5] px-3 py-2.5">
+                          <Phone size={16} className="shrink-0 text-[#17794F]" aria-hidden="true" />
+                          <span className="text-xs text-[#77847B]">تلفن</span>
+                          <b dir="ltr" className="mr-auto text-sm font-bold text-[#1A3537]">{contact.phone}</b>
+                        </div>
+                      )}
+                      {contact.internal_extension && (
+                        <div className="flex items-center gap-3 rounded-xl bg-[#F5F8F5] px-3 py-2.5">
+                          <PhoneCall size={16} className="shrink-0 text-[#17794F]" aria-hidden="true" />
+                          <span className="text-xs text-[#77847B]">داخلی</span>
+                          <b dir="ltr" className="mr-auto text-sm font-bold text-[#1A3537]">{contact.internal_extension}</b>
+                        </div>
+                      )}
+                      {contact.eitaa_id && (
+                        <div className="flex items-center gap-3 rounded-xl bg-[#FFF5F0] px-3 py-2.5">
+                          <MessageCircle size={16} className="shrink-0 text-[#E56A4C]" aria-hidden="true" />
+                          <span className="text-xs text-[#8A756D]">ایتا</span>
+                          <b dir="ltr" className="mr-auto text-sm font-bold text-[#1A3537]">{contact.eitaa_id}</b>
+                        </div>
+                      )}
                     </div>
                   </article>
                 ))}
