@@ -38,21 +38,21 @@ export default function HomePage() {
     <main className="relative isolate min-h-screen overflow-hidden bg-white">
       <DotsBackground />
       <div className="relative z-10">
-        <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-10">
-          <Link href="/" className="flex items-center gap-3" aria-label="صفحه اصلی">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#1A3537] text-lg font-bold text-[#FFFAF0]">ج</span>
-            <span className="text-sm font-bold sm:text-base">سامانه سامان‌دهی و مدیریت جلسات</span>
+        <header className="mx-auto flex w-full min-w-0 max-w-7xl items-center justify-between gap-2 px-3 py-4 sm:px-6 sm:py-6 lg:px-10">
+          <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-3" aria-label="صفحه اصلی">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl sm:h-11 sm:w-11 bg-[#1A3537] text-lg font-bold text-[#FFFAF0]">ج</span>
+            <span className="min-w-0 text-[11px] font-bold leading-5 sm:text-base">سامانه سامان‌دهی و مدیریت جلسات</span>
           </Link>
-          <Link href="/login" className="group inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#187A4F]/15 bg-[#187A4F] px-5 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(24,122,79,0.16)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#146641] hover:shadow-[0_12px_24px_rgba(24,122,79,0.22)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#187A4F]/20 motion-reduce:transform-none"><span>ورود به سامانه</span><span aria-hidden="true" className="transition-transform group-hover:-translate-x-0.5"><ArrowLeft size={17} aria-hidden="true" /></span></Link>
+          <Link href="/login" className="group inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#187A4F]/15 bg-[#187A4F] px-3 py-2.5 text-xs font-bold sm:gap-2 sm:px-5 sm:py-3 sm:text-sm text-white shadow-[0_8px_20px_rgba(24,122,79,0.16)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#146641] hover:shadow-[0_12px_24px_rgba(24,122,79,0.22)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#187A4F]/20 motion-reduce:transform-none"><span>ورود به سامانه</span><span aria-hidden="true" className="transition-transform group-hover:-translate-x-0.5"><ArrowLeft size={17} aria-hidden="true" /></span></Link>
         </header>
 
-        <section className="mx-auto grid max-w-7xl items-center gap-14 px-6 pb-16 pt-10 sm:pb-20 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:pt-14">
+        <section className="mx-auto grid w-full min-w-0 max-w-7xl items-center gap-10 px-4 pb-14 pt-8 sm:gap-14 sm:px-6 sm:pb-20 sm:pt-10 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:pt-14">
           <div className="order-2 text-center lg:order-1 lg:text-start">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#DCE8DF] bg-[#F2F7F3] px-4 py-2 text-xs font-bold text-[#17794F]">
               <span className="h-2 w-2 rounded-full bg-[#17794F]" />
               مدیریت یکپارچه جلسات و مصوبات
             </span>
-            <h1 className="mt-7 text-4xl leading-[1.55] font-black tracking-tight sm:text-5xl lg:text-[3.35rem]">
+            <h1 className="mt-7 text-3xl leading-[1.5] font-black tracking-tight sm:text-5xl lg:text-[3.35rem]">
               <BlurText text="از تصمیم‌گیری تا اجرا؛" className="inline-block" effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={110} stepDuration={0.7} blur={10} distance={28} />{" "}<span className="text-[#17794F]"><BlurText text="شفاف، منظم و پیوسته" className="inline-block" effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={130} startDelay={1360} stepDuration={0.7} blur={10} distance={28} /></span>
             </h1>
             <p className="mt-6 text-base leading-9 text-[#6B7280] sm:text-lg">
@@ -63,7 +63,7 @@ export default function HomePage() {
               <a href="#features" className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-2xl border border-[#D8E6DC] bg-white px-7 py-4 text-sm font-bold text-[#1A3537] shadow-[0_6px_18px_rgba(26,53,55,0.045)] transition duration-200 hover:-translate-y-0.5 hover:border-[#187A4F]/40 hover:bg-[#F5F9F6] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#187A4F]/15 motion-reduce:transform-none"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EAF3ED] text-[#187A4F]" aria-hidden="true"><Sparkles size={17} strokeWidth={1.9} /></span><span>آشنایی با امکانات</span><ArrowLeft size={16} aria-hidden="true" className="text-[#187A4F] transition-transform group-hover:-translate-x-0.5" /></a>
             </div>
           </div>
-          <div className="order-1 w-full lg:order-2">
+          <div className="order-1 w-full min-w-0 lg:order-2">
             <PublicHeroDashboard />
           </div>
         </section>
