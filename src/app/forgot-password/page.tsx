@@ -93,12 +93,17 @@ function PasswordVisibilityButton({
   visible,
   onClick,
   label,
+  position = "absolute",
 }: {
   visible: boolean;
   onClick: () => void;
   label: string;
+  position?: "absolute" | "inline";
 }) {
   const actionLabel = (visible ? "پنهان کردن " : "نمایش ") + label;
+  const placement = position === "inline"
+    ? "inline-flex h-10 w-10 shrink-0"
+    : "absolute inset-y-0 right-3 my-auto inline-flex h-9 w-9";
   return (
     <button
       type="button"
@@ -106,7 +111,7 @@ function PasswordVisibilityButton({
       aria-label={actionLabel}
       aria-pressed={visible}
       title={actionLabel}
-      className="absolute inset-y-0 right-3 my-auto inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#E8604C] transition hover:bg-[#FFF2EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8604C]/35"
+      className={placement + " items-center justify-center rounded-lg text-[#E8604C] transition hover:bg-[#FFF2EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8604C]/35"}
     >
       {visible ? <EyeOff aria-hidden="true" className="h-5 w-5" /> : <Eye aria-hidden="true" className="h-5 w-5" />}
     </button>
@@ -202,6 +207,7 @@ export default function ForgotPasswordPage() {
                   visible={showCode}
                   onClick={() => setShowCode((visible) => !visible)}
                   label="کد دریافت‌شده"
+                  position="inline"
                 />
               </div>
             </div>
