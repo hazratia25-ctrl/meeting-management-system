@@ -32,18 +32,18 @@ return (
       </div>
     </div>
 
-    <section className="relative mb-6 overflow-hidden rounded-3xl border border-[#285B4A] bg-gradient-to-br from-[#214B43] via-[#1A3637] to-[#102B2D] text-white shadow-[0_18px_45px_rgba(26,54,55,0.18)]">
-      <div className="absolute -left-12 -top-16 h-48 w-48 rounded-full bg-[#F26240]/15 blur-3xl"/><div className="absolute -bottom-20 right-1/3 h-48 w-48 rounded-full bg-[#187A4F]/30 blur-3xl"/><div className="relative h-1.5 bg-gradient-to-l from-[#F26240] via-[#E9B36B] to-[#7FC29A]"/>
-      <div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7">
-        <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/10 text-2xl font-black text-white shadow-lg ring-4 ring-white/5">
+    <section className="relative mb-6 overflow-hidden rounded-3xl border border-[#F2C8B9] bg-[#FFF0EA] text-[#1A3637] shadow-[0_12px_32px_rgba(26,54,55,0.07)]">
+      <div className="h-1.5 bg-[#1A3637]"/>
+      <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7">
+        <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E9B9A8] bg-[#FBE0D6] text-2xl font-black text-[#A94E38] shadow-sm">
           {avatarUrl?<Image src={avatarUrl} alt={`تصویر پروفایل ${fullName}`} width={80} height={80} unoptimized className="h-full w-full object-cover"/>:fullName.slice(0,1)||"؟"}
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-black text-white">{fullName||"کاربر سامانه"}</h2>
-          <p className="mt-1 text-sm text-white/70">حساب کاربری شما در سامانه مدیریت جلسات</p>
+          <h2 className="truncate text-lg font-black text-[#1A3637]">{fullName||"کاربر سامانه"}</h2>
+          <p className="mt-1 text-sm text-[#6B7280]">حساب کاربری شما در سامانه مدیریت جلسات</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#9BD5B2]/25 bg-[#187A4F]/35 px-3 py-1.5 text-[11px] font-bold text-[#D9F7E4]"><span className="h-1.5 w-1.5 rounded-full bg-[#8FE0AC]"/>حساب فعال</span>
-            <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-medium text-white/85" dir="ltr">@{profile?.username||"…"}</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B9D9C4] bg-[#E8F3EC] px-3 py-1.5 text-[11px] font-bold text-[#17794F]"><span className="h-1.5 w-1.5 rounded-full bg-[#17794F]"/>حساب فعال</span>
+            <span className="rounded-full border border-[#E9C7BB] bg-white/70 px-3 py-1.5 text-[11px] font-medium text-[#52615C]" dir="ltr">@{profile?.username||"…"}</span>
           </div>
         </div>
       </div>
