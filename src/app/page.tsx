@@ -5,6 +5,7 @@ import BlurText from "@/components/BlurText";
 import { DotsBackground } from "@/components/backgrounds/dots";
 import PublicHeroDashboard from "@/components/public-hero-dashboard";
 import Link from "next/link";
+import { CalendarDays, ListChecks, ShieldCheck } from "lucide-react";
 const features = [
   {
     number: "۰۱",
@@ -76,15 +77,27 @@ export default function HomePage() {
               <h2 className="mt-3 text-3xl font-black leading-relaxed text-[#1A3537]">یک مسیر منسجم برای مدیریت مسئولیت‌ها</h2>
               <p className="mt-3 leading-8 text-[#6B7280]">فرایندها به‌گونه‌ای طراحی می‌شوند که تصمیم‌ها قابل پیگیری و سوابق اقدامات قابل ارزیابی باشند.</p>
             </div>
-            <div className="mt-10 grid gap-5 md:grid-cols-3">
-              {features.map((feature) => (
-                <article key={feature.number} className={`group rounded-2xl border ${feature.border} ${feature.surface} p-7 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-[#1A3537]/5`}>
-                  <span className={`inline-flex h-9 min-w-9 items-center justify-center rounded-xl px-2 text-sm font-black ${feature.numberTone}`}>{feature.number}</span>
-                  <h3 className="mt-5 text-lg font-black text-[#1A3537]">{feature.title}</h3>
-                  <p className="mt-3 text-sm leading-8 text-[#68756D]">{feature.description}</p>
-                  <span className="mt-6 block h-1 w-10 rounded-full bg-[#17794F]/75 transition-all group-hover:w-16" />
-                </article>
-              ))}
+            <div className="mt-11 grid gap-5 md:grid-cols-3">
+              {features.map((feature, index) => {
+                const FeatureIcon = [CalendarDays, ListChecks, ShieldCheck][index];
+                return (
+                  <article key={feature.number} className={\`group relative isolate overflow-hidden rounded-[1.65rem] border \${feature.border} \${feature.surface} p-6 shadow-[0_8px_28px_rgba(26,53,55,0.045)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_18px_42px_rgba(26,53,55,0.10)] motion-reduce:transform-none motion-reduce:transition-none sm:p-7\`}>
+                    <span aria-hidden="true" className="pointer-events-none absolute -left-8 -top-10 -z-10 h-36 w-36 rounded-full bg-white/55 blur-2xl transition-transform duration-500 group-hover:scale-125 motion-reduce:transition-none" />
+                    <div className="flex items-start justify-between gap-4">
+                      <span className={\`inline-flex h-14 w-14 items-center justify-center rounded-2xl \${feature.numberTone} shadow-sm ring-1 ring-black/[0.03]\`}>
+                        <FeatureIcon size={25} strokeWidth={1.8} aria-hidden="true" />
+                      </span>
+                      <span className="rounded-full border border-white/80 bg-white/75 px-3 py-1 text-[11px] font-black tracking-wide text-[#718078]">{feature.number}</span>
+                    </div>
+                    <h3 className="mt-6 text-lg font-black leading-8 text-[#1A3537]">{feature.title}</h3>
+                    <p className="mt-3 text-sm leading-8 text-[#68756D]">{feature.description}</p>
+                    <div className="mt-6 flex items-center gap-2 text-xs font-bold text-[#17794F]">
+                      <span className="h-px w-7 rounded-full bg-current transition-all duration-300 group-hover:w-12 motion-reduce:transition-none" />
+                      <span>مدیریت یکپارچه و قابل پیگیری</span>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </div>
         </section>
