@@ -8,7 +8,7 @@ export default function PasswordStrengthMeter({ value, className = "" }: Props) 
   if (value.length > 8) score++;
   if (/[0-9]/.test(value)) score++;
   if (/[^a-zA-Z0-9]/.test(value)) score++;
-  const isCompleteSixDigitPin = /^\\d{6}$/.test(value);
+  const isCompleteSixDigitPin = /^\d{6}$/.test(value);
   score = isCompleteSixDigitPin ? 4 : Math.min(score, 4);
 
   const labels = ["قدرت رمز", "ضعیف", "متوسط", "خوب", "قوی"];
