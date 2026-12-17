@@ -259,3 +259,52 @@ a { color: inherit; text-decoration: none; }
     opacity: 0;
   }
 }
+
+
+/* Accessible, seamless RTL meeting-title marquee. */
+.kara-marquee-viewport {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  direction: ltr;
+  white-space: nowrap;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%);
+}
+.kara-marquee-track {
+  display: inline-flex;
+  width: max-content;
+  direction: ltr;
+  transform: translateX(0);
+}
+.kara-marquee-content {
+  display: inline-block;
+  flex: 0 0 auto;
+  direction: rtl;
+  padding-inline-end: 2.5rem;
+}
+.kara-marquee-overflow .kara-marquee-track {
+  animation: kara-marquee-ltr var(--kara-marquee-duration, 12s) linear infinite;
+}
+.kara-marquee-viewport:hover .kara-marquee-track,
+.kara-marquee-viewport:focus-visible .kara-marquee-track {
+  animation-play-state: paused;
+}
+.kara-marquee-viewport:focus-visible {
+  border-radius: 0.25rem;
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.kara-marquee-overflow .kara-marquee-track {
+  animation-duration: inherit;
+}
+@keyframes kara-marquee-ltr {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kara-marquee-overflow .kara-marquee-track {
+    animation: none;
+    transform: translateX(0);
+  }
+}
