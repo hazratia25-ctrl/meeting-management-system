@@ -41,6 +41,12 @@ function statusLabel(status: string) {
     : status === "postponed" ? "به تعویق افتاده"
     : status === "completed" ? "برگزارشده" : "برنامه‌ریزی‌شده";
 }
+function statusClasses(status: string) {
+  return status === "in_progress" ? "border-[#B9DCC5] bg-[#E7F4EA] text-[#187A4F]"
+    : status === "postponed" ? "border-[#F2CFC4] bg-[#FFF0EA] text-[#C45A3C]"
+    : status === "completed" ? "border-[#DDE3E0] bg-[#F0F3F1] text-[#68756D]"
+    : "border-[#D7E3F3] bg-[#EEF4FC] text-[#426B9A]";
+}
 
 export default function PublicHeroDashboard() {
   const [meetings, setMeetings] = useState<PublicMeeting[]>([]);
@@ -154,15 +160,17 @@ export default function PublicHeroDashboard() {
             <button type="button" onClick={() => openDate(next.meeting_date)} className="group relative mt-4 flex min-h-[4.5rem] w-full items-center gap-2 rounded-2xl border border-[#E0EBE3] bg-white/90 px-2.5 py-3 text-start shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#B8D5C1] hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#187A4F]/15 motion-reduce:transform-none sm:gap-3 sm:px-3.5">
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#F0F6F1] px-2 py-2 text-[10px] font-bold text-[#426B50] sm:px-2.5">
                 <CalendarDays size={14} aria-hidden="true" />
-                <span className="whitespace-nowrap">{date.format(new Date(next.meeting_date + "T12:00:00Z"))}</span>
+                <span className="whitespace-nowrap text-[11px] sm:text-xs">{date.format(new Date(next.meeting_date + "T12:00:00Z"))}</span>
               </span>
               <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#187A4F] px-2 py-2 text-[11px] font-black tabular-nums text-white sm:px-2.5" dir="ltr">
                 <Clock3 size={13} aria-hidden="true" />
                 {time.format(next.at)}
               </span>
-              <span className="min-w-0 flex-1">
-                <strong className="block truncate text-xs font-black text-[#1A3537] sm:text-sm">{next.subject}</strong>
-                <span className="mt-1 block truncate text-[10px] font-semibold text-[#68756D]">{statusLabel(next.status)}</span>
+              <span className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+                <strong className="min-w-0 flex-1 truncate text-xs font-black text-[#1A3537] sm:text-sm">{next.subject}</strong>
+                <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-1 text-[9px] font-extrabold sm:text-[10px] ${statusClasses(next.status)}`}>
+                  {statusLabel(next.status)}
+                </span>
               </span>
               <ArrowLeft size={17} aria-hidden="true" className="shrink-0 text-[#187A4F] transition-transform group-hover:-translate-x-1" />
             </button>
