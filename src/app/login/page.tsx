@@ -61,21 +61,41 @@ export default function LoginPage() {
           <p className="mt-3 text-sm leading-7 text-[#6B7280]">ورود با نام کاربری و گذرواژه انجام می‌شود.</p>
         </div>
         <span aria-hidden="true" className="-mt-6 flex shrink-0 items-center justify-center">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="96"
-            height="96"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#ECA092"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M9 8v-2a2 2 0 0 1 2 -2h7a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-2" />
-            <path d="M3 12h13l-3 -3" />
-            <path d="M13 15l3 -3" />
-          </svg>
+          {mode === "signin" ? (
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="96"
+              height="96"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#ECA092"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M9 8v-2a2 2 0 0 1 2 -2h7a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-2" />
+              <path d="M3 12h13l-3 -3" />
+              <path d="M13 15l3 -3" />
+            </svg>
+          ) : (
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="96"
+              height="96"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#ECA092"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M18.9 7a8 8 0 0 1 1.1 5v1a6 6 0 0 0 .8 3" />
+              <path d="M8 11a4 4 0 0 1 8 0v1a10 10 0 0 0 2 6" />
+              <path d="M12 11v2a14 14 0 0 0 2.5 8" />
+              <path d="M8 15a18 18 0 0 0 1.8 6" />
+              <path d="M4.9 19a22 22 0 0 1 -.9 -7v-1a8 8 0 0 1 12 -6.95" />
+            </svg>
+          )}
         </span>
       </div>
       <div className="mt-7 grid grid-cols-2 rounded-xl bg-[#EEEFE3] p-1 text-sm font-bold">
@@ -83,7 +103,29 @@ export default function LoginPage() {
         <button type="button" onClick={() => {setMode("signup");setError("");setPasswordStatus("idle");}} className={`rounded-lg px-3 py-3 ${mode==="signup"?"bg-white text-[#1A3537] shadow-sm":"text-[#818169]"}`}>ثبت‌نام</button>
       </div>
       <form onSubmit={submit} className="mt-6 space-y-5">
-        {mode==="signup" && <label className="block text-sm font-bold">نام و نام خانوادگی<input required minLength={3} maxLength={120} value={fullName} onChange={e=>setFullName(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal outline-none focus:border-[#17794F]" /></label>}
+        {mode==="signup" && (
+          <label className="block text-sm font-bold">
+            <span className="mb-2 inline-flex items-center gap-2">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#e8604c"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+                <path d="M13.5 6.5l4 4" />
+              </svg>
+              <span>نام و نام خانوادگی</span>
+            </span>
+            <input required minLength={3} maxLength={120} value={fullName} onChange={e=>setFullName(e.target.value)} className="w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal outline-none focus:border-[#17794F]" />
+          </label>
+        )}
         <label htmlFor="login-username" className="block text-sm font-bold">
           <span className="mb-2 inline-flex items-center gap-2">
             <svg
