@@ -1,48 +1,379 @@
 "use client";
 
 import { useAlertMessages } from "@/components/system-alerts";
-
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import JalaliDatePicker from "@/components/jalali-date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
+import {
+  ArrowRight,
+  CalendarDays,
+  CalendarPlus,
+  Clock3,
+  FileText,
+  Globe2,
+  LoaderCircle,
+  MapPin,
+  Plus,
+  Send,
+  Trash2,
+  Users,
+} from "lucide-react";
+
+const inputClass =
+  "mt-2 min-h-12 w-full rounded-xl border border-[#DCE5DE] bg-white px-4 py-3 text-base font-normal text-[#1A3637] outline-none transition placeholder:text-[#9AA69E] hover:border-[#B9CDBF] focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10";
+
+function SectionHeading({
+  icon: Icon,
+  title,
+  description,
+}: {
+  icon: typeof CalendarDays;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="mb-5 flex items-start gap-3">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3ED] text-[#187A4F]">
+        <Icon size={19} strokeWidth={1.9} aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <h2 className="text-base font-black text-[#1A3637]">{title}</h2>
+        <p className="mt-1 text-xs leading-6 text-[#78857C]">{description}</p>
+      </div>
+    </div>
+  );
+}
 
 export default function NewMeetingPage() {
   const router = useRouter();
-  const [subject,setSubject]=useState("");
-  const [location,setLocation]=useState("");
-  const [date,setDate]=useState("");
-  const [time,setTime]=useState("");
-  const [endTime,setEndTime]=useState("");
-  const [description,setDescription]=useState("");
-  const [publishPublicly,setPublishPublicly]=useState(true);
-  const [guests,setGuests]=useState<string[]>([""]);
-  const [busy,setBusy]=useState(false);
+  const [subject, setSubject] = useState("");
+  const [location, setLocation] = useState("");
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [endTime, setEndTime] = useState("");
+  const [description, setDescription] = useState("");
+  const [publishPublicly, setPublishPublicly] = useState(true);
+  const [guests, setGuests] = useState<string[]>([""]);
+  const [busy, setBusy] = useState(false);
   const { setError, setMessage } = useAlertMessages();
 
-  function changeGuest(index:number,value:string){setGuests(current=>current.map((guest,i)=>i===index?value:guest));}
-  async function submit(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(!date){setError("لطفاً تاریخ جلسه را از تقویم شمسی انتخاب کنید.");return;}if(!time){setError("لطفاً ساعت شروع جلسه را انتخاب کنید.");return;}if(!endTime){setError("لطفاً ساعت پایان جلسه را انتخاب کنید.");return;}if(endTime<=time){setError("ساعت پایان باید بعد از ساعت شروع باشد.");return;}setBusy(true);setError("");
-    const supabase=createClient();
-    const {data:{user}}=await supabase.auth.getUser();
-    if(!user){router.replace("/login");return;}
-    const {data:meeting,error:meetingError}=await supabase.from("meetings").insert({
-      meeting_date:date,start_time:time,end_time:endTime,subject:subject.trim(),location:location.trim()||null,description:description.trim()||null,created_by:user.id,status:"pending_approval",is_public:publishPublicly
-    }).select("id,status").single();
-    if(meetingError||!meeting){setError(meetingError?.message||"ثبت جلسه انجام نشد.");setBusy(false);return;}
-    const guestRows=guests.map(name=>name.trim()).filter(Boolean).map(guest_name=>({meeting_id:meeting.id,guest_name}));
-    if(guestRows.length){const {error:guestError}=await supabase.from("meeting_guests").insert(guestRows);if(guestError){setError("جلسه ثبت شد، اما ثبت مهمانان با خطا مواجه شد. شناسه جلسه: "+meeting.id);setBusy(false);return;}}
-    setError("");setMessage(meeting.status === "scheduled" ? "جلسه با موفقیت ثبت، تأیید و برنامه‌ریزی شد." : publishPublicly ? "درخواست جلسه ثبت شد؛ پس از تأیید، موضوع و زمان آن در تقویم عمومی نمایش داده می‌شود." : "درخواست جلسه با موفقیت ثبت شد.");router.replace("/dashboard");router.refresh();
+  function changeGuest(index: number, value: string) {
+    setGuests((current) => current.map((guest, i) => (i === index ? value : guest)));
   }
-  return <main className="min-h-screen px-5 py-8 sm:px-8"><div className="mx-auto max-w-5xl"><button onClick={()=>router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← بازگشت به داشبورد</button><h1 className="mt-5 text-2xl font-black">ثبت درخواست جلسه</h1><p className="mt-2 text-sm leading-7 text-[#818169]">جلسه ثبت‌شده توسط مدیرکل یا کارشناس مسئول به‌صورت خودکار تأیید و برنامه‌ریزی می‌شود؛ درخواست سایر کاربران برای بررسی ارسال خواهد شد.</p><form onSubmit={submit} className="mt-7 space-y-6 rounded-3xl border border-[#DCE8DF] bg-white p-4 shadow-sm sm:p-7 lg:p-8">
-  <label className="block text-sm font-bold">موضوع جلسه<input required maxLength={300} value={subject} onChange={e=>setSubject(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" /></label>
-  <label className="block text-sm font-bold">مکان برگزاری<input maxLength={300} value={location} onChange={e=>setLocation(e.target.value)} placeholder="برای مثال: سالن جلسات معاونت" className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" /></label>
-  <section className="space-y-4 rounded-2xl border border-[#E1EAE4] bg-[#FCFEFC] p-3 sm:p-5"><div className="text-sm font-bold text-[#1A3537]">تاریخ برگزاری<div className="mt-3"><JalaliDatePicker value={date} onChange={setDate} required /></div></div><div className="grid gap-4 border-t border-[#E5ECE6] pt-4 sm:grid-cols-2"><div className="text-sm font-bold text-[#1A3537]">ساعت شروع<div className="mt-2"><TimePicker value={time || null} onChange={(value) => setTime(value || "")} step={5} /></div></div><div className="text-sm font-bold text-[#1A3537]">ساعت پایان<div className="mt-2"><TimePicker value={endTime || null} min={time || undefined} onChange={(value) => setEndTime(value || "")} step={5} /></div></div></div></section>
-  <label className="flex items-start gap-3 rounded-2xl border border-[#DCE8DF] bg-[#F2F7F3] px-4 py-4"><input type="checkbox" checked={publishPublicly} onChange={e=>setPublishPublicly(e.target.checked)} className="mt-1 h-4 w-4 accent-[#17794F]" /><span><span className="block text-sm font-bold text-[#1A3537]">انتشار عمومی در تقویم صفحه اصلی</span><span className="mt-1 block text-xs font-normal leading-6 text-[#68756D]">با فعال‌کردن این گزینه، موضوع، تاریخ، ساعت و وضعیت جلسه پس از تأیید نهایی در تقویم عمومی نمایش داده می‌شود. مهمانان و توضیحات جلسه منتشر نمی‌شوند.</span></span></label>
-  <label className="block text-sm font-bold">توضیحات<textarea rows={4} value={description} onChange={e=>setDescription(e.target.value)} className="mt-2 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 font-normal" /></label>
-  <div><div className="flex items-center justify-between"><h2 className="text-sm font-bold">مهمانان جلسه</h2><button type="button" onClick={()=>setGuests(current=>[...current,""])} className="text-sm font-bold text-[#17794F]">افزودن مهمان +</button></div><div className="mt-3 space-y-3">{guests.map((guest,index)=><div key={index} className="flex gap-2"><input value={guest} onChange={e=>changeGuest(index,e.target.value)} placeholder={`نام مهمان ${index+1}`} className="min-w-0 flex-1 rounded-xl border border-[#1A3537]/15 px-4 py-3 text-sm" />{guests.length>1&&<button type="button" onClick={()=>setGuests(current=>current.filter((_,i)=>i!==index))} className="rounded-xl border border-[#F36241]/30 px-3 text-sm text-[#C34D32]">حذف</button>}</div>)}</div></div>
-  
-  <button disabled={busy} className="w-full rounded-xl bg-[#17794F] px-5 py-4 text-sm font-bold text-white disabled:opacity-50">{busy?"در حال ثبت…":"ثبت و ارسال درخواست جلسه"}</button>
-</form></div></main>;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!date) {
+      setError("لطفاً تاریخ جلسه را از تقویم شمسی انتخاب کنید.");
+      return;
+    }
+    if (!time) {
+      setError("لطفاً ساعت شروع جلسه را انتخاب کنید.");
+      return;
+    }
+    if (!endTime) {
+      setError("لطفاً ساعت پایان جلسه را انتخاب کنید.");
+      return;
+    }
+    if (endTime <= time) {
+      setError("ساعت پایان باید بعد از ساعت شروع باشد.");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
+
+    const { data: meeting, error: meetingError } = await supabase
+      .from("meetings")
+      .insert({
+        meeting_date: date,
+        start_time: time,
+        end_time: endTime,
+        subject: subject.trim(),
+        location: location.trim() || null,
+        description: description.trim() || null,
+        created_by: user.id,
+        status: "pending_approval",
+        is_public: publishPublicly,
+      })
+      .select("id,status")
+      .single();
+
+    if (meetingError || !meeting) {
+      setError(meetingError?.message || "ثبت جلسه انجام نشد.");
+      setBusy(false);
+      return;
+    }
+
+    const guestRows = guests
+      .map((name) => name.trim())
+      .filter(Boolean)
+      .map((guest_name) => ({ meeting_id: meeting.id, guest_name }));
+
+    if (guestRows.length) {
+      const { error: guestError } = await supabase.from("meeting_guests").insert(guestRows);
+      if (guestError) {
+        setError("جلسه ثبت شد، اما ثبت مهمانان با خطا مواجه شد. شناسه جلسه: " + meeting.id);
+        setBusy(false);
+        return;
+      }
+    }
+
+    setError("");
+    setMessage(
+      meeting.status === "scheduled"
+        ? "جلسه با موفقیت ثبت، تأیید و برنامه‌ریزی شد."
+        : publishPublicly
+          ? "درخواست جلسه ثبت شد؛ پس از تأیید، موضوع و زمان آن در تقویم عمومی نمایش داده می‌شود."
+          : "درخواست جلسه با موفقیت ثبت شد.",
+    );
+    router.replace("/dashboard");
+    router.refresh();
+  }
+
+  return (
+    <main dir="rtl" className="min-h-screen bg-[#F7F9F7] px-4 py-6 text-[#1A3637] sm:px-6 sm:py-8 lg:px-8">
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => router.push("/dashboard")}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-[#52675A] transition hover:bg-white hover:text-[#187A4F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2"
+          >
+            <ArrowRight size={17} aria-hidden="true" />
+            بازگشت به داشبورد
+          </button>
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#DCE8DF] bg-white px-3 py-2 text-xs font-bold text-[#66766B]">
+            <CalendarPlus size={15} className="text-[#187A4F]" aria-hidden="true" />
+            فرم ثبت درخواست
+          </span>
+        </div>
+
+        <header className="relative overflow-hidden rounded-[26px] border border-[#E5ECE6] bg-white p-5 shadow-[0_8px_28px_rgba(26,54,55,0.045)] sm:p-7">
+          <div className="pointer-events-none absolute -left-12 -top-20 h-52 w-52 rounded-full bg-[#EAF3ED] blur-3xl" />
+          <div className="relative flex items-start gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#EAF3ED] text-[#187A4F] ring-1 ring-[#187A4F]/10 sm:h-16 sm:w-16">
+              <CalendarPlus size={29} strokeWidth={1.8} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[#187A4F]">مدیریت جلسات</p>
+              <h1 className="mt-1 text-xl font-black tracking-tight text-[#1A3637] sm:text-2xl">
+                ثبت درخواست جلسه
+              </h1>
+              <p className="mt-2 max-w-3xl text-sm leading-7 text-[#6B7770]">
+                جلسه ثبت‌شده توسط مدیرکل یا کارشناس مسئول به‌صورت خودکار تأیید و برنامه‌ریزی می‌شود؛ درخواست سایر کاربران برای بررسی ارسال خواهد شد.
+              </p>
+            </div>
+          </div>
+        </header>
+
+        <form onSubmit={submit} className="mt-5 space-y-5">
+          <section aria-labelledby="meeting-details-heading" className="rounded-2xl border border-[#E3EBE4] bg-white p-4 shadow-[0_5px_22px_rgba(26,54,55,0.035)] sm:p-6">
+            <SectionHeading
+              icon={FileText}
+              title="مشخصات جلسه"
+              description="موضوع و اطلاعات پایه جلسه را وارد کنید."
+            />
+            <h2 id="meeting-details-heading" className="sr-only">مشخصات جلسه</h2>
+            <div className="grid gap-4 md:grid-cols-2">
+              <label htmlFor="meeting-subject" className="block text-sm font-bold text-[#344C3D] md:col-span-2">
+                موضوع جلسه <span className="text-[#C45C3C]" aria-hidden="true">*</span>
+                <input
+                  id="meeting-subject"
+                  required
+                  maxLength={300}
+                  value={subject}
+                  onChange={(event) => setSubject(event.target.value)}
+                  placeholder="موضوع یا عنوان جلسه را بنویسید"
+                  className={inputClass}
+                />
+              </label>
+
+              <label htmlFor="meeting-location" className="block text-sm font-bold text-[#344C3D]">
+                <span className="inline-flex items-center gap-2">
+                  <MapPin size={15} className="text-[#187A4F]" aria-hidden="true" />
+                  مکان برگزاری
+                </span>
+                <input
+                  id="meeting-location"
+                  maxLength={300}
+                  value={location}
+                  onChange={(event) => setLocation(event.target.value)}
+                  placeholder="برای مثال: سالن جلسات معاونت"
+                  className={inputClass}
+                />
+              </label>
+
+              <label htmlFor="meeting-description" className="block text-sm font-bold text-[#344C3D]">
+                <span className="inline-flex items-center gap-2">
+                  <FileText size={15} className="text-[#187A4F]" aria-hidden="true" />
+                  توضیحات
+                </span>
+                <textarea
+                  id="meeting-description"
+                  rows={3}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder="توضیحات تکمیلی یا دستور جلسه (اختیاری)"
+                  className="mt-2 min-h-28 w-full resize-y rounded-xl border border-[#DCE5DE] bg-white px-4 py-3 text-base font-normal text-[#1A3637] outline-none transition placeholder:text-[#9AA69E] hover:border-[#B9CDBF] focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10"
+                />
+              </label>
+            </div>
+          </section>
+
+          <section aria-labelledby="meeting-schedule-heading" className="rounded-2xl border border-[#E3EBE4] bg-white p-4 shadow-[0_5px_22px_rgba(26,54,55,0.035)] sm:p-6">
+            <SectionHeading
+              icon={CalendarDays}
+              title="زمان‌بندی جلسه"
+              description="تاریخ شمسی و بازه زمانی برگزاری را مشخص کنید."
+            />
+            <h2 id="meeting-schedule-heading" className="sr-only">زمان‌بندی جلسه</h2>
+            <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,0.65fr)]">
+              <div className="min-w-0 rounded-2xl border border-[#E6EDE7] bg-[#FAFCFA] p-3 sm:p-4">
+                <JalaliDatePicker value={date} onChange={setDate} required />
+              </div>
+
+              <div className="grid content-start gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                <div className="rounded-2xl border border-[#E6EDE7] bg-[#FAFCFA] p-4">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#344C3D]">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EAF3ED] text-[#187A4F]">
+                      <Clock3 size={16} aria-hidden="true" />
+                    </span>
+                    <span>ساعت شروع <span className="text-[#C45C3C]" aria-hidden="true">*</span></span>
+                  </div>
+                  <div className="mt-3">
+                    <TimePicker
+                      id="meeting-start-time"
+                      value={time || null}
+                      onChange={(value) => setTime(value || "")}
+                      step={5}
+                      className="w-full"
+                    />
+                  </div>
+                  <p className="mt-2 text-[11px] leading-5 text-[#849087]">زمان آغاز جلسه را انتخاب کنید.</p>
+                </div>
+
+                <div className="rounded-2xl border border-[#E6EDE7] bg-[#FAFCFA] p-4">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#344C3D]">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFF1EB] text-[#C45C3C]">
+                      <Clock3 size={16} aria-hidden="true" />
+                    </span>
+                    <span>ساعت پایان <span className="text-[#C45C3C]" aria-hidden="true">*</span></span>
+                  </div>
+                  <div className="mt-3">
+                    <TimePicker
+                      id="meeting-end-time"
+                      value={endTime || null}
+                      min={time || undefined}
+                      onChange={(value) => setEndTime(value || "")}
+                      step={5}
+                      className="w-full"
+                    />
+                  </div>
+                  <p className="mt-2 text-[11px] leading-5 text-[#849087]">باید بعد از ساعت شروع باشد.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section aria-labelledby="meeting-guests-heading" className="rounded-2xl border border-[#E3EBE4] bg-white p-4 shadow-[0_5px_22px_rgba(26,54,55,0.035)] sm:p-6">
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+              <SectionHeading
+                icon={Users}
+                title="مهمانان جلسه"
+                description="نام افراد حاضر در جلسه را اضافه کنید."
+              />
+              <button
+                type="button"
+                onClick={() => setGuests((current) => [...current, ""])}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#CFE0D3] bg-[#F2F7F3] px-4 text-xs font-bold text-[#187A4F] transition hover:border-[#187A4F]/40 hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2"
+              >
+                <Plus size={16} aria-hidden="true" />
+                افزودن مهمان
+              </button>
+            </div>
+            <h2 id="meeting-guests-heading" className="sr-only">مهمانان جلسه</h2>
+            <div className="grid gap-3 md:grid-cols-2">
+              {guests.map((guest, index) => (
+                <div key={index} className="flex min-w-0 items-center gap-2 rounded-xl border border-[#E8EEE9] bg-[#FAFCFA] p-2">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-xs font-bold text-[#718078] ring-1 ring-[#E5ECE6]">
+                    {(index + 1).toLocaleString("fa-IR")}
+                  </span>
+                  <input
+                    value={guest}
+                    onChange={(event) => changeGuest(index, event.target.value)}
+                    aria-label={"نام مهمان " + (index + 1)}
+                    placeholder={"نام مهمان " + (index + 1)}
+                    className="min-h-11 min-w-0 flex-1 bg-transparent px-2 text-base text-[#1A3637] outline-none placeholder:text-[#9AA69E] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#187A4F]/35"
+                  />
+                  {guests.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setGuests((current) => current.filter((_, i) => i !== index))}
+                      aria-label={"حذف مهمان " + (index + 1)}
+                      title="حذف مهمان"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#B9573A] transition hover:bg-[#FFF1EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C45C3C]"
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <label
+            htmlFor="meeting-public"
+            className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#D9E7DC] bg-[#F2F7F3] p-4 transition hover:border-[#BBD3C1] sm:p-5"
+          >
+            <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#187A4F] ring-1 ring-[#DCE8DF]">
+              <Globe2 size={19} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-black text-[#1A3637]">انتشار عمومی در تقویم صفحه اصلی</span>
+                <span className="rounded-full bg-[#E0EEE3] px-2 py-1 text-[10px] font-bold text-[#187A4F]">اختیاری</span>
+              </span>
+              <span className="mt-1 block text-xs leading-6 text-[#68756D]">
+                با فعال‌کردن این گزینه، موضوع، تاریخ، ساعت و وضعیت جلسه پس از تأیید نهایی در تقویم عمومی نمایش داده می‌شود. مهمانان و توضیحات جلسه منتشر نمی‌شوند.
+              </span>
+            </span>
+            <input
+              id="meeting-public"
+              type="checkbox"
+              checked={publishPublicly}
+              onChange={(event) => setPublishPublicly(event.target.checked)}
+              className="mt-2 h-5 w-5 shrink-0 cursor-pointer accent-[#187A4F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2"
+            />
+          </label>
+
+          <div className="flex flex-col-reverse gap-3 border-t border-[#E2EAE3] pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs leading-6 text-[#849087]">
+              فیلدهای زمان و تاریخ برای ثبت درخواست الزامی هستند.
+            </p>
+            <button
+              type="submit"
+              disabled={busy}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#187A4F] px-6 py-3.5 text-sm font-bold text-white shadow-sm shadow-[#187A4F]/15 transition hover:-translate-y-0.5 hover:bg-[#126641] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 disabled:hover:translate-y-0"
+            >
+              {busy ? (
+                <LoaderCircle size={17} className="animate-spin" aria-hidden="true" />
+              ) : (
+                <Send size={16} aria-hidden="true" />
+              )}
+              {busy ? "در حال ثبت…" : "ثبت و ارسال درخواست جلسه"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </main>
+  );
 }
