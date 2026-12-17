@@ -83,7 +83,7 @@ export default function HomePage() {
                 return (
                   <article key={feature.number} className={`group relative isolate overflow-hidden rounded-[1.65rem] border ${feature.border} ${feature.surface} p-6 shadow-[0_8px_28px_rgba(26,53,55,0.045)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_18px_42px_rgba(26,53,55,0.10)] motion-reduce:transform-none motion-reduce:transition-none sm:p-7`}>
                     <span aria-hidden="true" className="pointer-events-none absolute -left-8 -top-10 -z-10 h-36 w-36 rounded-full bg-white/55 blur-2xl transition-transform duration-500 group-hover:scale-125 motion-reduce:transition-none" />
-                    <span aria-hidden="true" className="pointer-events-none absolute -right-1 top-1 z-0 select-none text-[7rem] font-black leading-none tracking-tighter text-[#1A3537]/[0.055] sm:text-[7.5rem]">
+                    <span aria-hidden="true" className="pointer-events-none absolute -left-1 top-1 z-0 select-none text-[7rem] font-black leading-none tracking-tighter text-[#1A3537]/[0.055] sm:text-[7.5rem]">
                       {feature.number}
                     </span>
                     <div className="relative z-10 flex items-start">
