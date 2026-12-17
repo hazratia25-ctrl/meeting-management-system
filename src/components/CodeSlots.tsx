@@ -20,6 +20,7 @@ type CodeSlotsProps = {
   slotSize?: number;
   gap?: number;
   status?: "idle" | "success" | "error";
+  accent?: "default" | "coral";
 };
 
 export default function CodeSlots({
@@ -38,6 +39,7 @@ export default function CodeSlots({
   slotSize = 42,
   gap = 5,
   status = "idle",
+  accent = "default",
 }: CodeSlotsProps) {
   const [focused, setFocused] = useState(false);
   const [active, setActive] = useState(0);
@@ -66,6 +68,7 @@ export default function CodeSlots({
       data-focused={focused ? "" : undefined}
       data-disabled={disabled ? "" : undefined}
       data-status={status !== "idle" ? status : undefined}
+      data-accent={accent !== "default" ? accent : undefined}
       style={{
         width: length * slotSize + (length - 1) * gap + 10,
         "--cs-slot-size": `${slotSize}px`,
