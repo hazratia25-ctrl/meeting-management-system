@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import CopyButton from "@/components/copy-button";
+import { Progress } from "@/components/ui/progress";
 
 type Profile = {
   username: string;
@@ -41,6 +42,71 @@ function formatPersianDate(value?: string | null) {
   }).format(date);
 }
 
+type AvatarUploadOptions = {
+  bucket: string;
+  path: string;
+  file: File;
+  accessToken: string;
+  onProgress: (percentage: number) => void;
+};
+
+function uploadFileWithProgress({
+  bucket,
+  path,
+  file,
+  accessToken,
+  onProgress,
+}: AvatarUploadOptions): Promise<void> {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!supabaseUrl || !publishableKey) {
+    return Promise.reject(new Error("تنظیمات اتصال به فضای ذخیره‌سازی کامل نیست."));
+  }
+
+  return new Promise((resolve, reject) => {
+    const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+    const endpoint = `${supabaseUrl.replace(/\\/+$/, "")}/storage/v1/object/${encodeURIComponent(bucket)}/${encodedPath}`;
+    const request = new XMLHttpRequest();
+    request.open("POST", endpoint);
+    request.timeout = 120000;
+    request.setRequestHeader("apikey", publishableKey);
+    request.setRequestHeader("Authorization", `Bearer ${accessToken}`);
+    request.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+    request.setRequestHeader("x-upsert", "false");
+
+    request.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+      }
+    });
+
+    request.addEventListener("load", () => {
+      if (request.status >= 200 && request.status < 300) {
+        onProgress(100);
+        resolve();
+        return;
+      }
+
+      let message = `بارگذاری تصویر با خطای ${request.status} انجام نشد.`;
+      try {
+        const response = JSON.parse(request.responseText) as { message?: string; error?: string };
+        message = response.message || response.error || message;
+      } catch {
+        // Keep the readable fallback when the storage response is not JSON.
+      }
+      reject(new Error(message));
+    });
+
+    request.addEventListener("error", () => {
+      reject(new Error("ارتباط با فضای ذخیره‌سازی برقرار نشد."));
+    });
+    request.addEventListener("timeout", () => {
+      reject(new Error("زمان بارگذاری تصویر به پایان رسید. دوباره تلاش کنید."));
+    });
+    request.send(file);
+  });
+}
+
 export default function ProfilePage() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -53,6 +119,8 @@ export default function ProfilePage() {
   const [file, setFile] = useState<File | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [avatarUploadProgress, setAvatarUploadProgress] = useState(0);
+  const [avatarProgressVisible, setAvatarProgressVisible] = useState(false);
   const { setError, setMessage } = useAlertMessages();
   const [baleConnected, setBaleConnected] = useState(false);
   const [baleStatusLoaded, setBaleStatusLoaded] = useState(false);
@@ -309,26 +377,41 @@ export default function ProfilePage() {
     setBusy(true);
     setError("");
     setMessage("");
+    setAvatarProgressVisible(false);
+    setAvatarUploadProgress(0);
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
+    const [{ data: { user } }, { data: { session } }] = await Promise.all([
+      supabase.auth.getUser(),
+      supabase.auth.getSession(),
+    ]);
+    if (!user || !session?.access_token) {
+      setBusy(false);
       router.replace("/login");
       return;
     }
+
     let avatarPath = removeAvatar ? null : profile.avatar_path;
+    let uploadedAvatarPath: string | null = null;
     if (file) {
       const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
       const path = user.id + "/avatar-" + Date.now() + "." + ext;
-      const { error: uploadError } = await supabase.storage.from("profile-images").upload(path, file, {
-        upsert: false,
-        contentType: file.type,
-      });
-      if (uploadError) {
-        setError("بارگذاری تصویر انجام نشد: " + uploadError.message);
+      setAvatarProgressVisible(true);
+      try {
+        await uploadFileWithProgress({
+          bucket: "profile-images",
+          path,
+          file,
+          accessToken: session.access_token,
+          onProgress: setAvatarUploadProgress,
+        });
+        avatarPath = path;
+        uploadedAvatarPath = path;
+      } catch (uploadError) {
+        setError("بارگذاری تصویر انجام نشد: " + (uploadError instanceof Error ? uploadError.message : "خطای نامشخص"));
+        setAvatarProgressVisible(false);
         setBusy(false);
         return;
       }
-      avatarPath = path;
     }
 
     const { error: updateError } = await supabase.from("profiles").update({
@@ -341,7 +424,11 @@ export default function ProfilePage() {
     }).eq("id", user.id);
 
     if (updateError) {
+      if (uploadedAvatarPath) {
+        await supabase.storage.from("profile-images").remove([uploadedAvatarPath]);
+      }
       setError("ذخیره پروفایل انجام نشد: " + updateError.message);
+      setAvatarProgressVisible(false);
       setBusy(false);
       return;
     }
@@ -362,6 +449,8 @@ export default function ProfilePage() {
     if (removeAvatar && profile.avatar_path) await supabase.storage.from("profile-images").remove([profile.avatar_path]);
     setFile(null);
     setRemoveAvatar(false);
+    setAvatarProgressVisible(false);
+    setAvatarUploadProgress(0);
     setMessage("اطلاعات پروفایل ذخیره شد.");
     setBusy(false);
   }
@@ -527,9 +616,19 @@ export default function ProfilePage() {
                     <div className="min-w-0"><p className="text-sm font-bold text-[#1A3637]">تصویر پروفایل</p><p className="mt-1 text-[11px] leading-5 text-[#6B7280]">JPG، PNG یا WebP؛ حداکثر ۵ مگابایت</p></div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <label className="inline-flex cursor-pointer items-center justify-center rounded-xl bg-[#17794F] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#126641] focus-within:ring-2 focus-within:ring-[#17794F] focus-within:ring-offset-2">{file ? "انتخاب تصویر دیگر" : "بارگذاری تصویر"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { setFile(e.target.files?.[0] || null); setRemoveAvatar(false); }} className="sr-only" /></label>
-                    {profile?.avatar_path && <button type="button" onClick={() => { setFile(null); setRemoveAvatar(true); setAvatarUrl(""); }} className="rounded-xl border border-[#C34D32]/25 px-3 py-2.5 text-xs font-bold text-[#B8442D] transition hover:bg-[#FFF5F1]">حذف تصویر</button>}
+                    <label className="inline-flex cursor-pointer items-center justify-center rounded-xl bg-[#17794F] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#126641] focus-within:ring-2 focus-within:ring-[#17794F] focus-within:ring-offset-2">{file ? "انتخاب تصویر دیگر" : "بارگذاری تصویر"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => { setFile(e.target.files?.[0] || null); setRemoveAvatar(false); setAvatarProgressVisible(false); setAvatarUploadProgress(0); }} className="sr-only" /></label>
+                    {profile?.avatar_path && <button type="button" disabled={busy} onClick={() => { setFile(null); setRemoveAvatar(true); setAvatarUrl(""); setAvatarProgressVisible(false); setAvatarUploadProgress(0); }} className="rounded-xl border border-[#C34D32]/25 px-3 py-2.5 text-xs font-bold text-[#B8442D] transition hover:bg-[#FFF5F1] disabled:opacity-50">حذف تصویر</button>}
                     {file && <span className="max-w-[170px] truncate text-[11px] text-[#17794F]">{file.name}</span>}
+                    {avatarProgressVisible && file && (
+                      <div className="basis-full w-full pt-1">
+                        <Progress
+                          value={avatarUploadProgress}
+                          label={avatarUploadProgress >= 100 ? "تصویر بارگذاری شد؛ در حال ذخیره اطلاعات" : "در حال بارگذاری تصویر"}
+                          showValue
+                          size="md"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
