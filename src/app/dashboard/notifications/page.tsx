@@ -36,19 +36,27 @@ export default function NotificationsPage() {
   const [markingAll, setMarkingAll] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [userId, setUserId] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [deleting, setDeleting] = useState(false);
+  const pageSize = 10;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const visibleItems = items;
 
-  const unreadCount = useMemo(() => items.filter(item => !item.read_at).length, [items]);
-  const visibleItems = useMemo(() => filter === "unread" ? items.filter(item => !item.read_at) : items, [items, filter]);
-
-  const loadNotifications = useCallback(async (uid: string) => {
-    const { data, error } = await supabase.from("notifications")
-      .select("id,title,body,category,created_at,read_at")
-      .eq("user_id", uid)
-      .order("created_at", { ascending: false })
-      .limit(100);
-    if (!error) setItems((data || []) as NotificationRow[]);
+  const loadNotifications = useCallback(async (uid: string, currentPage = page, currentFilter = filter) => {
+    let query = supabase.from("notifications").select("id,title,body,category,created_at,read_at", { count: "exact" }).eq("user_id", uid);
+    if (currentFilter === "unread") query = query.is("read_at", null);
+    const [{ data, error, count }, unreadResult] = await Promise.all([
+      query.order("created_at", { ascending: false }).range((currentPage - 1) * pageSize, currentPage * pageSize - 1),
+      supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", uid).is("read_at", null),
+    ]);
+    if (!error) { setItems((data || []) as NotificationRow[]); setTotalCount(count || 0); }
+    if (!unreadResult.error) setUnreadCount(unreadResult.count || 0);
+    setSelectedIds([]);
     setLoading(false);
-  }, [supabase]);
+  }, [supabase, page, filter]);
 
   useEffect(() => {
     let alive = true;
@@ -58,23 +66,23 @@ export default function NotificationsPage() {
       if (!user) { router.replace("/login"); return; }
       if (!alive) return;
       setUserId(user.id);
-      await loadNotifications(user.id);
+      await loadNotifications(user.id, page, filter);
       if (!alive) return;
       channel = supabase.channel("user-notifications-" + user.id)
         .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: "user_id=eq." + user.id }, payload => {
-          if (payload.eventType === "INSERT") {
-            const incoming = payload.new as NotificationRow;
-            setItems(current => current.some(item => item.id === incoming.id) ? current : [incoming, ...current].slice(0, 100));
+          if (payload.eventType === "INSERT" || payload.eventType === "DELETE") {
+            void loadNotifications(user.id, page, filter);
           } else if (payload.eventType === "UPDATE") {
             const updated = payload.new as NotificationRow;
             setItems(current => current.map(item => item.id === updated.id ? { ...item, ...updated } : item));
+            void loadNotifications(user.id, page, filter);
           }
           window.dispatchEvent(new Event("unread-indicators-refresh"));
         })
         .subscribe();
     })();
     return () => { alive = false; if (channel) void supabase.removeChannel(channel); };
-  }, [router, supabase, loadNotifications]);
+  }, [router, supabase, loadNotifications, page, filter]);
 
   async function markRead(id: string) {
     if (busyId) return;
@@ -95,9 +103,31 @@ export default function NotificationsPage() {
     const { error } = await supabase.from("notifications").update({ read_at: readAt }).eq("user_id", userId).is("read_at", null);
     if (!error) {
       setItems(current => current.map(item => item.read_at ? item : { ...item, read_at: readAt }));
+      setUnreadCount(0);
       window.dispatchEvent(new Event("unread-indicators-refresh"));
     }
     setMarkingAll(false);
+  }
+
+  const toggleSelected = (id: string) => setSelectedIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
+  const togglePageSelection = () => setSelectedIds(selectedIds.length === visibleItems.length ? [] : visibleItems.map(item => item.id));
+
+  async function deleteSelected() {
+    if (!selectedIds.length || deleting) return;
+    if (!window.confirm(`آیا از حذف ${selectedIds.length} اعلان انتخاب‌شده اطمینان دارید؟ این عمل قابل بازگشت نیست.`)) return;
+    setDeleting(true);
+    const { error } = await supabase.from("notifications").delete().eq("user_id", userId).in("id", selectedIds);
+    if (!error) {
+      const remaining = totalCount - selectedIds.length;
+      const nextPage = items.length === selectedIds.length && page > 1 ? page - 1 : page;
+      setPage(nextPage);
+      await loadNotifications(userId, nextPage, filter);
+      setTotalCount(Math.max(0, remaining));
+      window.dispatchEvent(new Event("unread-indicators-refresh"));
+    } else {
+      window.alert("حذف اعلان‌ها انجام نشد. لطفاً دوباره تلاش کنید.");
+    }
+    setDeleting(false);
   }
 
   return (
@@ -115,9 +145,12 @@ export default function NotificationsPage() {
               <button type="button" role="tab" aria-selected={filter === "all"} onClick={() => setFilter("all")} className={`min-h-10 rounded-xl px-4 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17794F] ${filter === "all" ? "bg-[#1A3637] text-white" : "bg-[#F3F5F1] text-[#53615A] hover:bg-[#EDEFE2]"}`}>همه اعلان‌ها <span className="mr-1 opacity-70">{items.length}</span></button>
               <button type="button" role="tab" aria-selected={filter === "unread"} onClick={() => setFilter("unread")} className={`min-h-10 rounded-xl px-4 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17794F] ${filter === "unread" ? "bg-[#1A3637] text-white" : "bg-[#F3F5F1] text-[#53615A] hover:bg-[#EDEFE2]"}`}>خوانده‌نشده <span className="mr-1 opacity-70">{unreadCount}</span></button>
             </div>
-            <button type="button" onClick={() => void markAllRead()} disabled={!unreadCount || markingAll} className="min-h-10 rounded-xl border border-[#17794F]/20 px-4 text-xs font-bold text-[#17794F] transition hover:bg-[#F1F8F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17794F] disabled:cursor-not-allowed disabled:opacity-40">{markingAll ? "در حال به‌روزرسانی…" : "خواندن همه اعلان‌ها"}</button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => void markAllRead()} disabled={!unreadCount || markingAll} className="min-h-10 rounded-xl border border-[#17794F]/20 px-4 text-xs font-bold text-[#17794F] transition hover:bg-[#F1F8F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17794F] disabled:cursor-not-allowed disabled:opacity-40">{markingAll ? "در حال به‌روزرسانی…" : "خواندن همه اعلان‌ها"}</button>
+            </div>
           </div>
 
+          {!loading && visibleItems.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1A3637]/10 bg-[#FBFCFA] px-4 py-3 sm:px-6"><label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-bold text-[#354A43]"><input type="checkbox" checked={visibleItems.length > 0 && selectedIds.length === visibleItems.length} onChange={togglePageSelection} className="h-4 w-4 accent-[#17794F]" />انتخاب همه این صفحه <span className="text-[#8A948D]">({visibleItems.length} مورد)</span></label><div className="flex items-center gap-3"><span className="text-xs text-[#6B7280]">{selectedIds.length} انتخاب‌شده</span><button type="button" onClick={() => void deleteSelected()} disabled={!selectedIds.length || deleting} className="min-h-10 rounded-xl bg-[#FCECE8] px-4 text-xs font-bold text-[#B84432] transition hover:bg-[#F8DCD5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C34D32] disabled:cursor-not-allowed disabled:opacity-40">{deleting ? "در حال حذف…" : "حذف موارد انتخاب‌شده"}</button></div></div>}
           {loading ? <div className="space-y-3 p-5 sm:p-6"><div className="h-20 animate-pulse rounded-2xl bg-[#F1F3EF]"/><div className="h-20 animate-pulse rounded-2xl bg-[#F1F3EF]"/><div className="h-20 animate-pulse rounded-2xl bg-[#F1F3EF]"/></div>
           : visibleItems.length === 0 ? <div className="px-6 py-16 text-center"><span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EDEFE2] text-[#17794F]"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><h2 className="mt-4 text-sm font-black text-[#1A3637]">{filter === "unread" ? "اعلان خوانده‌نشده‌ای ندارید" : "هنوز اعلانی ثبت نشده است"}</h2><p className="mt-2 text-xs leading-6 text-[#6B7280]">{filter === "unread" ? "همه اعلان‌های شما بررسی شده‌اند." : "با ثبت رویدادهای جدید، اعلان‌ها در این قسمت نمایش داده می‌شوند."}</p></div>
           : <div className="divide-y divide-[#1A3637]/[0.07]">
@@ -126,6 +159,7 @@ export default function NotificationsPage() {
               return <article key={item.id} className={`relative px-4 py-5 transition-colors sm:px-6 ${unread ? "bg-[#F7FAF6]" : "bg-white"}`}>
                 {unread && <span aria-hidden="true" className="absolute inset-y-4 right-0 w-1 rounded-l-full bg-[#F26240]"/>}
                 <div className="flex items-start gap-3 sm:gap-4">
+                  <label className="mt-2 flex min-h-8 shrink-0 cursor-pointer items-center"><input type="checkbox" aria-label={`انتخاب اعلان ${item.title}`} checked={selectedIds.includes(item.id)} onChange={() => toggleSelected(item.id)} className="h-4 w-4 accent-[#17794F]" /></label>
                   <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${unread ? "bg-[#E6F1E8] text-[#17794F]" : "bg-[#F1F3EF] text-[#6B7280]"}`}><NoticeIcon category={item.category}/></span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2"><h2 className={`text-sm leading-6 ${unread ? "font-black text-[#1A3637]" : "font-bold text-[#354A43]"}`}>{item.title}</h2>{unread && <span className="rounded-full bg-[#FFF0E9] px-2.5 py-1 text-[10px] font-bold text-[#C34D32]">جدید</span>}<span className="rounded-full bg-[#F2F4F0] px-2.5 py-1 text-[10px] text-[#69756D]">{categoryLabel[item.category] || "عمومی"}</span></div>
@@ -136,6 +170,7 @@ export default function NotificationsPage() {
               </article>;
             })}
           </div>}
+          {!loading && totalCount > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1A3637]/10 bg-[#FBFCFA] px-4 py-4 sm:px-6"><p className="text-xs text-[#6B7280]">نمایش {(page - 1) * pageSize + 1} تا {Math.min(page * pageSize, totalCount)} از {totalCount} اعلان</p><nav className="flex items-center gap-2" aria-label="صفحه‌بندی اعلان‌ها"><button type="button" onClick={() => setPage(current => Math.max(1, current - 1))} disabled={page <= 1} className="min-h-10 rounded-xl border border-[#1A3637]/10 px-3 text-xs font-bold text-[#354A43] hover:bg-[#EDEFE2] disabled:opacity-40">قبلی</button><span className="min-w-20 text-center text-xs font-bold tabular-nums text-[#1A3637]">صفحه {page} از {totalPages}</span><button type="button" onClick={() => setPage(current => Math.min(totalPages, current + 1))} disabled={page >= totalPages} className="min-h-10 rounded-xl border border-[#1A3637]/10 px-3 text-xs font-bold text-[#354A43] hover:bg-[#EDEFE2] disabled:opacity-40">بعدی</button></nav></div>}
         </section>
         <p className="mt-4 text-center text-[11px] text-[#8A948D]">اعلان‌های جدید به‌صورت بلادرنگ در این صفحه به‌روزرسانی می‌شوند.</p>
       </div>
