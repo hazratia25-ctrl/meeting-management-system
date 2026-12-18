@@ -2,7 +2,6 @@
 
 import { useAlertMessages } from "@/components/system-alerts";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BadgeCheck,
@@ -74,7 +73,6 @@ function InfoItem({
 }
 
 export default function PublicInfoAdmin() {
-  const router = useRouter();
   const [experts, setExperts] = useState<Expert[]>([]);
   const [publishedContacts, setPublishedContacts] = useState<PublicContact[]>([]);
   const [busyRow, setBusyRow] = useState<string | null>(null);
@@ -236,15 +234,7 @@ export default function PublicInfoAdmin() {
   return (
     <main dir="rtl" className="min-h-screen bg-[#F7F9F7] px-4 py-6 text-[#1A3637] sm:px-6 sm:py-8 lg:px-8">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => router.push("/dashboard")}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-[#586B62] transition-colors hover:bg-white hover:text-[#187A4F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2"
-          >
-            <ArrowRight size={17} aria-hidden="true" />
-            بازگشت به داشبورد
-          </button>
+        <div className="mb-6 flex justify-end">
           <button
             type="button"
             onClick={() => void load()}
@@ -268,6 +258,15 @@ export default function PublicInfoAdmin() {
                 اطلاعات عمومی
               </h1>
             </div>
+            <button
+              type="button"
+              onClick={() => void load()}
+              disabled={loading}
+              className="mr-auto inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-[#DCE7DE] bg-white px-3.5 text-xs font-bold text-[#425B4C] shadow-sm transition hover:border-[#187A4F]/35 hover:text-[#187A4F] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2"
+            >
+              <RefreshCw size={15} className={loading ? "animate-spin" : ""} aria-hidden="true" />
+              تازه‌سازی اطلاعات
+            </button>
           </div>
         </header>
 
