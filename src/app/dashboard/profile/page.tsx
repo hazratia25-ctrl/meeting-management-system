@@ -485,7 +485,6 @@ export default function ProfilePage() {
       <div className="mx-auto max-w-6xl">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <button type="button" onClick={() => router.push("/dashboard")} className="mb-3 inline-flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-[#187A4F] transition hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]"><span aria-hidden="true">←</span> بازگشت به داشبورد</button>
             <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">پروفایل من</h1>
             <p className="mt-2 text-sm leading-6 text-[#718078]">اطلاعات هویتی، راه‌های ارتباطی و تنظیمات حساب خود را مدیریت کنید.</p>
           </div>
