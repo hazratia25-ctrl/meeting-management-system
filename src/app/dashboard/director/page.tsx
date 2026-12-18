@@ -103,7 +103,7 @@ export default function DirectorDashboardPage() {
             <span className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-white">
               <ShieldCheck size={16} /> دسترسی مدیرکل
             </span>
-            {helpOpen && <div dir="rtl" role="note" className="absolute left-3 top-1/2 z-20 w-[min(380px,calc(100vw-180px))] -translate-y-1/2 rounded-xl border border-white/20 bg-[#173E36] p-3 text-xs leading-6 text-white shadow-xl">بررسی درخواست‌های عضویت، تعیین نقش و مشاهده سوابق تصمیم‌های مدیریتی.</div>}
+            {helpOpen && <div dir="rtl" role="note" className="absolute left-1/2 top-1/2 z-20 w-[min(380px,calc(100vw-180px))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-white/20 bg-[#173E36] p-3 text-xs leading-6 text-white shadow-xl">بررسی درخواست‌های عضویت، تعیین نقش و مشاهده سوابق تصمیم‌های مدیریتی.</div>}
           </div>
         </header>
 
