@@ -22,6 +22,7 @@ export interface AgendaViewProps {
   showOccasions?: boolean;
   onEventClick?: (event: CalendarEvent) => void;
   onEventDelete?: (event: CalendarEvent) => void;
+  renderEventActions?: (event: CalendarEvent) => React.ReactNode;
   emptyText?: React.ReactNode;
   toolbar?: boolean;
   className?: string;
@@ -32,7 +33,7 @@ export interface AgendaViewProps {
  * by weekday, each event with its time, color and place. Holidays show up as
  * their own line, so a quiet day off is not mistaken for an empty one.
  */
-export function AgendaView({ events = [], date, defaultDate, onDateChange, days = 14, showOccasions = true, onEventClick, onEventDelete, emptyText = "در این بازه رویدادی نیست.", toolbar = true, className }: AgendaViewProps) {
+export function AgendaView({ events = [], date, defaultDate, onDateChange, days = 14, showOccasions = true, onEventClick, onEventDelete, renderEventActions, emptyText = "در این بازه رویدادی نیست.", toolbar = true, className }: AgendaViewProps) {
   const settings = useCalendar();
   const today = useToday();
   const [from, setFrom] = useControllable(date, defaultDate ?? today, onDateChange);
@@ -107,7 +108,9 @@ export function AgendaView({ events = [], date, defaultDate, onDateChange, days 
                           )}
                         </span>
                       </button>
-                      {onEventDelete && (
+                      {renderEventActions ? (
+                        <div className="mt-0.5 shrink-0" onClick={(event) => event.stopPropagation()}>{renderEventActions(e)}</div>
+                      ) : onEventDelete ? (
                         <button
                           type="button"
                           aria-label={`حذف جلسه ${e.title}`}
@@ -117,7 +120,7 @@ export function AgendaView({ events = [], date, defaultDate, onDateChange, days 
                         >
                           <Trash2 className="size-4" />
                         </button>
-                      )}
+                      ) : null}
                     </div>
                   </li>
                 ))}
