@@ -157,34 +157,35 @@ export default function ActionManagementPage() {
   const meetingName = (id: string) => meetings.find((item) => item.id === id)?.subject || "جلسه مرتبط";
 
   const countStatus = (status: string) => actions.filter((item) => item.status === status).length;
+  const [helpOpen, setHelpOpen] = useState(false);
 
   return (
     <main className="min-h-screen bg-[#F7F9F6] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <button type="button" onClick={() => router.push("/dashboard")} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1A3637]/10 bg-white px-4 py-2.5 text-sm font-bold text-[#187A4F] shadow-sm transition hover:border-[#187A4F]/30 hover:bg-[#F3F8F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]/30">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.8"><path d="M19 12H5m7 7-7-7 7-7" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            بازگشت به داشبورد
-          </button>
-          <span className={"inline-flex items-center gap-2 rounded-full border border-[#187A4F]/15 bg-white px-3 py-2 text-xs font-semibold text-[#68756D]"}>
-            <span className={"h-2 w-2 rounded-full " + (loading ? "animate-pulse bg-amber-400" : "bg-[#187A4F]")} />
-            {loading ? "در حال همگام‌سازی اطلاعات" : "اطلاعات به‌روز است"}
-          </span>
-        </div>
-
         <header className="relative isolate overflow-hidden rounded-[28px] border border-[#1A3637]/10 bg-white p-5 shadow-[0_10px_35px_rgba(26,54,55,0.055)] sm:p-7 lg:p-8">
           <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-24 -z-10 h-64 w-64 rounded-full bg-[#EDEFE2]/80 blur-2xl" />
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-start gap-4">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#EAF3ED] text-[#187A4F] sm:h-16 sm:w-16">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-8 w-8" stroke="currentColor" strokeWidth="1.7"><path d="M8 5h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="M3 9h3m-3 4h3m-3 4h3m5-7h6m-6 4h6m-6 4h4" strokeLinecap="round"/><path d="m3.5 4 1.5 1.5L8 2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-bold tracking-wide text-[#187A4F]">برنامه‌ریزی، ارجاع و پایش مصوبات</p>
-                <h1 className="mt-1 text-2xl font-black tracking-tight text-[#1A3637] sm:text-3xl">مدیریت اقدامات و مصوبات</h1>
-                <p className="mt-2 max-w-3xl text-sm leading-7 text-[#68756D]">ایجاد اقدام‌های مرتبط با جلسات، تعیین مهلت و اولویت، تخصیص مسئول، پیگیری تغییرات و بررسی مستندات هر اقدام.</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="mt-1 text-2xl font-black tracking-tight text-[#1A3637] sm:text-3xl">مدیریت اقدامات و مصوبات</h1>
+                  <div className="relative">
+                    <button type="button" aria-label="راهنمای مدیریت اقدامات" aria-expanded={helpOpen} onClick={() => setHelpOpen(value => !value)} className="mt-1 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#187A4F]/20 bg-[#F4F8F4] text-[#187A4F] transition hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.35 2.35 0 1 1 3.9 1.75c-1.1.9-1.6 1.25-1.6 2.75M12 17h.01" strokeLinecap="round"/></svg>
+                    </button>
+                    {helpOpen && <div dir="rtl" className="absolute right-0 top-full z-30 mt-2 w-[min(360px,calc(100vw-48px))] rounded-2xl border border-[#DCE8DF] bg-white p-4 text-sm leading-7 text-[#52645D] shadow-[0_12px_35px_rgba(26,54,55,0.14)]">ایجاد اقدام‌های مرتبط با جلسات، تعیین مهلت و اولویت، تخصیص مسئول، پیگیری تغییرات و بررسی مستندات هر اقدام.</div>}
+                  </div>
+                </div>
               </div>
             </div>
+            <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[#187A4F]/15 bg-white px-3 py-2 text-xs font-semibold text-[#68756D] sm:self-center">
+              <span className={"h-2 w-2 rounded-full " + (loading ? "animate-pulse bg-amber-400" : "bg-[#187A4F]")} />
+              {loading ? "در حال همگام‌سازی اطلاعات" : "اطلاعات به‌روز است"}
+            </span>
           </div>
         </header>
 
