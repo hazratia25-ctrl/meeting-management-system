@@ -366,7 +366,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <section className="grid gap-5 xl:grid-cols-2">
+      <section className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,.8fr)]">
         <article className="min-w-0 overflow-hidden rounded-[26px] border border-[#E0E9E2] bg-white shadow-[0_8px_28px_rgba(26,54,55,0.04)]">
           <header className="flex items-center justify-between gap-3 border-b border-[#E8EEE9] px-4 py-4 sm:px-5">
             <div className="flex min-w-0 items-center gap-3">
@@ -384,10 +384,10 @@ export default function DashboardPage() {
             <div className="w-full min-w-0 overflow-hidden">
               <table className="w-full min-w-0 table-fixed border-collapse text-right" aria-label="جلسات روز انتخاب‌شده">
                 <colgroup>
-                  <col className="w-[22%]"/>
-                  <col className="w-[20%]"/>
-                  <col className="w-[38%]"/>
-                  <col className="w-[20%]"/>
+                  <col className="w-[18%]"/>
+                  <col className="w-[17%]"/>
+                  <col className="w-[47%]"/>
+                  <col className="w-[18%]"/>
                 </colgroup>
                 <thead className="bg-[#F7FAF7]">
                   <tr className="border-b border-[#E5ECE6]">
