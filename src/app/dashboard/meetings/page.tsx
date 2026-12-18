@@ -7,12 +7,12 @@ import { createClient } from "@/lib/supabase/client";
 import JalaliDatePicker from "@/components/jalali-date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
 import {
-  ArrowRight,
   CalendarDays,
   CalendarPlus,
   Clock3,
   FileText,
   Globe2,
+  Info,
   LoaderCircle,
   MapPin,
   Plus,
@@ -59,6 +59,8 @@ export default function NewMeetingPage() {
   const [publishPublicly, setPublishPublicly] = useState(true);
   const [guests, setGuests] = useState<string[]>([""]);
   const [busy, setBusy] = useState(false);
+  const [requestInfoOpen, setRequestInfoOpen] = useState(false);
+  const [publicInfoOpen, setPublicInfoOpen] = useState(false);
   const { setError, setMessage } = useAlertMessages();
 
   function changeGuest(index: number, value: string) {
@@ -144,17 +146,6 @@ export default function NewMeetingPage() {
   return (
     <main dir="rtl" className="min-h-screen bg-[#F7F9F7] px-4 py-6 text-[#1A3637] sm:px-6 sm:py-8 lg:px-8">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => router.push("/dashboard")}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-[#52675A] transition hover:bg-white hover:text-[#187A4F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2"
-          >
-            <ArrowRight size={17} aria-hidden="true" />
-            بازگشت به داشبورد
-          </button>
-        </div>
-
         <header className="relative overflow-hidden rounded-[26px] border border-[#E5ECE6] bg-white p-5 shadow-[0_8px_28px_rgba(26,54,55,0.045)] sm:p-7">
           <div className="pointer-events-none absolute -left-12 -top-20 h-52 w-52 rounded-full bg-[#EAF3ED] blur-3xl" />
           <div className="relative flex items-start gap-4">
@@ -162,13 +153,17 @@ export default function NewMeetingPage() {
               <CalendarPlus size={29} strokeWidth={1.8} aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-[#187A4F]">مدیریت جلسات</p>
               <h1 className="mt-1 text-xl font-black tracking-tight text-[#1A3637] sm:text-2xl">
                 ثبت درخواست جلسه
               </h1>
-              <p className="mt-2 max-w-3xl text-sm leading-7 text-[#6B7770]">
-                جلسه ثبت‌شده توسط مدیرکل یا کارشناس مسئول به‌صورت خودکار تأیید و برنامه‌ریزی می‌شود؛ درخواست سایر کاربران برای بررسی ارسال خواهد شد.
-              </p>
+              <div className="relative mt-2 inline-flex">
+                <button type="button" aria-label="توضیح درباره فرایند تأیید جلسه" aria-expanded={requestInfoOpen} onClick={() => setRequestInfoOpen((open) => !open)} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#DCE8DF] bg-[#F7FAF7] px-3 text-xs font-bold text-[#187A4F] hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
+                  <Info size={15} /> راهنمای تأیید درخواست
+                </button>
+                {requestInfoOpen && <div role="note" className="absolute right-0 top-full z-30 mt-2 w-[min( min(86vw,420px),420px)] rounded-xl border border-[#DCE8DF] bg-white p-3 text-xs leading-6 text-[#52645D] shadow-xl">
+                  جلسه ثبت‌شده توسط مدیرکل یا کارشناس مسئول به‌صورت خودکار تأیید و برنامه‌ریزی می‌شود؛ درخواست سایر کاربران برای بررسی ارسال خواهد شد.
+                </div>}
+              </div>
             </div>
           </div>
         </header>
@@ -331,45 +326,25 @@ export default function NewMeetingPage() {
             </div>
           </section>
 
-          <label
-            htmlFor="meeting-public"
-            className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#D9E7DC] bg-[#F2F7F3] p-4 transition hover:border-[#BBD3C1] sm:p-5"
-          >
-            <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#187A4F] ring-1 ring-[#DCE8DF]">
-              <Globe2 size={19} aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-black text-[#1A3637]">انتشار عمومی در تقویم صفحه اصلی</span>
-                <span className="rounded-full bg-[#E0EEE3] px-2 py-1 text-[10px] font-bold text-[#187A4F]">اختیاری</span>
-              </span>
-              <span className="mt-1 block text-xs leading-6 text-[#68756D]">
+          <div className="flex flex-col items-stretch gap-3 border-t border-[#E2EAE3] pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative w-full max-w-2xl rounded-2xl border border-[#D9E7DC] bg-[#F2F7F3] p-3 transition hover:border-[#BBD3C1] sm:flex-1">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#187A4F] ring-1 ring-[#DCE8DF]"><Globe2 size={19} aria-hidden="true" /></span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label htmlFor="meeting-public" className="cursor-pointer text-sm font-black text-[#1A3637]">انتشار عمومی در تقویم صفحه اصلی</label>
+                    <span className="rounded-full bg-[#E0EEE3] px-2 py-1 text-[10px] font-bold text-[#187A4F]">اختیاری</span>
+                    <button type="button" aria-label="توضیح انتشار عمومی" aria-expanded={publicInfoOpen} onClick={() => setPublicInfoOpen((open) => !open)} className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#187A4F] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]"><Info size={16}/></button>
+                  </div>
+                </div>
+                <input id="meeting-public" type="checkbox" checked={publishPublicly} onChange={(event) => setPublishPublicly(event.target.checked)} className="h-5 w-5 shrink-0 cursor-pointer accent-[#187A4F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2" />
+              </div>
+              {publicInfoOpen && <div role="note" className="mt-3 rounded-xl border border-[#DCE8DF] bg-white p-3 text-xs leading-6 text-[#52645D]">
                 با فعال‌کردن این گزینه، موضوع، تاریخ، ساعت و وضعیت جلسه پس از تأیید نهایی در تقویم عمومی نمایش داده می‌شود. مهمانان و توضیحات جلسه منتشر نمی‌شوند.
-              </span>
-            </span>
-            <input
-              id="meeting-public"
-              type="checkbox"
-              checked={publishPublicly}
-              onChange={(event) => setPublishPublicly(event.target.checked)}
-              className="mt-2 h-5 w-5 shrink-0 cursor-pointer accent-[#187A4F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2"
-            />
-          </label>
-
-          <div className="flex flex-col-reverse gap-3 border-t border-[#E2EAE3] pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs leading-6 text-[#849087]">
-              فیلدهای زمان و تاریخ برای ثبت درخواست الزامی هستند.
-            </p>
-            <button
-              type="submit"
-              disabled={busy}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#187A4F] px-6 py-3.5 text-sm font-bold text-white shadow-sm shadow-[#187A4F]/15 transition hover:-translate-y-0.5 hover:bg-[#126641] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 disabled:hover:translate-y-0"
-            >
-              {busy ? (
-                <LoaderCircle size={17} className="animate-spin" aria-hidden="true" />
-              ) : (
-                <Send size={16} aria-hidden="true" />
-              )}
+              </div>}
+            </div>
+            <button type="submit" disabled={busy} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#187A4F] px-6 py-3.5 text-sm font-bold text-white shadow-sm shadow-[#187A4F]/15 transition hover:-translate-y-0.5 hover:bg-[#126641] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 disabled:hover:translate-y-0">
+              {busy ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
               {busy ? "در حال ثبت…" : "ثبت و ارسال درخواست جلسه"}
             </button>
           </div>
