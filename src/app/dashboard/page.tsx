@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MonthlyJalaliCalendar from "@/components/dashboard/monthly-jalali-calendar";
+import MeetingRowActions from "@/components/dashboard/meeting-row-actions";
 import { createClient } from "@/lib/supabase/client";
 import { BarChart } from "@/components/charts/bar-chart";
 import { LineChart } from "@/components/charts/line-chart";
@@ -25,7 +26,7 @@ import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 const LIVE_TABLES = ["meetings", "actions", "user_roles", "profiles"] as const;
 
 type Role = "director_general" | "responsible_expert" | "followup_expert";
-type DayMeeting = { id: string; subject: string; meeting_date: string; start_time: string; end_time: string; location: string | null; status: string };
+type DayMeeting = { id: string; subject: string; meeting_date: string; start_time: string; end_time: string; location: string | null; description: string | null; status: string; is_public: boolean };
 type Action = { id: string; title: string; due_at: string | null; status: string; priority: string };
 type ChartMeeting = { id: string; meeting_date: string; status: string };
 type ChartAction = { id: string; status: string; priority: string; due_at: string | null };
@@ -90,7 +91,7 @@ export default function DashboardPage() {
     setDayMeetingsLoading(true);
     const { data, error } = await supabase
       .from("meetings")
-      .select("id, subject, meeting_date, start_time, end_time, location, status")
+      .select("id, subject, meeting_date, start_time, end_time, location, description, status, is_public")
       .eq("meeting_date", selectedDate)
       .order("start_time", { ascending: true });
     if (requestId !== dayMeetingsRequestId.current) return;
@@ -384,10 +385,11 @@ export default function DashboardPage() {
             <div className="w-full min-w-0 overflow-hidden">
               <table className="w-full min-w-0 table-fixed border-collapse text-right" aria-label="جلسات روز انتخاب‌شده">
                 <colgroup>
-                  <col className="w-[18%]"/>
-                  <col className="w-[17%]"/>
-                  <col className="w-[47%]"/>
-                  <col className="w-[18%]"/>
+                  <col className="w-[15%]"/>
+                  <col className="w-[14%]"/>
+                  <col className="w-[39%]"/>
+                  <col className="w-[16%]"/>
+                  <col className="w-[16%]"/>
                 </colgroup>
                 <thead className="bg-[#F7FAF7]">
                   <tr className="border-b border-[#E5ECE6]">
@@ -395,6 +397,7 @@ export default function DashboardPage() {
                     <th scope="col" className="px-1 py-3 text-[9px] font-extrabold text-[#65766B] sm:px-2 sm:text-[11px]">مکان</th>
                     <th scope="col" className="px-2 py-3 text-[9px] font-extrabold text-[#65766B] sm:px-3 sm:text-[11px]">عنوان جلسه</th>
                     <th scope="col" className="px-1 py-3 text-[9px] font-extrabold text-[#65766B] sm:px-2 sm:text-[11px]">وضعیت</th>
+                    <th scope="col" className="px-1 py-3 text-center text-[9px] font-extrabold text-[#65766B] sm:px-2 sm:text-[11px]">عملیات</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EDF1ED]">
@@ -409,6 +412,9 @@ export default function DashboardPage() {
                     <td className="break-words px-2 py-2.5 text-[10px] font-extrabold leading-5 text-[#263F36] sm:px-3 sm:text-xs"><span className="line-clamp-2">{m.subject}</span></td>
                     <td className="px-1 py-2.5 sm:px-2">
                       <span className={"inline-flex max-w-full items-center whitespace-normal rounded-full px-1.5 py-1 text-[8px] font-bold leading-4 sm:px-2 sm:text-[10px] " + (["rejected","cancelled"].includes(m.status) ? "bg-[#FFF0EB] text-[#B94E39]" : ["completed","closed"].includes(m.status) ? "bg-[#EAF4ED] text-[#187A4F]" : "bg-[#EDF1ED] text-[#64756B]")}>{statusLabels[m.status]||"وضعیت نامشخص"}</span>
+                    </td>
+                    <td className="px-1 py-2 text-center sm:px-2">
+                      <MeetingRowActions meeting={m} onUpdated={refreshDashboard} onDeleted={(id) => { setDayMeetings((items) => items.filter((item) => item.id !== id)); setCalendarRefreshKey((value) => value + 1); }} />
                     </td>
                   </tr>)}
                 </tbody>
