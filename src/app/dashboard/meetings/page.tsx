@@ -146,18 +146,18 @@ export default function NewMeetingPage() {
   return (
     <main dir="rtl" className="min-h-screen bg-[#F7F9F7] px-4 py-6 text-[#1A3637] sm:px-6 sm:py-8 lg:px-8">
       <div className="mx-auto max-w-6xl">
-        <header className="relative overflow-hidden rounded-[26px] border border-[#E5ECE6] bg-white p-5 shadow-[0_8px_28px_rgba(26,54,55,0.045)] sm:p-7">
-          <div className="pointer-events-none absolute -left-12 -top-20 h-52 w-52 rounded-full bg-[#EAF3ED] blur-3xl" />
-          <div className="relative flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#EAF3ED] text-[#187A4F] ring-1 ring-[#187A4F]/10 sm:h-16 sm:w-16">
-              <CalendarPlus size={29} strokeWidth={1.8} aria-hidden="true" />
+        <header className="relative overflow-hidden rounded-[24px] border border-[#E5ECE6] bg-white px-4 py-3 shadow-[0_8px_28px_rgba(26,54,55,0.045)] sm:px-5 sm:py-4">
+          <div className="pointer-events-none absolute -left-12 -top-20 h-36 w-36 rounded-full bg-[#EAF3ED] blur-3xl" />
+          <div className="relative flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3ED] text-[#187A4F] ring-1 ring-[#187A4F]/10">
+              <CalendarPlus size={21} strokeWidth={1.8} aria-hidden="true" />
             </div>
             <div className="relative inline-flex min-w-0 items-center gap-2">
               <button type="button" aria-label="راهنمای تأیید درخواست جلسه" aria-expanded={requestInfoOpen} onClick={() => setRequestInfoOpen((open) => !open)} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#187A4F] transition hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
                 <CircleHelp size={21} />
               </button>
               <h1 className="whitespace-nowrap text-xl font-black tracking-tight text-[#1A3637] sm:text-2xl">ثبت درخواست جلسه</h1>
-              {requestInfoOpen && <div role="note" className="absolute right-full top-1/2 z-30 mr-3 flex min-h-[76px] w-[min(460px,calc(100vw-190px))] -translate-y-1/2 items-center rounded-xl border border-[#DCE8DF] bg-white p-4 text-xs leading-7 text-[#52645D] shadow-xl">
+              {requestInfoOpen && <div role="note" className="absolute left-0 top-1/2 z-30 flex min-h-[44px] w-[min(420px,calc(100vw-180px))] -translate-y-1/2 items-center rounded-xl border border-[#DCE8DF] bg-white p-3 text-xs leading-6 text-[#52645D] shadow-xl">
                 جلسه ثبت‌شده توسط مدیرکل یا کارشناس مسئول به‌صورت خودکار تأیید و برنامه‌ریزی می‌شود؛ درخواست سایر کاربران برای بررسی ارسال خواهد شد.
               </div>}
             </div>
