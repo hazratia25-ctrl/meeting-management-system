@@ -86,7 +86,7 @@ export default function MeetingRowActions({ meeting, onUpdated, onDeleted }: Pro
 
   const field = "mt-1 min-h-11 w-full rounded-xl border border-[#DCE5DE] bg-white px-3 py-2 text-sm text-[#1A3637] outline-none focus:border-[#187A4F] focus:ring-2 focus:ring-[#187A4F]/15";
   return (
-    <div ref={root} className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center" dir="rtl">
+    <div ref={root} className={`relative inline-flex h-9 ${menuOpen ? "w-[70px]" : "w-9"} shrink-0 items-center justify-center transition-[width] duration-200 ease-out`} dir="rtl">
       {!menuOpen ? (
         <button type="button" aria-label="نمایش عملیات جلسه" aria-haspopup="menu" aria-expanded={false}
           onClick={() => setMenuOpen(true)}
@@ -94,7 +94,7 @@ export default function MeetingRowActions({ meeting, onUpdated, onDeleted }: Pro
           <MoreHorizontal size={19} />
         </button>
       ) : (
-        <div role="menu" aria-label="عملیات جلسه" onKeyDown={(event) => { if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return; event.preventDefault(); const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')); const index = items.indexOf(document.activeElement as HTMLButtonElement); const delta = event.key === "ArrowDown" ? 1 : -1; items[(index + delta + items.length) % items.length]?.focus(); }} className="meeting-actions-swap flex h-9 w-9 items-center justify-center gap-0 rounded-lg border border-[#E0E9E2] bg-white p-0.5 shadow-sm">
+        <div role="menu" aria-label="عملیات جلسه" onKeyDown={(event) => { if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return; event.preventDefault(); const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')); const index = items.indexOf(document.activeElement as HTMLButtonElement); const delta = event.key === "ArrowDown" ? 1 : -1; items[(index + delta + items.length) % items.length]?.focus(); }} className="meeting-actions-swap flex h-9 w-[70px] items-center justify-center gap-0 rounded-lg border border-[#E0E9E2] bg-white p-0.5 shadow-sm">
           <button role="menuitem" type="button" aria-label="ویرایش جلسه" title="ویرایش" onClick={openEditor} className="flex h-7 w-7 items-center justify-center rounded-md text-[#1A3637] transition-colors hover:bg-[#F2F7F3] focus:bg-[#F2F7F3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
             <Pencil size={15}/>
           </button>
