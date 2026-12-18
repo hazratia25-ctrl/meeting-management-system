@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { JALALI_MONTHS, JALALI_WEEKDAYS, jalaliMonthLength, jalaliWeekday, toGregorian, toJalali, formatJalali } from "@/lib/jalali";
 import { occasionsOn } from "@/lib/iran-holidays";
@@ -31,13 +32,59 @@ function tehranToday() {
 export default function MonthlyJalaliCalendar({
   selectedDate,
   onDateChange,
+  refreshKey = 0,
 }: {
   selectedDate: string;
   onDateChange: (date: string) => void;
+  refreshKey?: number;
 }) {
   const today = useMemo(() => tehranToday(), []);
   const initial = toJalali(today);
   const [cursor, setCursor] = useState({ year: initial.jy, month: initial.jm });
+
+  const supabase = useMemo(() => createClient(), []);
+  const [meetingMarkers, setMeetingMarkers] = useState<Array<{ meeting_date: string; status: string }>>([]);
+
+  useEffect(() => {
+    let active = true;
+    const monthStart = toGregorian(cursor.year, cursor.month, 1);
+    const nextMonth = shiftMonth(cursor.year, cursor.month, 1);
+    const monthEnd = toGregorian(nextMonth.year, nextMonth.month, 1);
+    void supabase
+      .from("meetings")
+      .select("meeting_date, status")
+      .gte("meeting_date", dateKey(monthStart))
+      .lt("meeting_date", dateKey(monthEnd))
+      .then(({ data, error }) => {
+        if (!active) return;
+        setMeetingMarkers(error ? [] : (data ?? []) as Array<{ meeting_date: string; status: string }>);
+      });
+    return () => { active = false; };
+  }, [cursor, refreshKey, supabase]);
+
+  const meetingStatusColors: Record<string, string> = {
+    pending_approval: "#D69E2E",
+    submitted_for_review: "#D69E2E",
+    returned_for_revision: "#E87945",
+    returned: "#E87945",
+    scheduled: "#187A4F",
+    in_progress: "#2878C7",
+    completed: "#64748B",
+    in_follow_up: "#8B5CF6",
+    closed: "#1A3637",
+    rejected: "#C94B43",
+    cancelled: "#C94B43",
+    postponed: "#A66B36",
+  };
+  const meetingStatusesByDate = useMemo(() => {
+    const grouped = new Map<string, string[]>();
+    for (const meeting of meetingMarkers) {
+      const current = grouped.get(meeting.meeting_date) ?? [];
+      if (!current.includes(meeting.status)) current.push(meeting.status);
+      grouped.set(meeting.meeting_date, current);
+    }
+    return grouped;
+  }, [meetingMarkers]);
 
   const days = useMemo(() => {
     const first = toGregorian(cursor.year, cursor.month, 1);
@@ -89,7 +136,7 @@ export default function MonthlyJalaliCalendar({
       </header>
 
       <div className="p-2.5 sm:p-3">
-        <div className="flex min-h-[54px] items-center justify-between rounded-[15px] bg-gradient-to-l from-[#00543D] to-[#004C37] px-2.5 text-white shadow-[0_5px_13px_rgba(0,76,55,0.18)] sm:px-3">
+        <div className="flex min-h-[48px] items-center justify-between rounded-[15px] bg-gradient-to-l from-[#00543D] to-[#004C37] px-2.5 text-white shadow-[0_5px_13px_rgba(0,76,55,0.18)] sm:px-3">
           <button type="button" onClick={() => setCursor((value) => shiftMonth(value.year, value.month, -1))} aria-label="ماه قبل" className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-lg px-1 text-[10px] font-bold transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
             <ChevronRight size={16} aria-hidden="true" />
             <span className="hidden sm:inline">ماه قبل</span>
@@ -101,7 +148,7 @@ export default function MonthlyJalaliCalendar({
           </button>
         </div>
 
-        <div className="mt-2.5 grid grid-cols-7 gap-1 text-center">
+        <div className="mt-2 grid grid-cols-7 gap-1 text-center">
           {JALALI_WEEKDAYS.map((weekday, index) => (
             <div key={weekday} className={`flex min-h-6 items-center justify-center text-[8px] font-extrabold sm:min-h-7 sm:text-[9px] ${index === 6 ? "text-[#C64236]" : "text-[#526A5D]"}`}>
               {weekday}
@@ -129,33 +176,38 @@ export default function MonthlyJalaliCalendar({
                   onDateChange(item.key);
                 }}
                 className={[
-                  "relative flex aspect-square min-h-8 min-w-0 items-center justify-center rounded-[10px] text-[12px] font-extrabold tabular-nums transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-1 sm:rounded-[12px] sm:text-[13px]",
+                  "relative flex h-7 min-w-0 items-center justify-center rounded-[9px] text-[11px] font-extrabold tabular-nums transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-1 sm:h-8 sm:rounded-[10px] sm:text-[12px]",
                   !item.inMonth ? "border border-[#F0F1EF] bg-[#FAFBFA] text-[#A8AAA5]" : "border border-[#F0F1EF] bg-[#F5F6F5] text-[#003F31] hover:border-[#C8DED5] hover:bg-[#EAF4EF]",
                   isHoliday && item.inMonth ? "border-[#F8E8DF] bg-[#FFF1E9] text-[#C64236] hover:border-[#F0CBBD] hover:bg-[#FFE8DC]" : "",
                   selected ? (isHoliday ? "border-[#B33B33] bg-[#C94B43] text-white shadow-[0_4px_9px_rgba(165,49,43,0.20)] hover:bg-[#C94B43] hover:text-white" : "border-[#004C37] bg-[#00543D] text-white shadow-[0_4px_9px_rgba(0,76,55,0.24)] hover:bg-[#00543D] hover:text-white") : "",
                 ].join(" ")}
               >
                 {faDigits(item.day)}
-                {item.occasions.length > 0 && item.inMonth && (
-                  <span className={`absolute bottom-1 h-1 w-1 rounded-full ${selected ? "bg-white" : item.holiday ? "bg-[#C94D45]" : "bg-[#187A4F]"}`} aria-hidden="true" />
+                {item.inMonth && (item.holiday || (meetingStatusesByDate.get(item.key)?.length ?? 0) > 0) && (
+                  <span className="absolute bottom-1 flex items-center justify-center gap-[3px]" aria-hidden="true">
+                    {item.holiday && <span className="h-1 w-1 rounded-full bg-[#C94B43] ring-1 ring-white/80" />}
+                    {(meetingStatusesByDate.get(item.key) ?? []).slice(0, 3).map((status) => (
+                      <span key={status} title={status} className="h-1 w-1 rounded-full ring-1 ring-white/80" style={{ backgroundColor: meetingStatusColors[status] ?? "#187A4F" }} />
+                    ))}
+                  </span>
                 )}
               </button>
             );
           })}
         </div>
 
-        <div className="mt-2.5 rounded-xl border border-[#E7EEE8] bg-[#FAFCFA] px-3 py-2">
+        <div className="mt-2 rounded-xl min-h-[104px] border border-[#E7EEE8] bg-[#FAFCFA] px-3 py-3">
           <p className="text-[10px] font-extrabold text-[#315B48]">{formatJalali(selectedDateObject, { weekday: true })}</p>
           {selectedOccasions.length > 0 ? (
-            <ul className="mt-1 space-y-0.5">
+            <ul className="mt-2 space-y-1">
               {selectedOccasions.map((occasion) => (
-                <li key={occasion.title} className={`text-[9px] leading-5 ${occasion.holiday ? "font-bold text-[#C45139]" : "text-[#65766B]"}`}>
+                <li key={occasion.title} className={`text-[10px] leading-6 ${occasion.holiday ? "font-bold text-[#C45139]" : "text-[#65766B]"}`}>
                   {occasion.title}{occasion.approximate ? " (تقریبی)" : ""}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-0.5 text-[9px] leading-5 text-[#849188]">مناسبتی برای این روز ثبت نشده است.</p>
+            <p className="mt-1 text-[10px] leading-6 text-[#849188]">مناسبتی برای این روز ثبت نشده است.</p>
           )}
         </div>
       </div>
