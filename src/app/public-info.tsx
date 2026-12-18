@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { CalendarProvider } from "@/components/calendar/calendar-core";
 import { MonthView } from "@/components/calendar/month-view";
 import { dayKey, type CalendarEvent } from "@/lib/calendar-utils";
-import { Phone, PhoneCall, MessageCircle, UserRound } from "lucide-react";
+import { Phone, PhoneCall, MessageCircle, UserRound, CircleHelp } from "lucide-react";
 
 type PublicMeeting = {
   id: string;
@@ -186,17 +186,31 @@ export default function PublicInfo({ section = "all" }: PublicInfoProps) {
           <div className="mx-auto w-full min-w-0 max-w-[1440px]">
             <div className="mb-7 max-w-3xl">
               <p className="text-sm font-bold text-[#17794F]">تقویم عمومی</p>
-              <h2 className="mt-2 text-2xl font-black text-[#1A3537] sm:text-3xl">جلسات و برنامه‌های اعلام‌شده</h2>
-              <p className="mt-3 text-sm leading-8 text-[#6B7280]">
+              <div className="mt-2 flex items-center gap-2" dir="rtl">
+                <button
+                  type="button"
+                  onClick={() => setShowCalendarInfo((current) => !current)}
+                  aria-label="نمایش توضیحات تقویم جلسات"
+                  aria-expanded={showCalendarInfo}
+                  aria-controls="public-calendar-description"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#D8E6DC] bg-[#F2F7F3] text-[#17794F] transition hover:border-[#187A4F]/50 hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#187A4F]/20"
+                >
+                  <CircleHelp size={21} strokeWidth={2} aria-hidden="true" />
+                </button>
+                <h2 className="text-2xl font-black text-[#1A3537] sm:text-3xl">تقویم جلسات</h2>
+              </div>
+              <p
+                id="public-calendar-description"
+                role="note"
+                hidden={!showCalendarInfo}
+                className="mt-3 rounded-2xl border border-[#D8E6DC] bg-[#F5F9F6] px-4 py-3 text-sm leading-8 text-[#53665A]"
+              >
                 جلسه‌هایی که گزینه انتشار عمومی آن‌ها فعال شده و در سامانه تأیید شده‌اند، در این تقویم نمایش داده می‌شوند. فقط موضوع، تاریخ، ساعت و وضعیت جلسه قابل مشاهده است.
               </p>
             </div>
 
             <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(17rem,.8fr)] xl:grid-cols-[minmax(0,1.55fr)_minmax(19rem,.8fr)]">
               <div className="w-full min-w-0 max-w-full overflow-hidden rounded-3xl border-2 border-[#D5E3D9] bg-[#FCFEFC] p-3 shadow-md ring-1 ring-[#1A3537]/[0.04] sm:p-5 lg:p-6">
-                <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2 sm:mb-4 sm:gap-3">
-                  <h3 className="font-black text-[#1A3537]">تقویم جلسات</h3>
-                </div>
                 <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-[#E0EAE3] bg-white p-1.5 sm:p-3">
                 <CalendarProvider timeZone="Asia/Tehran" secondary={null} weekend={[6]}>
                   <MonthView
