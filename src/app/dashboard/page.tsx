@@ -25,7 +25,7 @@ import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 const LIVE_TABLES = ["meetings", "actions", "user_roles", "profiles"] as const;
 
 type Role = "director_general" | "responsible_expert" | "followup_expert";
-type Meeting = { id: string; subject: string; meeting_date: string; start_time: string; status: string };
+type DayMeeting = { id: string; subject: string; meeting_date: string; start_time: string; end_time: string; location: string | null; status: string };
 type Action = { id: string; title: string; due_at: string | null; status: string; priority: string };
 type ChartMeeting = { id: string; meeting_date: string; status: string };
 type ChartAction = { id: string; status: string; priority: string; due_at: string | null };
@@ -33,7 +33,6 @@ type DashboardOverview = {
   profile?: { full_name?: string | null } | null;
   role?: Role | null;
   stats?: { meetings?: number; pending?: number; actions?: number; overdue?: number };
-  meetings?: Meeting[];
   actions?: Action[];
   chartMeetings?: ChartMeeting[];
   chartActions?: ChartAction[];
@@ -48,7 +47,14 @@ const dateLabel = (value:string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian"
 export default function DashboardPage() {
   const supabase = useMemo(() => createClient(), []);
   const [role,setRole] = useState<Role|null>(null);
-  const [meetings,setMeetings] = useState<Meeting[]>([]);
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+    const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+    return `${part("year")}-${part("month")}-${part("day")}`;
+  });
+  const [dayMeetings, setDayMeetings] = useState<DayMeeting[]>([]);
+  const [dayMeetingsLoading, setDayMeetingsLoading] = useState(false);
+  const [dayMeetingsError, setDayMeetingsError] = useState("");
   const [actions,setActions] = useState<Action[]>([]);
   const [chartMeetings,setChartMeetings] = useState<ChartMeeting[]>([]);
   const [chartActions,setChartActions] = useState<ChartAction[]>([]);
@@ -58,14 +64,25 @@ export default function DashboardPage() {
   const [hoveredMeetingRing, setHoveredMeetingRing] = useState<number | null>(null);
   const [hoveredActionRing, setHoveredActionRing] = useState<number | null>(null);
   const load = useCallback(async () => {
-    const { data, error } = await supabase.rpc("get_dashboard_overview");
-    if (error || !data) {
+    setDayMeetingsLoading(true);
+    const [overviewResult, dayResult] = await Promise.all([
+      supabase.rpc("get_dashboard_overview"),
+      supabase.from("meetings").select("id, subject, meeting_date, start_time, end_time, location, status").eq("meeting_date", selectedDate).order("start_time", { ascending: true }),
+    ]);
+    if (dayResult.error) {
+      setDayMeetingsError("دریافت جلسات این تاریخ ممکن نشد.");
+      setDayMeetings([]);
+    } else {
+      setDayMeetings((dayResult.data ?? []) as DayMeeting[]);
+      setDayMeetingsError("");
+    }
+    setDayMeetingsLoading(false);
+    if (overviewResult.error || !overviewResult.data) {
       setLoading(false);
       return;
     }
-    const overview = data as DashboardOverview;
+    const overview = overviewResult.data as DashboardOverview;
     setRole(overview.role || null);
-    setMeetings(overview.meetings || []);
     setActions(overview.actions || []);
     setChartMeetings(overview.chartMeetings || []);
     setChartActions(overview.chartActions || []);
@@ -76,7 +93,7 @@ export default function DashboardPage() {
       overdue: overview.stats?.overdue ?? 0,
     });
     setLoading(false);
-  },[supabase]);
+  },[supabase, selectedDate]);
 
   useEffect(() => { void load(); },[load]);
   useRealtimeRefresh(LIVE_TABLES,load);
@@ -339,38 +356,43 @@ export default function DashboardPage() {
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF4ED] text-[#187A4F]"><CalendarDays size={19} aria-hidden="true"/></span>
               <div className="min-w-0">
-                <h2 className="text-sm font-black text-[#1A3637]">جلسات ثبت‌شده</h2>
-                <p className="mt-1 text-[11px] text-[#75837B]">جلسات موجود در محدوده دسترسی شما</p>
+                <h2 className="text-sm font-black text-[#1A3637]">جلسات این روز</h2>
+                <p className="mt-1 text-[11px] text-[#75837B]">{dateLabel(selectedDate)}</p>
               </div>
             </div>
             <Link href="/dashboard/meetings/list" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[11px] font-bold text-[#187A4F] transition hover:bg-[#F1F7F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
               مشاهده همه <ArrowLeft size={14} aria-hidden="true"/>
             </Link>
           </header>
-          {meetings.length===0 ? <p className="p-8 text-center text-sm text-[#718078]">جلسه‌ای برای نمایش وجود ندارد.</p> : (
+          {dayMeetingsLoading ? <p className="p-8 text-center text-sm text-[#718078]">در حال دریافت جلسات این روز...</p> : dayMeetingsError ? <p className="p-8 text-center text-sm text-[#B94E39]">{dayMeetingsError}</p> : dayMeetings.length===0 ? <p className="p-8 text-center text-sm text-[#718078]">برای این تاریخ جلسه‌ای ثبت نشده است.</p> : (
             <div className="w-full min-w-0 overflow-hidden">
-              <table className="w-full min-w-0 table-fixed border-collapse text-right" aria-label="فهرست جلسات ثبت‌شده">
+              <table className="w-full min-w-0 table-fixed border-collapse text-right" aria-label="جلسات روز انتخاب‌شده">
                 <colgroup>
+                  <col className="w-[22%]"/>
                   <col className="w-[20%]"/>
-                  <col className="w-[12%]"/>
-                  <col className="w-[43%]"/>
-                  <col className="w-[25%]"/>
+                  <col className="w-[38%]"/>
+                  <col className="w-[20%]"/>
                 </colgroup>
                 <thead className="bg-[#F7FAF7]">
                   <tr className="border-b border-[#E5ECE6]">
-                    <th scope="col" className="px-2 py-3 text-[10px] font-extrabold text-[#65766B] sm:px-3 sm:text-[11px]">تاریخ جلسه</th>
-                    <th scope="col" className="px-1 py-3 text-[10px] font-extrabold text-[#65766B] sm:px-2 sm:text-[11px]">ساعت</th>
-                    <th scope="col" className="px-2 py-3 text-[10px] font-extrabold text-[#65766B] sm:px-3 sm:text-[11px]">عنوان جلسه</th>
-                    <th scope="col" className="px-2 py-3 text-[10px] font-extrabold text-[#65766B] sm:px-3 sm:text-[11px]">وضعیت</th>
+                    <th scope="col" className="px-1 py-3 text-[9px] font-extrabold text-[#65766B] sm:px-2 sm:text-[11px]">ساعت شروع و پایان</th>
+                    <th scope="col" className="px-1 py-3 text-[9px] font-extrabold text-[#65766B] sm:px-2 sm:text-[11px]">مکان</th>
+                    <th scope="col" className="px-2 py-3 text-[9px] font-extrabold text-[#65766B] sm:px-3 sm:text-[11px]">عنوان جلسه</th>
+                    <th scope="col" className="px-1 py-3 text-[9px] font-extrabold text-[#65766B] sm:px-2 sm:text-[11px]">وضعیت</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EDF1ED]">
-                  {meetings.map(m=><tr key={m.id} className="transition-colors duration-150 hover:bg-[#F9FBF9]">
-                    <td className="break-words px-2 py-3 text-[10px] font-bold leading-5 tabular-nums text-[#315B48] sm:px-3 sm:text-xs">{dateLabel(m.meeting_date)}</td>
-                    <td className="whitespace-nowrap px-1 py-3 text-[10px] font-semibold tabular-nums text-[#536B5D] sm:px-2 sm:text-xs">{m.start_time.slice(0,5)}</td>
-                    <td className="break-words px-2 py-3 text-[10px] font-extrabold leading-5 text-[#263F36] sm:px-3 sm:text-xs"><span className="line-clamp-2">{m.subject}</span></td>
-                    <td className="px-2 py-3 sm:px-3">
-                      <span className={"inline-flex max-w-full items-center whitespace-normal rounded-full px-2 py-1 text-[9px] font-bold leading-4 sm:px-3 sm:py-1.5 sm:text-[10px] sm:leading-5 " + (["rejected","cancelled"].includes(m.status) ? "bg-[#FFF0EB] text-[#B94E39]" : ["completed","closed"].includes(m.status) ? "bg-[#EAF4ED] text-[#187A4F]" : "bg-[#EDF1ED] text-[#64756B]")}>{statusLabels[m.status]||"وضعیت نامشخص"}</span>
+                  {dayMeetings.map(m=><tr key={m.id} className="transition-colors duration-150 hover:bg-[#F9FBF9]">
+                    <td className="px-1 py-2.5 text-[10px] font-bold leading-5 tabular-nums text-[#315B48] sm:px-2 sm:text-xs">
+                      <div className="flex flex-col items-center gap-0.5">
+                        <span>{m.start_time.slice(0,5)}</span>
+                        <span className="text-[9px] font-medium text-[#87948B]">تا {m.end_time.slice(0,5)}</span>
+                      </div>
+                    </td>
+                    <td className="break-words px-1 py-2.5 text-[9px] font-semibold leading-4 text-[#536B5D] sm:px-2 sm:text-[11px]">{m.location?.trim() || "تعیین نشده"}</td>
+                    <td className="break-words px-2 py-2.5 text-[10px] font-extrabold leading-5 text-[#263F36] sm:px-3 sm:text-xs"><span className="line-clamp-2">{m.subject}</span></td>
+                    <td className="px-1 py-2.5 sm:px-2">
+                      <span className={"inline-flex max-w-full items-center whitespace-normal rounded-full px-1.5 py-1 text-[8px] font-bold leading-4 sm:px-2 sm:text-[10px] " + (["rejected","cancelled"].includes(m.status) ? "bg-[#FFF0EB] text-[#B94E39]" : ["completed","closed"].includes(m.status) ? "bg-[#EAF4ED] text-[#187A4F]" : "bg-[#EDF1ED] text-[#64756B]")}>{statusLabels[m.status]||"وضعیت نامشخص"}</span>
                     </td>
                   </tr>)}
                 </tbody>
@@ -379,7 +401,7 @@ export default function DashboardPage() {
           )}
         </article>
 
-        <MonthlyJalaliCalendar />
+        <MonthlyJalaliCalendar selectedDate={selectedDate} onDateChange={setSelectedDate} />
       </section>
 
       <section className="grid gap-5" aria-label="اقدامات باز">
