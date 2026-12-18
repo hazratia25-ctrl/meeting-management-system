@@ -80,7 +80,7 @@ export default function MonthlyJalaliCalendar({
     const grouped = new Map<string, string[]>();
     for (const meeting of meetingMarkers) {
       const current = grouped.get(meeting.meeting_date) ?? [];
-      current.push(meeting.status);
+      if (!current.includes(meeting.status)) current.push(meeting.status);
       grouped.set(meeting.meeting_date, current);
     }
     return grouped;
@@ -177,9 +177,15 @@ export default function MonthlyJalaliCalendar({
                 }}
                 className={[
                   "relative flex h-7 min-w-0 items-center justify-center rounded-[9px] text-[11px] font-extrabold tabular-nums transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-1 sm:h-8 sm:rounded-[10px] sm:text-[12px]",
-                  !item.inMonth ? "border border-[#F0F1EF] bg-[#FAFBFA] text-[#A8AAA5]" : "border border-[#F0F1EF] bg-[#F5F6F5] text-[#003F31] hover:border-[#C8DED5] hover:bg-[#EAF4EF]",
-                  isHoliday && item.inMonth ? "border-[#F8E8DF] bg-[#FFF1E9] text-[#C64236] hover:border-[#F0CBBD] hover:bg-[#FFE8DC]" : "",
-                  selected ? (isHoliday ? "border-[#B33B33] bg-[#C94B43] text-white shadow-[0_4px_9px_rgba(165,49,43,0.20)] hover:bg-[#C94B43] hover:text-white" : "border-[#004C37] bg-[#00543D] text-white shadow-[0_4px_9px_rgba(0,76,55,0.24)] hover:bg-[#00543D] hover:text-white") : "",
+                  !item.inMonth
+                    ? "border border-[#F0F1EF] bg-[#FAFBFA] text-[#A8AAA5]"
+                    : selected
+                      ? (isHoliday
+                        ? "border-[#B33B33] bg-[#C94B43] text-white shadow-[0_4px_9px_rgba(165,49,43,0.20)] hover:bg-[#C94B43] hover:text-white"
+                        : "border-[#004C37] bg-[#00543D] text-white shadow-[0_4px_9px_rgba(0,76,55,0.24)] hover:bg-[#00543D] hover:text-white")
+                      : isHoliday
+                        ? "border border-[#F8E8DF] bg-[#FFF1E9] text-[#C64236] hover:border-[#F0CBBD] hover:bg-[#FFE8DC]"
+                        : "border border-[#F0F1EF] bg-[#F5F6F5] text-[#003F31] hover:border-[#C8DED5] hover:bg-[#EAF4EF]",
                 ].join(" ")}
               >
                 {faDigits(item.day)}
@@ -201,13 +207,13 @@ export default function MonthlyJalaliCalendar({
           {selectedOccasions.length > 0 ? (
             <ul className="mt-2 space-y-1">
               {selectedOccasions.map((occasion) => (
-                <li key={occasion.title} className={`text-[10px] leading-6 ${occasion.holiday ? "font-bold text-[#C45139]" : "text-[#65766B]"}`}>
+                <li key={occasion.title} className={`text-[10px] leading-6 sm:text-xs ${occasion.holiday ? "font-bold text-[#C45139]" : "text-[#65766B]"}`}>
                   {occasion.title}{occasion.approximate ? " (تقریبی)" : ""}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-1 text-[10px] leading-6 text-[#849188]">مناسبتی برای این روز ثبت نشده است.</p>
+            <p className="mt-1 text-[10px] leading-6 sm:text-xs text-[#849188]">مناسبتی برای این روز ثبت نشده است.</p>
           )}
         </div>
       </div>
