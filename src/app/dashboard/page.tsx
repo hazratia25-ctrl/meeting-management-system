@@ -150,17 +150,17 @@ export default function DashboardPage() {
             onClick={() => setShowCharts((visible) => !visible)}
             aria-expanded={showCharts}
             aria-controls="dashboard-charts"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D5E2D9] bg-white px-4 py-2.5 text-xs font-bold text-[#315447] transition hover:border-[#187A4F]/35 hover:bg-[#F7FBF8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#1A3637] bg-transparent px-4 py-2.5 text-xs font-semibold text-[#1A3637] transition-[transform,box-shadow,background-color,border-color] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-white/70 hover:shadow-[0_12px_24px_-8px_rgba(26,54,55,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3637] focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none"
           >
             <BarChart3 size={16} aria-hidden="true" />
             نمودارها
             <ChevronDown size={14} aria-hidden="true" className={`transition-transform duration-200 ${showCharts ? "rotate-180" : ""}`} />
           </button>
-          <Link href="/dashboard/meetings" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#187A4F] px-4 py-2.5 text-xs font-extrabold text-white shadow-[0_6px_15px_rgba(24,122,79,0.18)] transition hover:bg-[#126541] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2">
+          <Link href="/dashboard/meetings" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#187A4F] bg-[#187A4F] px-4 py-2.5 text-xs font-semibold text-white transition-[transform,box-shadow,background-color,border-color] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-[#126541] hover:bg-[#126541] hover:shadow-[0_12px_24px_-8px_rgba(24,122,79,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none">
             <Plus size={16} aria-hidden="true" />
             ثبت جلسه
           </Link>
-          <Link href="/dashboard/meetings/list" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D5E2D9] bg-white px-4 py-2.5 text-xs font-bold text-[#315447] transition hover:border-[#187A4F]/35 hover:bg-[#F7FBF8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2">
+          <Link href="/dashboard/meetings/list" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#1A3637] bg-transparent px-4 py-2.5 text-xs font-semibold text-[#1A3637] transition-[transform,box-shadow,background-color,border-color] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-white/70 hover:shadow-[0_12px_24px_-8px_rgba(26,54,55,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3637] focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none">
             <CalendarDays size={16} aria-hidden="true" />
             فهرست جلسات
           </Link>
@@ -168,11 +168,14 @@ export default function DashboardPage() {
       </div>
     </section>
 
-    {loading ? (
+    {loading ? (showCharts ? (
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="در حال بارگذاری شاخص‌ها">
         {[1,2,3,4].map(x=><div key={x} className="h-36 animate-pulse rounded-[24px] border border-[#E6ECE7] bg-[#F5F8F5]"/> )}
       </section>
-    ) : <>
+    ) : null) : <>
+      {showCharts && (
+        <div id="dashboard-charts" className="space-y-5">
+
       <section className={`grid gap-4 ${statsCards.length===3?"md:grid-cols-3":"sm:grid-cols-2 xl:grid-cols-4"}`} aria-label="شاخص‌های کلیدی">
         {statsCards.map(card=>{
           const Icon = card.icon;
@@ -205,8 +208,6 @@ export default function DashboardPage() {
         })}
       </section>
 
-      {showCharts && (
-        <div id="dashboard-charts" className="space-y-5">
       <section className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(340px,.9fr)]" aria-label="تحلیل آماری جلسات و اقدامات">
         <article className="min-w-0 rounded-[26px] border border-[#E0E9E2] bg-white p-4 shadow-[0_8px_28px_rgba(26,54,55,0.04)] sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
