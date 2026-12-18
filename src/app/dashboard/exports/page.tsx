@@ -206,7 +206,7 @@ export default function ExportsPage(){
          <button type="button" aria-label="راهنمای گزارش‌گیری" aria-expanded={helpOpen} onClick={()=>setHelpOpen(value=>!value)} className="mt-1 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#187A4F]/20 bg-[#F4F8F4] text-[#187A4F] transition hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.35 2.35 0 1 1 3.9 1.75c-1.1.9-1.6 1.25-1.6 2.75M12 17h.01" strokeLinecap="round"/></svg>
          </button>
-         {helpOpen && <div dir="rtl" className="absolute left-0 top-1/2 z-30 w-[min(420px,calc(100vw-180px))] -translate-y-1/2 rounded-2xl border border-[#DCE8DF] bg-white p-3 text-xs leading-6 text-[#52645D] shadow-[0_12px_35px_rgba(26,54,55,0.14)]">گزارش جامع جلسات، مهمانان، اقدامات و مصوبات، مسئولان پیگیری و آخرین وضعیت پیشرفت؛ دسترسی به این بخش و ثبت سوابق خروجی ویژه مدیرکل است.</div>}
+         {helpOpen && <div dir="rtl" className="absolute left-1/2 top-1/2 z-30 w-[min(420px,calc(100vw-180px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#DCE8DF] bg-white p-3 text-xs leading-6 text-[#52645D] shadow-[0_12px_35px_rgba(26,54,55,0.14)]">گزارش جامع جلسات، مهمانان، اقدامات و مصوبات، مسئولان پیگیری و آخرین وضعیت پیشرفت؛ دسترسی به این بخش و ثبت سوابق خروجی ویژه مدیرکل است.</div>}
         </div>
        </div>
       </div>
