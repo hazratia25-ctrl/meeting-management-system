@@ -92,7 +92,7 @@ export default function MeetingRowActions({ meeting, onUpdated, onDeleted }: Pro
         className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE5DE] bg-white text-[#52675A] transition hover:bg-[#F2F7F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
         <MoreHorizontal size={19} />
       </button>
-      {menuOpen && <div role="menu" className="absolute start-0 top-full z-40 mt-1 min-w-36 rounded-xl border border-[#E0E9E2] bg-white p-1.5 shadow-xl">
+      {menuOpen && <div role="menu" aria-label="عملیات جلسه" onKeyDown={(event) => { if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return; event.preventDefault(); const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')); const index = items.indexOf(document.activeElement as HTMLButtonElement); const delta = event.key === "ArrowDown" ? 1 : -1; items[(index + delta + items.length) % items.length]?.focus(); }} className="absolute start-0 top-full z-40 mt-1 min-w-36 rounded-xl border border-[#E0E9E2] bg-white p-1.5 shadow-xl">
         <button role="menuitem" type="button" onClick={openEditor} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-xs font-bold text-[#1A3637] hover:bg-[#F2F7F3] focus:bg-[#F2F7F3] focus:outline-none">
           <Pencil size={15}/> ویرایش
         </button>
