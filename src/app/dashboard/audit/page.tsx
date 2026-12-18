@@ -2,9 +2,10 @@
 
 import { useAlertMessages } from "@/components/system-alerts";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
-import { ArrowRight, ShieldCheck, Activity, ClipboardList, PlusCircle, Pencil, Trash2, Search, RefreshCw, ChevronDown, UserRound, Clock3, FileSearch, History } from "lucide-react";
+import { ShieldCheck, Activity, ClipboardList, PlusCircle, Pencil, Trash2, Search, RefreshCw, ChevronDown, UserRound, Clock3, FileSearch, History } from "lucide-react";
 
 const LIVE_TABLES = ["audit_logs", "profiles"] as const;
 
@@ -81,6 +82,7 @@ function prettyData(data: Record<string, unknown> | null) {
 }
 
 export default function AuditPage() {
+  const router = useRouter();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [profiles, setProfiles] = useState<Record<string, Profile>>({});
   const [entity, setEntity] = useState("all");
