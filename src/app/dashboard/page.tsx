@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import MonthlyJalaliCalendar from "@/components/dashboard/monthly-jalali-calendar";
 import { createClient } from "@/lib/supabase/client";
 import { BarChart } from "@/components/charts/bar-chart";
 import { LineChart } from "@/components/charts/line-chart";
@@ -46,7 +47,6 @@ const dateLabel = (value:string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian"
 
 export default function DashboardPage() {
   const supabase = useMemo(() => createClient(), []);
-  const [name,setName] = useState("کاربر گرامی");
   const [role,setRole] = useState<Role|null>(null);
   const [meetings,setMeetings] = useState<Meeting[]>([]);
   const [actions,setActions] = useState<Action[]>([]);
@@ -64,7 +64,6 @@ export default function DashboardPage() {
       return;
     }
     const overview = data as DashboardOverview;
-    setName(overview.profile?.full_name || "کاربر گرامی");
     setRole(overview.role || null);
     setMeetings(overview.meetings || []);
     setActions(overview.actions || []);
@@ -142,7 +141,7 @@ export default function DashboardPage() {
             <span>نقش کاربری</span>
             <strong className="font-extrabold">{roleLabels[role]}</strong>
           </span>}
-          <h1 className="mt-3 text-2xl font-black tracking-tight text-[#1A3637] sm:text-[30px]">خوش آمدید، {name}</h1>
+
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -150,13 +149,13 @@ export default function DashboardPage() {
             onClick={() => setShowCharts((visible) => !visible)}
             aria-expanded={showCharts}
             aria-controls="dashboard-charts"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#1A3637] bg-transparent px-4 py-2.5 text-xs font-semibold text-[#1A3637] transition-[transform,box-shadow,background-color,border-color] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-white/70 hover:shadow-[0_12px_24px_-8px_rgba(26,54,55,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3637] focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none"
+            className="inline-flex h-11 min-h-11 items-center justify-center gap-2 rounded-lg border border-[#1A3637] bg-transparent px-4 py-0 text-xs font-semibold text-[#1A3637] transition-[transform,box-shadow,background-color,border-color] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-white/70 hover:shadow-[0_12px_24px_-8px_rgba(26,54,55,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3637] focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none"
           >
             <BarChart3 size={16} aria-hidden="true" />
             نمودارها
             <ChevronDown size={14} aria-hidden="true" className={`transition-transform duration-200 ${showCharts ? "rotate-180" : ""}`} />
           </button>
-          <Link href="/dashboard/meetings" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#187A4F] bg-[#187A4F] px-4 py-2.5 text-xs font-semibold text-white transition-[transform,box-shadow,background-color,border-color] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-[#126541] hover:bg-[#126541] hover:shadow-[0_12px_24px_-8px_rgba(24,122,79,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none">
+          <Link href="/dashboard/meetings" className="inline-flex h-11 min-h-11 items-center justify-center gap-2 rounded-lg border border-[#187A4F] bg-[#187A4F] px-4 py-0 text-xs font-semibold text-white transition-[transform,box-shadow,background-color,border-color] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-[#126541] hover:bg-[#126541] hover:shadow-[0_12px_24px_-8px_rgba(24,122,79,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none">
             <Plus size={16} aria-hidden="true" />
             ثبت جلسه
           </Link>
@@ -380,6 +379,10 @@ export default function DashboardPage() {
           )}
         </article>
 
+        <MonthlyJalaliCalendar />
+      </section>
+
+      <section className="grid gap-5" aria-label="اقدامات باز">
         <article className="min-w-0 overflow-hidden rounded-[26px] border border-[#E0E9E2] bg-white shadow-[0_8px_28px_rgba(26,54,55,0.04)]">
           <header className="flex items-center justify-between gap-3 border-b border-[#E8EEE9] px-4 py-4 sm:px-5">
             <div className="flex min-w-0 items-center gap-3">
