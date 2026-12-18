@@ -191,27 +191,27 @@ export default function ExportsPage(){
  return <main dir="rtl" className="min-h-screen bg-[#F7F9F7] px-4 py-6 text-[#1A3637] sm:px-6 sm:py-8 lg:px-8">
   <div className="mx-auto max-w-7xl print:hidden">
    
-   <header className="relative isolate overflow-hidden rounded-[26px] border border-[#E3EBE4] bg-white p-5 shadow-[0_8px_28px_rgba(26,54,55,0.045)] sm:p-7 lg:p-8">
-    <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-20 -z-10 h-64 w-64 rounded-full bg-[#EAF3ED] blur-3xl"/>
-    <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+   <header className="relative isolate overflow-hidden rounded-[24px] border border-[#E3EBE4] bg-white px-4 py-3 shadow-[0_8px_28px_rgba(26,54,55,0.045)] sm:px-5 sm:py-4">
+    <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-20 -z-10 h-48 w-48 rounded-full bg-[#EAF3ED] blur-3xl"/>
+    <div className="flex flex-wrap items-center justify-between gap-3">
      <div className="flex min-w-0 items-start gap-4">
-      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#EAF3ED] text-[#187A4F] sm:h-16 sm:w-16">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3ED] text-[#187A4F]">
        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-8 w-8" stroke="currentColor" strokeWidth="1.7"><path d="M7 3.5h7l5 5V20a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 6 20V5a1.5 1.5 0 0 1 1-1.5Z"/><path d="M14 3.5V9h5M9 13h6m-6 3.5h6" strokeLinecap="round" strokeLinejoin="round"/></svg>
       </div>
       <div className="min-w-0">
-       <p className="text-xs font-bold tracking-wide text-[#187A4F]">استخراج، بررسی و نگهداری داده‌ها</p>
+       
        <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mt-1 text-2xl font-black tracking-tight text-[#1A3637] sm:text-3xl">گزارش‌گیری و خروجی اطلاعات</h1>
+        <h1 className="mt-1 text-xl font-black tracking-tight text-[#1A3637] sm:text-2xl">گزارش‌گیری و خروجی اطلاعات</h1>
         <div className="relative">
          <button type="button" aria-label="راهنمای گزارش‌گیری" aria-expanded={helpOpen} onClick={()=>setHelpOpen(value=>!value)} className="mt-1 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#187A4F]/20 bg-[#F4F8F4] text-[#187A4F] transition hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.35 2.35 0 1 1 3.9 1.75c-1.1.9-1.6 1.25-1.6 2.75M12 17h.01" strokeLinecap="round"/></svg>
          </button>
-         {helpOpen && <div dir="rtl" className="absolute right-0 top-full z-30 mt-2 w-[min(420px,calc(100vw-48px))] rounded-2xl border border-[#DCE8DF] bg-white p-4 text-sm leading-7 text-[#52645D] shadow-[0_12px_35px_rgba(26,54,55,0.14)]">گزارش جامع جلسات، مهمانان، اقدامات و مصوبات، مسئولان پیگیری و آخرین وضعیت پیشرفت؛ دسترسی به این بخش و ثبت سوابق خروجی ویژه مدیرکل است.</div>}
+         {helpOpen && <div dir="rtl" className="absolute left-0 top-1/2 z-30 w-[min(420px,calc(100vw-180px))] -translate-y-1/2 rounded-2xl border border-[#DCE8DF] bg-white p-3 text-xs leading-6 text-[#52645D] shadow-[0_12px_35px_rgba(26,54,55,0.14)]">گزارش جامع جلسات، مهمانان، اقدامات و مصوبات، مسئولان پیگیری و آخرین وضعیت پیشرفت؛ دسترسی به این بخش و ثبت سوابق خروجی ویژه مدیرکل است.</div>}
         </div>
        </div>
       </div>
      </div>
-     <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[#DCE8DF] bg-white px-3 py-2 text-xs font-bold text-[#66766B] sm:self-center">
+     <span className="inline-flex shrink-0 items-center gap-2 self-center rounded-full border border-[#DCE8DF] bg-white px-3 py-1.5 text-[11px] font-bold text-[#66766B]">
       <span className={`h-2 w-2 rounded-full ${loading?"animate-pulse bg-amber-400":"bg-[#187A4F]"}`}/>
       {loading?"در حال دریافت اطلاعات":"اطلاعات گزارش آماده است"}
      </span>
