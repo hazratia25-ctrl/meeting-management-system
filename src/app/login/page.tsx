@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { DotsBackground } from "@/components/backgrounds/dots";
 import CodeSlots from "@/components/CodeSlots";
 import PasswordStrengthMeter from "@/components/PasswordStrengthMeter";
-import { Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 
 type AuthPayload = { error?: string; request_id?: string; session?: { access_token: string; refresh_token: string }; registration_status?: "active" | "pending"; role?: string | null };
 
@@ -53,12 +53,10 @@ export default function LoginPage() {
   return <main className="relative isolate flex min-h-screen items-center justify-center bg-white px-5 py-12">
     <DotsBackground />
     <section className="relative z-10 w-full max-w-md rounded-3xl border border-[#1A3537]/10 bg-white p-8 shadow-xl shadow-[#1A3537]/5 sm:p-10">
-      <Link href="/" className="text-sm font-bold text-[#17794F]">← بازگشت به صفحه اصلی</Link>
-      <div className="mt-8 flex items-start justify-between gap-4">
+      <div className="mt-0 flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm font-bold text-[#17794F]">حساب کاربری</p>
           <h1 className="mt-2 text-2xl font-black">{mode === "signin" ? "ورود به سامانه" : "درخواست ثبت‌نام"}</h1>
-          <p className="mt-3 text-sm leading-7 text-[#6B7280]">ورود با نام کاربری و گذرواژه انجام می‌شود.</p>
         </div>
         <span aria-hidden="true" className="-mt-6 flex shrink-0 items-center justify-center">
           {mode === "signin" ? (
@@ -223,9 +221,25 @@ export default function LoginPage() {
           )}
         </div>
         
-        <button disabled={busy} className="w-full rounded-xl bg-[#17794F] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#125f3e] disabled:opacity-60">{busy?"در حال بررسی…":mode==="signin"?"ورود به سامانه":"ثبت درخواست"}</button>
+        <div className="flex items-center gap-2" dir="rtl">
+          <button
+            type="submit"
+            disabled={busy}
+            className="min-h-12 flex-1 rounded-xl bg-[#17794F] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#125f3e] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#17794F]/20 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {busy ? "در حال بررسی…" : mode === "signin" ? "ورود به سامانه" : "ثبت درخواست"}
+          </button>
+          <Link
+            href="/"
+            aria-label="بازگشت به صفحه اصلی"
+            title="بازگشت به صفحه اصلی"
+            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#D8E6DC] bg-white text-[#17794F] transition hover:border-[#17794F]/40 hover:bg-[#F2F7F3] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#17794F]/20"
+          >
+            <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
+          </Link>
+        </div>
       </form>
-      <div className="mt-6 space-y-3 text-center"><Link href="/forgot-password" className="block text-xs font-bold text-[#17794F]">فراموشی رمز عبور؟ بازیابی از طریق ربات بله</Link><p className="text-xs leading-6 text-[#818169]">ثبت‌نام پس از بررسی و تأیید مدیرکل فعال می‌شود.</p></div>
+      <div className="mt-5 text-center"><Link href="/forgot-password" className="inline-block text-xs font-bold text-[#17794F]">فراموشی رمز عبور؟ بازیابی از طریق ربات بله</Link></div>
     </section>
   </main>;
 }
