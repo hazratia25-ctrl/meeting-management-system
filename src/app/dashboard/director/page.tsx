@@ -98,12 +98,9 @@ export default function DirectorDashboardPage() {
                 <p className="mt-2 max-w-xl text-sm leading-7 text-white/70">بررسی درخواست‌های عضویت، تعیین نقش و مشاهده سوابق تصمیم‌های مدیریتی.</p>
               </div>
             </div>
-            <button onClick={() => router.push("/dashboard")} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A18F]">
-              <ArrowRight size={17} /> بازگشت به داشبورد
-            </button>
-          </div>
-          <div className="relative mt-6 flex flex-wrap items-center gap-2 text-xs text-white/65">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5"><ShieldCheck size={14} /> دسترسی مدیرکل</span>
+            <span className="inline-flex min-h-11 items-center gap-2 self-start rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold text-white">
+              <ShieldCheck size={17} /> دسترسی مدیرکل
+            </span>
           </div>
         </header>
 
