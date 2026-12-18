@@ -127,7 +127,7 @@ export default function MonthlyJalaliCalendar({
           </span>
           <div className="min-w-0">
             <h2 className="text-sm font-black text-[#1A3637]">تقویم</h2>
-            <p className="mt-0.5 text-[10px] text-[#75837B]">تقویم شمسی و مناسبت‌های ایران</p>
+            
           </div>
         </div>
         <button type="button" onClick={goToToday} className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-[#DCE8DF] bg-[#F7FAF7] px-3 text-[10px] font-bold text-[#187A4F] transition hover:bg-[#EAF4ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
