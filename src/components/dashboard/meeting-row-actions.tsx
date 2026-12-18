@@ -111,7 +111,7 @@ export default function MeetingRowActions({ meeting, onUpdated, onDeleted }: Pro
             <button type="button" disabled={busy} onClick={() => setEditOpen(false)} aria-label="بستن پنجره" className="flex h-9 w-9 items-center justify-center rounded-lg text-[#68756D] hover:bg-white"><X size={18}/></button>
           </header>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-bold text-[#344C3D] sm:col-span-2">موضوع جلسه<input className={field} maxLength={300} value={subject} onChange={(e) => setSubject(e.target.value)}/></label>
+            <label className="text-xs font-bold text-[#344C3D]">موضوع جلسه<input className={field} maxLength={300} value={subject} onChange={(e) => setSubject(e.target.value)}/></label>
             <label className="text-xs font-bold text-[#344C3D]">مکان برگزاری<input className={field} maxLength={300} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="مکان جلسه"/></label>
             <label className="text-xs font-bold text-[#344C3D]">ساعت شروع<TimePicker value={startTime} onChange={(v) => setStartTime(v ?? "")} step={5} className="mt-1 w-full"/></label>
             <label className="text-xs font-bold text-[#344C3D]">ساعت پایان<TimePicker value={endTime} min={startTime} onChange={(v) => setEndTime(v ?? "")} step={5} className="mt-1 w-full"/></label>
