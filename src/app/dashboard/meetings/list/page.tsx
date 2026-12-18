@@ -158,7 +158,7 @@ export default function MeetingListPage() {
     {
       key: "status",
       header: "وضعیت",
-      cell: (meeting) => <span className="relative left-9 inline-flex w-max whitespace-nowrap rounded-full bg-[#EEEFE3] px-3 py-1.5 text-xs font-bold text-[#17794F]">{labels[meeting.status] || "وضعیت نامشخص"}</span>,
+      cell: (meeting) => <span className="relative left-5 inline-flex w-max whitespace-nowrap rounded-full bg-[#EEEFE3] px-3 py-1.5 text-xs font-bold text-[#17794F]">{labels[meeting.status] || "وضعیت نامشخص"}</span>,
     },
     {
       key: "delete_label",
