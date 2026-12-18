@@ -108,7 +108,7 @@ export function AgendaView({ events = [], date, defaultDate, onDateChange, days 
                               </span>
                             )}
                           </span>
-                          {e.statusLabel && <span className="inline-flex w-max shrink-0 whitespace-nowrap rounded-full bg-[#EEEFE3] px-3 py-1.5 text-[11px] font-bold text-[#17794F]">{e.statusLabel}</span>}
+                          {e.statusLabel && <span className="relative right-9 inline-flex w-max shrink-0 whitespace-nowrap rounded-full bg-[#EEEFE3] px-3 py-1.5 text-[11px] font-bold text-[#17794F]">{e.statusLabel}</span>}
                         </span>
                       </button>
                       {renderEventActions ? (
