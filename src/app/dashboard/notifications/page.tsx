@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 type NotificationRow = { id: string; title: string; body: string; category: string; created_at: string; read_at: string | null };
@@ -29,7 +28,6 @@ function NoticeIcon({ category }: { category: string }) {
 }
 
 export default function NotificationsPage() {
-  const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [items, setItems] = useState<NotificationRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -142,7 +140,6 @@ export default function NotificationsPage() {
       <div className="mx-auto max-w-5xl">
         <header className="mb-6 flex flex-col items-center gap-3 text-center">
           <h1 className="text-2xl font-black tracking-tight text-[#1A3637] sm:text-3xl">مرکز پیام‌های سامانه</h1>
-          <button type="button" onClick={() => router.push("/dashboard")} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#DCE8DF] bg-white px-5 py-2 text-xs font-bold text-[#17794F] transition hover:bg-[#EDEFE2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17794F]">بازگشت به داشبورد</button>
         </header>
 
         <section className="mt-7 overflow-hidden rounded-3xl border border-[#1A3637]/10 bg-white shadow-sm">
