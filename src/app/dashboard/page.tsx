@@ -143,7 +143,6 @@ export default function DashboardPage() {
             <strong className="font-extrabold">{roleLabels[role]}</strong>
           </span>}
           <h1 className="mt-3 text-2xl font-black tracking-tight text-[#1A3637] sm:text-[30px]">خوش آمدید، {name}</h1>
-          <p className="mt-2 text-sm leading-7 text-[#64756B]">وضعیت جلسات، اقدامات و مصوبات را در یک نگاه دنبال کنید.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
