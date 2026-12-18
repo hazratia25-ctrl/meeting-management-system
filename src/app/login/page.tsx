@@ -239,7 +239,13 @@ export default function LoginPage() {
           </Link>
         </div>
       </form>
-      <div className="mt-5 text-center"><Link href="/forgot-password" className="inline-block text-xs font-bold text-[#17794F]">فراموشی رمز عبور؟ بازیابی از طریق ربات بله</Link></div>
+      {mode === "signin" && (
+        <div className="mt-5 text-center">
+          <Link href="/forgot-password" className="inline-block text-xs font-bold text-[#17794F]">
+            فراموشی رمز عبور؟ بازیابی از طریق ربات بله
+          </Link>
+        </div>
+      )}
     </section>
   </main>;
 }
