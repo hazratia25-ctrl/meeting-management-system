@@ -34,6 +34,7 @@ export default function DirectorDashboardPage() {
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [helpOpen, setHelpOpen] = useState(false);
   const { setError, setMessage } = useAlertMessages();
 
   const loadRequests = useCallback(async () => {
@@ -85,22 +86,24 @@ export default function DirectorDashboardPage() {
   return (
     <main className="min-h-screen bg-[#F7FAF7] px-4 py-6 text-[#1A3637] sm:px-6 sm:py-8" dir="rtl">
       <div className="mx-auto max-w-7xl">
-        <header className="relative overflow-hidden rounded-[28px] bg-gradient-to-l from-[#1A3637] via-[#214B43] to-[#187A4F] p-5 text-white shadow-[0_16px_45px_rgba(26,54,55,0.12)] sm:p-8">
-          <div className="pointer-events-none absolute -left-12 -top-20 h-56 w-56 rounded-full border-[28px] border-white/[0.05]" />
-          <div className="relative flex flex-wrap items-center justify-between gap-5">
-            <div className="flex items-start gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-[#F2A18F]">
-                <Users size={28} strokeWidth={1.8} />
+        <header className="relative overflow-hidden rounded-[24px] bg-gradient-to-l from-[#1A3637] via-[#214B43] to-[#187A4F] px-4 py-3 text-white shadow-[0_8px_28px_rgba(26,54,55,0.12)] sm:px-5 sm:py-4">
+          <div className="pointer-events-none absolute -left-10 -top-14 h-40 w-40 rounded-full border-[22px] border-white/[0.05]" />
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#F2A18F]">
+                <Users size={21} strokeWidth={1.8} />
               </div>
-              <div>
-                <p className="text-xs font-bold tracking-wide text-[#B9D9C6]">مدیریت سامانه</p>
-                <h1 className="mt-1 text-2xl font-black sm:text-3xl">مدیریت کاربران</h1>
-                <p className="mt-2 max-w-xl text-sm leading-7 text-white/70">بررسی درخواست‌های عضویت، تعیین نقش و مشاهده سوابق تصمیم‌های مدیریتی.</p>
+              <h1 className="text-xl font-black sm:text-2xl">مدیریت کاربران</h1>
+              <div className="relative">
+                <button type="button" aria-label="راهنمای مدیریت کاربران" aria-expanded={helpOpen} onClick={() => setHelpOpen(value => !value)} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/90 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.35 2.35 0 1 1 3.9 1.75c-1.1.9-1.6 1.25-1.6 2.75M12 17h.01" strokeLinecap="round"/></svg>
+                </button>
               </div>
             </div>
-            <span className="inline-flex min-h-11 items-center gap-2 self-start rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold text-white">
-              <ShieldCheck size={17} /> دسترسی مدیرکل
+            <span className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-white">
+              <ShieldCheck size={16} /> دسترسی مدیرکل
             </span>
+            {helpOpen && <div dir="rtl" role="note" className="absolute left-3 top-1/2 z-20 w-[min(380px,calc(100vw-180px))] -translate-y-1/2 rounded-xl border border-white/20 bg-[#173E36] p-3 text-xs leading-6 text-white shadow-xl">بررسی درخواست‌های عضویت، تعیین نقش و مشاهده سوابق تصمیم‌های مدیریتی.</div>}
           </div>
         </header>
 
