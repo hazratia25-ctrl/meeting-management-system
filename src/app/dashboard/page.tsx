@@ -55,6 +55,7 @@ export default function DashboardPage() {
   const [dayMeetings, setDayMeetings] = useState<DayMeeting[]>([]);
   const [dayMeetingsLoading, setDayMeetingsLoading] = useState(false);
   const [dayMeetingsError, setDayMeetingsError] = useState("");
+  const [calendarRefreshKey, setCalendarRefreshKey] = useState(0);
   const dayMeetingsRequestId = useRef(0);
   const [actions,setActions] = useState<Action[]>([]);
   const [chartMeetings,setChartMeetings] = useState<ChartMeeting[]>([]);
@@ -106,6 +107,7 @@ export default function DashboardPage() {
   const refreshDashboard = useCallback(() => {
     void load();
     void loadDayMeetings();
+    setCalendarRefreshKey((value) => value + 1);
   }, [load, loadDayMeetings]);
 
   useEffect(() => { void load(); },[load]);
@@ -400,7 +402,7 @@ export default function DashboardPage() {
                     <td className="px-1 py-2.5 text-[10px] font-bold leading-5 tabular-nums text-[#315B48] sm:px-2 sm:text-xs">
                       <div className="flex flex-col items-center gap-0.5">
                         <span>{m.start_time.slice(0,5)}</span>
-                        <span className="text-[9px] font-medium text-[#87948B]">تا {m.end_time.slice(0,5)}</span>
+                        <span className="text-[10px] font-bold text-[#315B48]">{m.end_time.slice(0,5)}</span>
                       </div>
                     </td>
                     <td className="break-words px-1 py-2.5 text-[9px] font-semibold leading-4 text-[#536B5D] sm:px-2 sm:text-[11px]">{m.location?.trim() || "تعیین نشده"}</td>
@@ -415,7 +417,7 @@ export default function DashboardPage() {
           )}
         </article>
 
-        <MonthlyJalaliCalendar selectedDate={selectedDate} onDateChange={setSelectedDate} />
+        <MonthlyJalaliCalendar selectedDate={selectedDate} onDateChange={setSelectedDate} refreshKey={calendarRefreshKey} />
       </section>
 
       <section className="grid gap-5" aria-label="اقدامات باز">
