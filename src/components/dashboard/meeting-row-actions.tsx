@@ -89,15 +89,15 @@ export default function MeetingRowActions({ meeting, onUpdated, onDeleted }: Pro
     <div ref={root} className="relative inline-flex justify-center" dir="rtl">
       <button type="button" aria-label="عملیات جلسه" aria-haspopup="menu" aria-expanded={menuOpen}
         onClick={() => setMenuOpen((value) => !value)}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE5DE] bg-white text-[#52675A] transition hover:bg-[#F2F7F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
+        className="relative -translate-x-1 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE5DE] bg-white text-[#52675A] transition hover:bg-[#F2F7F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
         <MoreHorizontal size={19} />
       </button>
-      {menuOpen && <div role="menu" aria-label="عملیات جلسه" onKeyDown={(event) => { if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return; event.preventDefault(); const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')); const index = items.indexOf(document.activeElement as HTMLButtonElement); const delta = event.key === "ArrowDown" ? 1 : -1; items[(index + delta + items.length) % items.length]?.focus(); }} className="absolute start-0 top-full z-40 mt-1 min-w-36 rounded-xl border border-[#E0E9E2] bg-white p-1.5 shadow-xl">
-        <button role="menuitem" type="button" onClick={openEditor} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-xs font-bold text-[#1A3637] hover:bg-[#F2F7F3] focus:bg-[#F2F7F3] focus:outline-none">
-          <Pencil size={15}/> ویرایش
+      {menuOpen && <div role="menu" aria-label="عملیات جلسه" onKeyDown={(event) => { if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return; event.preventDefault(); const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')); const index = items.indexOf(document.activeElement as HTMLButtonElement); const delta = event.key === "ArrowDown" ? 1 : -1; items[(index + delta + items.length) % items.length]?.focus(); }} className="absolute left-full top-0 z-40 ml-1 flex items-center gap-1 rounded-xl border border-[#E0E9E2] bg-white p-1.5 shadow-xl">
+        <button role="menuitem" type="button" aria-label="ویرایش جلسه" title="ویرایش" onClick={openEditor} className="flex h-9 w-9 items-center justify-center rounded-lg text-[#1A3637] hover:bg-[#F2F7F3] focus:bg-[#F2F7F3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
+          <Pencil size={16}/>
         </button>
-        <button role="menuitem" type="button" onClick={() => { setMenuOpen(false); setError(""); setDeleteOpen(true); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-xs font-bold text-[#C34D32] hover:bg-[#FFF0EA] focus:bg-[#FFF0EA] focus:outline-none">
-          <Trash2 size={15}/> حذف
+        <button role="menuitem" type="button" aria-label="حذف جلسه" title="حذف" onClick={() => { setMenuOpen(false); setError(""); setDeleteOpen(true); }} className="flex h-9 w-9 items-center justify-center rounded-lg text-[#C34D32] hover:bg-[#FFF0EA] focus:bg-[#FFF0EA] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C34D32]">
+          <Trash2 size={16}/>
         </button>
       </div>}
 
