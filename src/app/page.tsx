@@ -48,10 +48,6 @@ export default function HomePage() {
 
         <section className="mx-auto grid w-full min-w-0 max-w-7xl items-center gap-10 px-4 pb-14 pt-8 sm:gap-14 sm:px-6 sm:pb-20 sm:pt-10 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:pt-14">
           <div className="order-2 text-center lg:order-1 lg:text-start">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#DCE8DF] bg-[#F2F7F3] px-4 py-2 text-xs font-bold text-[#17794F]">
-              <span className="h-2 w-2 rounded-full bg-[#17794F]" />
-              مدیریت یکپارچه جلسات و مصوبات
-            </span>
             <h1 className="mt-7 text-3xl leading-[1.5] font-black tracking-tight sm:text-5xl lg:text-[3.35rem]">
               <BlurText text="از تصمیم‌گیری تا اجرا؛" className="inline-block" effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={110} stepDuration={0.7} blur={10} distance={28} />{" "}<span className="text-[#17794F]"><BlurText text="شفاف، منظم و پیوسته" className="inline-block" effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={130} startDelay={1360} stepDuration={0.7} blur={10} distance={28} /></span>
             </h1>
@@ -106,10 +102,6 @@ export default function HomePage() {
 
         <PublicInfo section="contacts" />
 
-        <footer className="mx-auto flex max-w-7xl flex-col gap-3 border-t border-[#E5ECE6] px-6 py-8 text-xs text-[#818169] sm:flex-row sm:items-center sm:justify-between lg:px-10">
-          <span>سامانه سامان‌دهی و مدیریت جلسات</span>
-          <span>طراحی‌شده برای نظم‌بخشی به فرایندهای سازمانی</span>
-        </footer>
       </div>
     </main>
   );
