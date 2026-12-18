@@ -98,14 +98,17 @@ export function AgendaView({ events = [], date, defaultDate, onDateChange, days 
                       >
                         <span className="w-[5.5rem] shrink-0 pt-0.5 text-xs text-muted-foreground tabular-nums">{e.allDay ? "تمام روز" : e.timeLabel || formatTimeRange(e.start, e.end, settings.timeZone)}</span>
                         <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: eventColor(e.color, indexOf.get(e) ?? 0) }} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate whitespace-nowrap text-sm font-medium">{e.title}</span>
-                          {e.location && (
-                            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                              <MapPin className="size-3" />
-                              {e.location}
-                            </span>
-                          )}
+                        <span className="flex min-w-0 flex-1 items-center gap-3">
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate whitespace-nowrap text-sm font-medium">{e.title}</span>
+                            {e.location && (
+                              <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                                <MapPin className="size-3" />
+                                {e.location}
+                              </span>
+                            )}
+                          </span>
+                          {e.statusLabel && <span className="inline-flex w-max shrink-0 whitespace-nowrap rounded-full bg-[#EEEFE3] px-3 py-1.5 text-[11px] font-bold text-[#17794F]">{e.statusLabel}</span>}
                         </span>
                       </button>
                       {renderEventActions ? (
