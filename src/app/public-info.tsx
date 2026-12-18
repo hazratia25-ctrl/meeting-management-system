@@ -79,6 +79,7 @@ function statusTone(status: string) {
 }
 
 export default function PublicInfo({ section = "all" }: PublicInfoProps) {
+  const [showCalendarInfo, setShowCalendarInfo] = useState(false);
   const [selected, setSelected] = useState(todayTehran);
   const [visibleMonth, setVisibleMonth] = useState(() => dateFromKey(todayTehran()));
   const [meetings, setMeetings] = useState<PublicMeeting[]>([]);
