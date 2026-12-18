@@ -48,6 +48,7 @@ const dateLabel = (value:string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian"
 export default function DashboardPage() {
   const supabase = useMemo(() => createClient(), []);
   const [role,setRole] = useState<Role|null>(null);
+  const [userFullName, setUserFullName] = useState("");
   const [selectedDate, setSelectedDate] = useState(() => {
     const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
     const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
@@ -74,6 +75,7 @@ export default function DashboardPage() {
     }
     const overview = data as DashboardOverview;
     setRole(overview.role || null);
+    setUserFullName((overview.profile?.full_name || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).join(" "));
     setActions(overview.actions || []);
     setChartMeetings(overview.chartMeetings || []);
     setChartActions(overview.chartActions || []);
@@ -170,11 +172,14 @@ export default function DashboardPage() {
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-[38%] h-40 w-40 rounded-full bg-[#F26240]/[0.06] blur-3xl" />
       <div className="relative flex flex-wrap items-center justify-between gap-5">
         <div className="min-w-0 max-w-2xl">
-          {role && <span className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[#187A4F]/15 bg-white/80 px-3 py-1 text-[11px] font-bold text-[#187A4F]">
-            <ShieldCheck size={14} aria-hidden="true" />
-            <span>نقش کاربری</span>
-            <strong className="font-extrabold">{roleLabels[role]}</strong>
-          </span>}
+          <div className="flex flex-wrap items-center gap-2">
+            {userFullName && <span className="inline-flex min-h-8 items-center rounded-full border border-[#DCE8DF] bg-white/85 px-3 py-1 text-[11px] font-extrabold text-[#1A3637]">{userFullName}</span>}
+            {role && <span className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[#187A4F]/15 bg-white/80 px-3 py-1 text-[11px] font-bold text-[#187A4F]">
+              <ShieldCheck size={14} aria-hidden="true" />
+              <span>نقش کاربری</span>
+              <strong className="font-extrabold">{roleLabels[role]}</strong>
+            </span>}
+          </div>
 
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -393,7 +398,7 @@ export default function DashboardPage() {
                 </colgroup>
                 <thead className="bg-[#F7FAF7]">
                   <tr className="border-b border-[#E5ECE6]">
-                    <th scope="col" className="px-1 py-3 text-[9px] font-extrabold text-[#65766B] sm:px-2 sm:text-[11px]">ساعت شروع و پایان</th>
+                    <th scope="col" className="px-1 py-3 text-[9px] font-extrabold text-[#65766B] sm:px-2 sm:text-[11px]">ساعت</th>
                     <th scope="col" className="px-1 py-3 text-[9px] font-extrabold text-[#65766B] sm:px-2 sm:text-[11px]">مکان</th>
                     <th scope="col" className="px-2 py-3 text-[9px] font-extrabold text-[#65766B] sm:px-3 sm:text-[11px]">عنوان جلسه</th>
                     <th scope="col" className="px-1 py-3 text-[9px] font-extrabold text-[#65766B] sm:px-2 sm:text-[11px]">وضعیت</th>
