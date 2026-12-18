@@ -12,7 +12,7 @@ import {
   Clock3,
   FileText,
   Globe2,
-  Info,
+  CircleHelp,
   LoaderCircle,
   MapPin,
   Plus,
@@ -158,7 +158,7 @@ export default function NewMeetingPage() {
               </h1>
               <div className="relative mt-2 inline-flex">
                 <button type="button" aria-label="توضیح درباره فرایند تأیید جلسه" aria-expanded={requestInfoOpen} onClick={() => setRequestInfoOpen((open) => !open)} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#DCE8DF] bg-[#F7FAF7] px-3 text-xs font-bold text-[#187A4F] hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
-                  <Info size={15} /> راهنمای تأیید درخواست
+                  <CircleHelp size={15} /> راهنمای تأیید درخواست
                 </button>
                 {requestInfoOpen && <div role="note" className="absolute right-0 top-full z-30 mt-2 w-[min(86vw,420px)] rounded-xl border border-[#DCE8DF] bg-white p-3 text-xs leading-6 text-[#52645D] shadow-xl">
                   جلسه ثبت‌شده توسط مدیرکل یا کارشناس مسئول به‌صورت خودکار تأیید و برنامه‌ریزی می‌شود؛ درخواست سایر کاربران برای بررسی ارسال خواهد شد.
@@ -227,7 +227,7 @@ export default function NewMeetingPage() {
             <SectionHeading
               icon={CalendarDays}
               title="زمان‌بندی جلسه"
-              description="تاریخ شمسی و بازه زمانی برگزاری را مشخص کنید."
+              description="تاریخ و بازه زمانی برگزاری را مشخص کنید."
               id="meeting-schedule-heading"
             />
             
@@ -334,7 +334,7 @@ export default function NewMeetingPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <label htmlFor="meeting-public" className="cursor-pointer text-sm font-black text-[#1A3637]">انتشار عمومی در تقویم صفحه اصلی</label>
                     <span className="rounded-full bg-[#E0EEE3] px-2 py-1 text-[10px] font-bold text-[#187A4F]">اختیاری</span>
-                    <button type="button" aria-label="توضیح انتشار عمومی" aria-expanded={publicInfoOpen} onClick={() => setPublicInfoOpen((open) => !open)} className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#187A4F] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]"><Info size={16}/></button>
+                    <button type="button" aria-label="توضیح انتشار عمومی" aria-expanded={publicInfoOpen} onClick={() => setPublicInfoOpen((open) => !open)} className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#187A4F] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]"><CircleHelp size={16}/></button>
                   </div>
                 </div>
                 <input id="meeting-public" type="checkbox" checked={publishPublicly} onChange={(event) => setPublishPublicly(event.target.checked)} className="h-5 w-5 shrink-0 cursor-pointer accent-[#187A4F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2" />
