@@ -146,7 +146,7 @@ export default function AuditPage() {
               <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1"><Activity size={12}/> پایش بلادرنگ</span>
               <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1"><History size={12}/> {faNumber(logs.length)} رویداد</span>
             </div>
-            {helpOpen && <div dir="rtl" role="note" className="absolute left-3 top-1/2 z-20 w-[min(430px,calc(100vw-180px))] -translate-y-1/2 rounded-xl border border-white/20 bg-[#173E36] p-3 text-xs leading-6 text-white shadow-xl">تاریخچه مستند فعالیت‌ها و تغییرات سامانه؛ همراه با هویت عامل، زمان رویداد و مقایسه داده‌های پیشین و جدید.</div>}
+            {helpOpen && <div dir="rtl" role="note" className="absolute left-1/2 top-1/2 z-20 w-[min(430px,calc(100vw-180px))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-white/20 bg-[#173E36] p-3 text-xs leading-6 text-white shadow-xl">تاریخچه مستند فعالیت‌ها و تغییرات سامانه؛ همراه با هویت عامل، زمان رویداد و مقایسه داده‌های پیشین و جدید.</div>}
           </div>
         </header>
 
