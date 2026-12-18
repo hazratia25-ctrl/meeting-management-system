@@ -200,9 +200,9 @@ export default function ExportsPage(){
       </div>
       <div className="min-w-0">
        
-       <div className="flex flex-wrap items-center gap-2">
+       <div className="relative flex flex-wrap items-center gap-2">
         <h1 className="mt-1 text-xl font-black tracking-tight text-[#1A3637] sm:text-2xl">گزارش‌گیری و خروجی اطلاعات</h1>
-        <div className="relative">
+        <div>
          <button type="button" aria-label="راهنمای گزارش‌گیری" aria-expanded={helpOpen} onClick={()=>setHelpOpen(value=>!value)} className="mt-1 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#187A4F]/20 bg-[#F4F8F4] text-[#187A4F] transition hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.35 2.35 0 1 1 3.9 1.75c-1.1.9-1.6 1.25-1.6 2.75M12 17h.01" strokeLinecap="round"/></svg>
          </button>
