@@ -108,7 +108,8 @@ export default function MeetingListPage() {
       : new Date(start.getTime() + 60_000);
     return {
       id: meeting.id,
-      title: `${meeting.subject}　　 ·　　 ${labels[meeting.status] || "وضعیت نامشخص"}`,
+      title: meeting.subject,
+      statusLabel: labels[meeting.status] || "وضعیت نامشخص",
       start,
       end,
       timeLabel: meeting.end_time ? `${formatTime(start, "Asia/Tehran")} تا ${formatTime(end, "Asia/Tehran")}` : `${formatTime(start, "Asia/Tehran")} · پایان نامشخص`,
@@ -212,25 +213,22 @@ export default function MeetingListPage() {
 
         <section className="mt-5 overflow-hidden rounded-[26px] border border-[#1A3637]/10 bg-white shadow-[0_8px_28px_rgba(26,54,55,0.045)]">
           <div className="border-b border-[#1A3637]/[0.08] p-4 sm:p-6">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+              <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-end">
+                <div className="w-full sm:max-w-sm">
+                  <label className="mb-2 block text-xs font-bold text-[#52645D]">فیلتر بر اساس وضعیت جلسه</label>
+                  <Combobox options={options} value={selectedOption} onChange={(label) => {
+                    const next = Object.entries(labels).find(([, value]) => value === label)?.[0] || "all";
+                    setFilter(label === "همه جلسات" ? "all" : next);
+                  }} strict placeholder="انتخاب وضعیت جلسه…" />
+                </div>
+                <div className="flex min-h-10 shrink-0 items-center gap-2 text-xs text-[#68756D] sm:pb-1">
+                  <span className="inline-flex h-2 w-2 rounded-full bg-[#187A4F]" />
+                  <span>{visible.length.toLocaleString("fa-IR")} جلسه در این فیلتر</span>
+                  {filter !== "all" && <button type="button" onClick={() => setFilter("all")} className="mr-1 min-h-8 rounded-lg px-2 font-bold text-[#187A4F] underline-offset-4 hover:underline">پاک‌کردن فیلتر</button>}
+                </div>
               </div>
-              <div className="w-full lg:max-w-sm">
-                <label className="mb-2 block text-xs font-bold text-[#52645D]">فیلتر بر اساس وضعیت جلسه</label>
-                <Combobox options={options} value={selectedOption} onChange={(label) => {
-                  const next = Object.entries(labels).find(([, value]) => value === label)?.[0] || "all";
-                  setFilter(label === "همه جلسات" ? "all" : next);
-                }} strict placeholder="انتخاب وضعیت جلسه…" />
-              </div>
-            </div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs text-[#68756D]">
-                <span className="inline-flex h-2 w-2 rounded-full bg-[#187A4F]" />
-                <span>{visible.length.toLocaleString("fa-IR")} جلسه در این فیلتر</span>
-                {filter !== "all" && <button type="button" onClick={() => setFilter("all")} className="mr-1 min-h-8 rounded-lg px-2 font-bold text-[#187A4F] underline-offset-4 hover:underline">پاک‌کردن فیلتر</button>}
-              </div>
-              <div role="group" aria-label="انتخاب شیوه نمایش جلسات" className="inline-flex w-full rounded-xl border border-[#187A4F]/10 bg-[#F2F7F3] p-1 sm:w-auto">
+              <div role="group" aria-label="انتخاب شیوه نمایش جلسات" className="inline-flex w-full shrink-0 rounded-xl border border-[#187A4F]/10 bg-[#F2F7F3] p-1 sm:w-auto">
                 <button type="button" aria-pressed={view === "agenda"} onClick={() => setView("agenda")} className={`inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition sm:flex-none ${view === "agenda" ? "bg-white text-[#187A4F] shadow-sm" : "text-[#68756D] hover:text-[#1A3637]"}`}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.8"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M7.5 13h2m3 0h4m-9 4h2" strokeLinecap="round"/></svg>
                   دستورکار هفتگی
