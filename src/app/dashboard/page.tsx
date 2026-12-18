@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { BarChart } from "@/components/charts/bar-chart";
 import { LineChart } from "@/components/charts/line-chart";
-import { Activity, ArrowLeft, CalendarDays, ClipboardCheck, ClipboardList, FileBarChart2, History, MessageCircle, Plus, Settings2, ShieldCheck, Users } from "lucide-react";
+import { Activity, ArrowLeft, BarChart3, CalendarDays, ChevronDown, ClipboardCheck, ClipboardList, History, Plus, ShieldCheck } from "lucide-react";
 import { MiniLineSparkline } from "@/components/charts/mini-line-sparkline";
 import {
   RingChart,
@@ -43,16 +43,7 @@ const priorityLabels: Record<string,string> = { urgent:"فوری", high:"بال�
 const actionStatusLabels: Record<string,string> = { assigned:"ارجاع‌شده", in_progress:"در حال انجام", returned:"بازگشت برای اصلاح", submitted_for_review:"در انتظار بررسی نهایی", completed:"تکمیل‌شده" };
 const ringColors = ["#17794F", "#F36241", "#397C8A", "#8B78B8", "#D39A3D", "#6B8F71", "#9B6A58"];
 const dateLabel = (value:string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium",timeZone:"Asia/Tehran"}).format(new Date(value+"T12:00:00"));
-const shortcuts = [
-  { title:"جلسات", description:"برنامه، وضعیت و جزئیات جلسات", href:"/dashboard/meetings/list", icon:CalendarDays, roles:["director_general","responsible_expert","followup_expert"] },
-  { title:"ثبت جلسه", description:"ثبت و برنامه‌ریزی جلسه جدید", href:"/dashboard/meetings", icon:Plus, roles:["director_general","responsible_expert","followup_expert"] },
-  { title:"اقدامات و مصوبات", description:"وظایف، مهلت‌ها و گزارش پیشرفت", href:"/dashboard/my-actions", icon:ClipboardList, roles:["director_general","responsible_expert","followup_expert"] },
-  { title:"گفت‌وگوها", description:"گفت‌وگوی خصوصی و اتاق عمومی کارکنان", href:"/dashboard/chat", icon:MessageCircle, roles:["director_general","responsible_expert","followup_expert"] },
-  { title:"بررسی درخواست‌ها", description:"تصمیم‌گیری درباره درخواست جلسات", href:"/dashboard/reviews", icon:ShieldCheck, roles:["director_general","responsible_expert"] },
-  { title:"مدیریت اقدامات", description:"ایجاد و ارجاع اقدامات جلسه", href:"/dashboard/action-management", icon:Settings2, roles:["director_general","responsible_expert"] },
-  { title:"گزارش‌گیری", description:"فیلتر، پیش‌نمایش و دریافت خروجی", href:"/dashboard/exports", icon:FileBarChart2, roles:["director_general"] },
-  { title:"مدیریت کاربران", description:"تأیید عضویت و تعیین نقش", href:"/dashboard/director", icon:Users, roles:["director_general"] },
-];
+
 export default function DashboardPage() {
   const supabase = useMemo(() => createClient(), []);
   const [name,setName] = useState("کاربر گرامی");
@@ -63,6 +54,7 @@ export default function DashboardPage() {
   const [chartActions,setChartActions] = useState<ChartAction[]>([]);
   const [stats,setStats] = useState({meetings:0,pending:0,actions:0,overdue:0});
   const [loading,setLoading] = useState(true);
+  const [showCharts,setShowCharts] = useState(false);
   const [hoveredMeetingRing, setHoveredMeetingRing] = useState<number | null>(null);
   const [hoveredActionRing, setHoveredActionRing] = useState<number | null>(null);
   const load = useCallback(async () => {
@@ -90,7 +82,6 @@ export default function DashboardPage() {
   useEffect(() => { void load(); },[load]);
   useRealtimeRefresh(LIVE_TABLES,load);
 
-    const visibleShortcuts = shortcuts.filter(item => role && item.roles.includes(role));
   // یک محور زمانی مشترک برای همه خطوط و نمودارهای کوچک؛ از اختلاف ماه‌ها در مرز منطقه زمانی جلوگیری می‌کند.
   const monthSeries = useMemo(() => {
     const now = new Date();
@@ -146,19 +137,26 @@ export default function DashboardPage() {
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-[38%] h-40 w-40 rounded-full bg-[#F26240]/[0.06] blur-3xl" />
       <div className="relative flex flex-wrap items-center justify-between gap-5">
         <div className="min-w-0 max-w-2xl">
-          <span className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[#187A4F]/15 bg-white/80 px-3 py-1 text-[11px] font-bold text-[#187A4F]">
-            <Activity size={14} aria-hidden="true" />
-            نمای کلی سامانه
-          </span>
+          {role && <span className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[#187A4F]/15 bg-white/80 px-3 py-1 text-[11px] font-bold text-[#187A4F]">
+            <ShieldCheck size={14} aria-hidden="true" />
+            <span>نقش کاربری</span>
+            <strong className="font-extrabold">{roleLabels[role]}</strong>
+          </span>}
           <h1 className="mt-3 text-2xl font-black tracking-tight text-[#1A3637] sm:text-[30px]">خوش آمدید، {name}</h1>
           <p className="mt-2 text-sm leading-7 text-[#64756B]">وضعیت جلسات، اقدامات و مصوبات را در یک نگاه دنبال کنید.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {role && <div className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#D9E7DD] bg-white/90 px-3 py-2 text-xs text-[#56685E]">
-            <span className="h-2 w-2 rounded-full bg-[#187A4F]" aria-hidden="true" />
-            <span>نقش کاربری</span>
-            <strong className="font-extrabold text-[#1A3637]">{roleLabels[role]}</strong>
-          </div>}
+          <button
+            type="button"
+            onClick={() => setShowCharts((visible) => !visible)}
+            aria-expanded={showCharts}
+            aria-controls="dashboard-charts"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D5E2D9] bg-white px-4 py-2.5 text-xs font-bold text-[#315447] transition hover:border-[#187A4F]/35 hover:bg-[#F7FBF8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2"
+          >
+            <BarChart3 size={16} aria-hidden="true" />
+            نمودارها
+            <ChevronDown size={14} aria-hidden="true" className={`transition-transform duration-200 ${showCharts ? "rotate-180" : ""}`} />
+          </button>
           <Link href="/dashboard/meetings" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#187A4F] px-4 py-2.5 text-xs font-extrabold text-white shadow-[0_6px_15px_rgba(24,122,79,0.18)] transition hover:bg-[#126541] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2">
             <Plus size={16} aria-hidden="true" />
             ثبت جلسه
@@ -208,6 +206,8 @@ export default function DashboardPage() {
         })}
       </section>
 
+      {showCharts && (
+        <div id="dashboard-charts" className="space-y-5">
       <section className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(340px,.9fr)]" aria-label="تحلیل آماری جلسات و اقدامات">
         <article className="min-w-0 rounded-[26px] border border-[#E0E9E2] bg-white p-4 shadow-[0_8px_28px_rgba(26,54,55,0.04)] sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -331,6 +331,9 @@ export default function DashboardPage() {
         </div>
       </section>
 
+        </div>
+      )}
+
       <section className="grid gap-5 xl:grid-cols-2">
         <article className="min-w-0 overflow-hidden rounded-[26px] border border-[#E0E9E2] bg-white shadow-[0_8px_28px_rgba(26,54,55,0.04)]">
           <header className="flex items-center justify-between gap-3 border-b border-[#E8EEE9] px-4 py-4 sm:px-5">
@@ -405,28 +408,6 @@ export default function DashboardPage() {
         </article>
       </section>
 
-      <section>
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-black text-[#1A3637]">دسترسی‌های کاری</h2>
-            <p className="mt-1 text-xs leading-6 text-[#75837B]">امکانات متناسب با مسئولیت سازمانی شما</p>
-          </div>
-          <span className="text-[10px] font-semibold text-[#8A9890]">{new Intl.NumberFormat("fa-IR").format(visibleShortcuts.length)} بخش در دسترس</span>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {visibleShortcuts.map(item=>{
-            const Icon = item.icon;
-            return <Link key={item.href} href={item.href} className="group flex min-h-[104px] min-w-0 items-center gap-3 rounded-2xl border border-[#E0E9E2] bg-white p-4 shadow-[0_5px_18px_rgba(26,54,55,0.025)] transition duration-200 hover:-translate-y-0.5 hover:border-[#BFD6C6] hover:bg-[#FBFDFB] hover:shadow-[0_12px_24px_rgba(26,54,55,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EDF5EF] text-[#187A4F] transition-colors group-hover:bg-[#187A4F] group-hover:text-white"><Icon size={19} strokeWidth={1.9} aria-hidden="true"/></span>
-              <span className="min-w-0 flex-1">
-                <strong className="block truncate text-xs font-extrabold text-[#29463A]">{item.title}</strong>
-                <span className="mt-1 block text-[10px] leading-5 text-[#7A8980]">{item.description}</span>
-              </span>
-              <ArrowLeft size={15} className="shrink-0 text-[#9BAAA0] transition group-hover:-translate-x-1 group-hover:text-[#187A4F]" aria-hidden="true"/>
-            </Link>;
-          })}
-        </div>
-      </section>
     </>}
   </div>;
 }
