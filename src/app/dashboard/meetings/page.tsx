@@ -152,12 +152,12 @@ export default function NewMeetingPage() {
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#EAF3ED] text-[#187A4F] ring-1 ring-[#187A4F]/10 sm:h-16 sm:w-16">
               <CalendarPlus size={29} strokeWidth={1.8} aria-hidden="true" />
             </div>
-            <div className="relative flex min-w-0 flex-1 items-center gap-2">
+            <div className="relative inline-flex min-w-0 items-center gap-2">
               <button type="button" aria-label="راهنمای تأیید درخواست جلسه" aria-expanded={requestInfoOpen} onClick={() => setRequestInfoOpen((open) => !open)} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#187A4F] transition hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
                 <CircleHelp size={21} />
               </button>
-              <h1 className="text-xl font-black tracking-tight text-[#1A3637] sm:text-2xl">ثبت درخواست جلسه</h1>
-              {requestInfoOpen && <div role="note" className="absolute right-0 left-0 top-full z-30 mt-3 w-full rounded-xl border border-[#DCE8DF] bg-white p-4 text-xs leading-7 text-[#52645D] shadow-xl">
+              <h1 className="whitespace-nowrap text-xl font-black tracking-tight text-[#1A3637] sm:text-2xl">ثبت درخواست جلسه</h1>
+              {requestInfoOpen && <div role="note" className="absolute right-full top-1/2 z-30 mr-3 flex min-h-[76px] w-[min(460px,calc(100vw-190px))] -translate-y-1/2 items-center rounded-xl border border-[#DCE8DF] bg-white p-4 text-xs leading-7 text-[#52645D] shadow-xl">
                 جلسه ثبت‌شده توسط مدیرکل یا کارشناس مسئول به‌صورت خودکار تأیید و برنامه‌ریزی می‌شود؛ درخواست سایر کاربران برای بررسی ارسال خواهد شد.
               </div>}
             </div>
