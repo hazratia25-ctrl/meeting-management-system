@@ -16,6 +16,8 @@ export const TEHRAN = "Asia/Tehran";
 export type CalendarEvent = {
   id: string;
   title: string;
+  /** Optional status text displayed separately in agenda rows. */
+  statusLabel?: string;
   start: Date;
   end: Date;
   allDay?: boolean;
