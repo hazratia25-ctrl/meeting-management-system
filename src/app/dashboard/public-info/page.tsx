@@ -235,18 +235,6 @@ export default function PublicInfoAdmin() {
   return (
     <main dir="rtl" className="min-h-screen bg-[#F7F9F7] px-4 py-6 text-[#1A3637] sm:px-6 sm:py-8 lg:px-8">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-6 flex justify-end">
-          <button
-            type="button"
-            onClick={() => void load()}
-            disabled={loading}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#DCE7DE] bg-white px-4 text-xs font-bold text-[#425B4C] shadow-sm transition hover:border-[#187A4F]/35 hover:text-[#187A4F] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2"
-          >
-            <RefreshCw size={15} className={loading ? "animate-spin" : ""} aria-hidden="true" />
-            تازه‌سازی اطلاعات
-          </button>
-        </div>
-
         <header className="relative overflow-hidden rounded-[26px] border border-[#E8EEE8] bg-white p-5 shadow-[0_8px_30px_rgba(26,54,55,0.045)] sm:p-7">
           <div className="pointer-events-none absolute -left-12 -top-16 h-48 w-48 rounded-full bg-[#EAF3ED] blur-3xl" />
           <div className="relative flex items-center gap-4">
