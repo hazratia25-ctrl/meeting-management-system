@@ -25,11 +25,8 @@ export default function JalaliDatePicker({ value, onChange, required }: Props) {
     <CalendarProvider timeZone="Asia/Tehran" secondary={null} weekend={[6]}>
       <div className="w-full min-w-0 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-black text-[#1A3537]">تقویم شمسی</h3>
-            <p className="mt-1 text-[11px] text-[#68756D]">جمعه‌ها و تعطیلات با رنگ قرمز مشخص‌اند؛ مناسبت‌های هفته زیر تقویم نمایش داده می‌شوند.</p>
-          </div>
-          {required && <span className="text-[10px] font-bold text-[#C34D32]">انتخاب تاریخ الزامی است</span>}
+          <h3 className="inline-flex items-center gap-1 text-sm font-black text-[#1A3537]"><span aria-hidden="true" className="text-base text-[#C34D32]">*</span>تقویم</h3>
+          <button type="button" onClick={() => { const today = new Date(); setVisibleMonth(today); onChange(dayKey(today)); }} className="min-h-8 rounded-lg bg-[#EEEFE3] px-3 py-1.5 text-[11px] font-bold text-[#17794F] transition hover:bg-[#E3EAD9]">انتخاب امروز</button>
         </div>
         <div className="min-w-0">
           <MonthView
@@ -42,11 +39,9 @@ export default function JalaliDatePicker({ value, onChange, required }: Props) {
             maxLanes={0}
           />
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5ECE6] pt-2">
+        <div className="border-t border-[#E5ECE6] pt-2">
           <span className="text-xs text-[#68756D]" aria-live="polite">{selectedLabel}</span>
-          <button type="button" onClick={() => { const today = new Date(); setVisibleMonth(today); onChange(dayKey(today)); }} className="rounded-lg bg-[#EEEFE3] px-3 py-2 text-xs font-bold text-[#17794F]">انتخاب امروز</button>
         </div>
-        {!value && <p className="text-[11px] text-[#C34D32]" role="status">برای ادامه، یک روز را از تقویم انتخاب کنید.</p>}
       </div>
     </CalendarProvider>
   );
