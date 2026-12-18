@@ -164,7 +164,7 @@ export default function ActionManagementPage() {
       <div className="mx-auto max-w-7xl">
         <header className="relative isolate overflow-hidden rounded-[24px] border border-[#1A3637]/10 bg-white px-4 py-3 shadow-[0_8px_28px_rgba(26,54,55,0.045)] sm:px-5 sm:py-4">
           <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-24 -z-10 h-48 w-48 rounded-full bg-[#EDEFE2]/80 blur-2xl" />
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-start gap-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3ED] text-[#187A4F]">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-8 w-8" stroke="currentColor" strokeWidth="1.7"><path d="M8 5h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="M3 9h3m-3 4h3m-3 4h3m5-7h6m-6 4h6m-6 4h4" strokeLinecap="round"/><path d="m3.5 4 1.5 1.5L8 2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
@@ -173,7 +173,7 @@ export default function ActionManagementPage() {
                 
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="mt-1 text-xl font-black tracking-tight text-[#1A3637] sm:text-2xl">مدیریت اقدامات و مصوبات</h1>
-                  <div className="relative">
+                  <div>
                     <button type="button" aria-label="راهنمای مدیریت اقدامات" aria-expanded={helpOpen} onClick={() => setHelpOpen(value => !value)} className="mt-1 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#187A4F]/20 bg-[#F4F8F4] text-[#187A4F] transition hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
                       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.35 2.35 0 1 1 3.9 1.75c-1.1.9-1.6 1.25-1.6 2.75M12 17h.01" strokeLinecap="round"/></svg>
                     </button>
