@@ -162,7 +162,7 @@ export default function MeetingListPage() {
     {
       key: "delete_label",
       header: "عملیات",
-      cell: (meeting) => <div onClick={(event) => event.stopPropagation()}><MeetingRowActions meeting={meeting} onUpdated={() => void load()} onDeleted={(id) => setRows((current) => current.filter((row) => row.id !== id))} /></div>,
+      cell: (meeting) => <div onClick={(event) => event.stopPropagation()}><MeetingRowActions meeting={{ ...meeting, end_time: meeting.end_time || meeting.start_time }} onUpdated={() => void load()} onDeleted={(id) => setRows((current) => current.filter((row) => row.id !== id))} /></div>,
     },
   ];
 
@@ -252,7 +252,7 @@ export default function MeetingListPage() {
                   days={7}
                   showOccasions={false}
                   onEventClick={(event) => router.push(`/dashboard/meetings/${event.id}`)}
-                  renderEventActions={(event) => { const meeting = rows.find((row) => row.id === event.id); return meeting ? <MeetingRowActions meeting={meeting} onUpdated={() => void load()} onDeleted={(id) => setRows((current) => current.filter((row) => row.id !== id))} /> : null; }}
+                  renderEventActions={(event) => { const meeting = rows.find((row) => row.id === event.id); return meeting ? <MeetingRowActions meeting={{ ...meeting, end_time: meeting.end_time || meeting.start_time }} onUpdated={() => void load()} onDeleted={(id) => setRows((current) => current.filter((row) => row.id !== id))} /> : null; }}
                   emptyText="در این هفته جلسه‌ای ثبت نشده است."
                 />
               </CalendarProvider>
