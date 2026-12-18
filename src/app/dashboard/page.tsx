@@ -171,16 +171,12 @@ export default function DashboardPage() {
       <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-12 h-44 w-44 rounded-full bg-[#187A4F]/[0.07] blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-[38%] h-40 w-40 rounded-full bg-[#F26240]/[0.06] blur-3xl" />
       <div className="relative flex flex-wrap items-center justify-between gap-5">
-        <div className="min-w-0 max-w-2xl">
-          <div className="flex flex-wrap items-center gap-2">
-            {userFullName && <span className="inline-flex min-h-8 items-center rounded-full border border-[#DCE8DF] bg-white/85 px-3 py-1 text-[11px] font-extrabold text-[#1A3637]">{userFullName}</span>}
-            {role && <span className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[#187A4F]/15 bg-white/80 px-3 py-1 text-[11px] font-bold text-[#187A4F]">
-              <ShieldCheck size={14} aria-hidden="true" />
-              <span>نقش کاربری</span>
-              <strong className="font-extrabold">{roleLabels[role]}</strong>
-            </span>}
-          </div>
-
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-4">
+          {role && <span className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-xl border border-[#187A4F]/15 bg-white/85 px-3 py-2 text-xs font-bold text-[#187A4F]">
+            <ShieldCheck size={15} aria-hidden="true" />
+            <strong className="font-extrabold">{roleLabels[role]}</strong>
+          </span>}
+          <h1 className="min-w-0 text-2xl font-black tracking-tight text-[#1A3637] sm:text-3xl">{userFullName || "نمای کلی"}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
