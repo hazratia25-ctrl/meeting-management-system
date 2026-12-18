@@ -14,7 +14,16 @@ function shiftMonth(year: number, month: number, amount: number) {
 }
 
 export default function MonthlyJalaliCalendar() {
-  const today = useMemo(() => new Date(), []);
+  const today = useMemo(() => {
+    const parts = new Intl.DateTimeFormat("en-US-u-ca-gregory", {
+      timeZone: "Asia/Tehran",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
+    return new Date(part("year"), part("month") - 1, part("day"));
+  }, []);
   const initial = toJalali(today);
   const [cursor, setCursor] = useState({ year: initial.jy, month: initial.jm });
   const [selectedDate, setSelectedDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), today.getDate()));
