@@ -83,7 +83,6 @@ function prettyData(data: Record<string, unknown> | null) {
 
 export default function AuditPage() {
   const router = useRouter();
-  const router = useRouter();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [profiles, setProfiles] = useState<Record<string, Profile>>({});
   const [entity, setEntity] = useState("all");
