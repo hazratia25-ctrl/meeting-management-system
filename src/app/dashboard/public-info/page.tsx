@@ -235,14 +235,13 @@ export default function PublicInfoAdmin() {
   return (
     <main dir="rtl" className="min-h-screen bg-[#F7F9F7] px-4 py-6 text-[#1A3637] sm:px-6 sm:py-8 lg:px-8">
       <div className="mx-auto max-w-6xl">
-        <header className="relative overflow-hidden rounded-[26px] border border-[#E8EEE8] bg-white p-5 shadow-[0_8px_30px_rgba(26,54,55,0.045)] sm:p-7">
-          <div className="pointer-events-none absolute -left-12 -top-16 h-48 w-48 rounded-full bg-[#EAF3ED] blur-3xl" />
+        <header className="relative overflow-hidden rounded-[24px] border border-[#E8EEE8] bg-white px-4 py-3 shadow-[0_8px_30px_rgba(26,54,55,0.045)] sm:px-5 sm:py-4">
+          <div className="pointer-events-none absolute -left-12 -top-16 h-36 w-36 rounded-full bg-[#EAF3ED] blur-3xl" />
           <div className="relative flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#EAF3ED] text-[#187A4F] ring-1 ring-[#187A4F]/10 sm:h-16 sm:w-16">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3ED] text-[#187A4F] ring-1 ring-[#187A4F]/10">
               <Globe2 size={29} strokeWidth={1.8} aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-[#187A4F]">مدیریت سامانه</p>
               <h1 className="mt-1 text-xl font-black tracking-tight text-[#1A3637] sm:text-2xl">
                 اطلاعات عمومی
               </h1>
@@ -251,7 +250,7 @@ export default function PublicInfoAdmin() {
               type="button"
               onClick={() => void load()}
               disabled={loading}
-              className="mr-auto inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-[#DCE7DE] bg-white px-3.5 text-xs font-bold text-[#425B4C] shadow-sm transition hover:border-[#187A4F]/35 hover:text-[#187A4F] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2"
+              className="mr-auto inline-flex min-h-9 shrink-0 items-center gap-2 rounded-xl border border-[#DCE7DE] bg-white px-3.5 text-xs font-bold text-[#425B4C] shadow-sm transition hover:border-[#187A4F]/35 hover:text-[#187A4F] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2"
             >
               <RefreshCw size={15} className={loading ? "animate-spin" : ""} aria-hidden="true" />
               تازه‌سازی اطلاعات
