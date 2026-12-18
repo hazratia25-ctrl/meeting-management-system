@@ -131,7 +131,7 @@ export default function AuditPage() {
       <div className="mx-auto max-w-7xl">
         <header className="relative overflow-hidden rounded-[24px] bg-gradient-to-l from-[#1A3637] via-[#214B43] to-[#187A4F] px-4 py-3 text-white shadow-[0_8px_28px_rgba(26,54,55,0.12)] sm:px-5 sm:py-4">
           <div className="pointer-events-none absolute -left-10 -top-14 h-40 w-40 rounded-full border-[22px] border-white/[0.05]" />
-          <div className="relative flex items-center justify-between gap-3">
+          <div className="relative flex flex-wrap items-center gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#F2A18F]"><ShieldCheck size={21} strokeWidth={1.8}/></div>
               <h1 className="text-xl font-black sm:text-2xl">سوابق نظارتی</h1>
@@ -141,12 +141,13 @@ export default function AuditPage() {
                 </button>
               </div>
             </div>
+            {helpOpen && <p dir="rtl" role="note" className="min-w-[240px] flex-1 text-xs leading-6 text-white/85">تاریخچه مستند فعالیت‌ها و تغییرات سامانه؛ همراه با هویت عامل، زمان رویداد و مقایسه داده‌های پیشین و جدید.</p>}
             <div className="flex shrink-0 flex-wrap items-center gap-2 text-[10px] text-white/80">
               <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1"><ShieldCheck size={12}/> مدیرکل</span>
               <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1"><Activity size={12}/> پایش بلادرنگ</span>
               <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1"><History size={12}/> {faNumber(logs.length)} رویداد</span>
             </div>
-            {helpOpen && <div dir="rtl" role="note" className="absolute left-1/2 top-1/2 z-20 w-[min(430px,calc(100vw-180px))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-white/20 bg-[#173E36] p-3 text-xs leading-6 text-white shadow-xl">تاریخچه مستند فعالیت‌ها و تغییرات سامانه؛ همراه با هویت عامل، زمان رویداد و مقایسه داده‌های پیشین و جدید.</div>}
+            
           </div>
         </header>
 
