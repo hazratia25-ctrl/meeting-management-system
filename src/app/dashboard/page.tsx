@@ -159,7 +159,7 @@ export default function DashboardPage() {
             <Plus size={16} aria-hidden="true" />
             ثبت جلسه
           </Link>
-          <Link href="/dashboard/meetings/list" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#1A3637] bg-transparent px-4 py-2.5 text-xs font-semibold text-[#1A3637] transition-[transform,box-shadow,background-color,border-color] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-white/70 hover:shadow-[0_12px_24px_-8px_rgba(26,54,55,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3637] focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none">
+          <Link href="/dashboard/meetings/list" className="inline-flex h-11 min-h-11 items-center justify-center gap-2 rounded-lg border border-[#1A3637] bg-transparent px-4 py-0 text-xs font-semibold text-[#1A3637] transition-[transform,box-shadow,background-color,border-color] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-white/70 hover:shadow-[0_12px_24px_-8px_rgba(26,54,55,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3637] focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none">
             <CalendarDays size={16} aria-hidden="true" />
             فهرست جلسات
           </Link>
