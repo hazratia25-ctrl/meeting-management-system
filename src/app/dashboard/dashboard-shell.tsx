@@ -149,6 +149,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   }
 
   const visibleItems = navItems.filter((item) => role && (!item.roles || item.roles.includes(role)));
+  const activeNavHref = visibleItems.filter((item) => pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href + "/"))).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const activeRole = role ? roleLabels[role] : "در حال بررسی";
   const currentPageLabel = pathname === "/dashboard"
     ? "نمای کلی"
@@ -226,7 +227,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               </div>
               <div className="space-y-1">
                 {visibleItems.filter((item) => item.section === section).map((item) => {
-                  const active = item.href === "/dashboard" ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/");
+                  const active = item.href === "/dashboard" ? pathname === item.href : item.href === activeNavHref;
                   const Icon = item.icon;
                   const unreadCount = item.href === "/dashboard/notifications" ? unreadNotifications : item.href === "/dashboard/chat" ? unreadMessages : 0;
                   return <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined} className={`group relative flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-[12.5px] font-bold outline-none transition-all duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 ${active ? "border-[#187A4F] bg-[#187A4F] text-white shadow-[0_5px_14px_rgba(24,122,79,0.20)]" : "border-transparent text-[#52645B] hover:border-[#DCE8DF] hover:bg-white hover:text-[#173B35]"}`}>
