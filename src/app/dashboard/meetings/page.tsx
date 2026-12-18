@@ -148,22 +148,20 @@ export default function NewMeetingPage() {
       <div className="mx-auto max-w-6xl">
         <header className="relative overflow-hidden rounded-[26px] border border-[#E5ECE6] bg-white p-5 shadow-[0_8px_28px_rgba(26,54,55,0.045)] sm:p-7">
           <div className="pointer-events-none absolute -left-12 -top-20 h-52 w-52 rounded-full bg-[#EAF3ED] blur-3xl" />
-          <div className="relative flex items-start gap-4">
+          <div className="relative flex items-center gap-4">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#EAF3ED] text-[#187A4F] ring-1 ring-[#187A4F]/10 sm:h-16 sm:w-16">
               <CalendarPlus size={29} strokeWidth={1.8} aria-hidden="true" />
             </div>
-            <div className="min-w-0">
-              <h1 className="mt-1 text-xl font-black tracking-tight text-[#1A3637] sm:text-2xl">
-                ثبت درخواست جلسه
-              </h1>
-              <div className="relative mt-2 inline-flex">
-                <button type="button" aria-label="توضیح درباره فرایند تأیید جلسه" aria-expanded={requestInfoOpen} onClick={() => setRequestInfoOpen((open) => !open)} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#DCE8DF] bg-[#F7FAF7] px-3 text-xs font-bold text-[#187A4F] hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
-                  <CircleHelp size={15} /> راهنمای تأیید درخواست
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="relative flex shrink-0">
+                <button type="button" aria-label="راهنمای تأیید درخواست جلسه" aria-expanded={requestInfoOpen} onClick={() => setRequestInfoOpen((open) => !open)} className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#187A4F] transition hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
+                  <CircleHelp size={21} />
                 </button>
                 {requestInfoOpen && <div role="note" className="absolute right-0 top-full z-30 mt-2 w-[min(86vw,420px)] rounded-xl border border-[#DCE8DF] bg-white p-3 text-xs leading-6 text-[#52645D] shadow-xl">
                   جلسه ثبت‌شده توسط مدیرکل یا کارشناس مسئول به‌صورت خودکار تأیید و برنامه‌ریزی می‌شود؛ درخواست سایر کاربران برای بررسی ارسال خواهد شد.
                 </div>}
               </div>
+              <h1 className="text-xl font-black tracking-tight text-[#1A3637] sm:text-2xl">ثبت درخواست جلسه</h1>
             </div>
           </div>
         </header>
@@ -279,6 +277,7 @@ export default function NewMeetingPage() {
             </div>
           </section>
 
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
           <section aria-labelledby="meeting-guests-heading" className="rounded-2xl border border-[#E3EBE4] bg-white p-4 shadow-[0_5px_22px_rgba(26,54,55,0.035)] sm:p-6">
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
               <SectionHeading
@@ -326,8 +325,8 @@ export default function NewMeetingPage() {
             </div>
           </section>
 
-          <div className="flex flex-col items-stretch gap-3 border-t border-[#E2EAE3] pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative w-full max-w-2xl rounded-2xl border border-[#D9E7DC] bg-[#F2F7F3] p-3 transition hover:border-[#BBD3C1] sm:flex-1">
+          <div className="flex flex-col items-stretch gap-3 lg:pt-0">
+            <div className="relative w-full rounded-2xl border border-[#D9E7DC] bg-[#F2F7F3] p-3 transition hover:border-[#BBD3C1]">
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#187A4F] ring-1 ring-[#DCE8DF]"><Globe2 size={19} aria-hidden="true" /></span>
                 <div className="min-w-0 flex-1">
@@ -343,10 +342,11 @@ export default function NewMeetingPage() {
                 با فعال‌کردن این گزینه، موضوع، تاریخ، ساعت و وضعیت جلسه پس از تأیید نهایی در تقویم عمومی نمایش داده می‌شود. مهمانان و توضیحات جلسه منتشر نمی‌شوند.
               </div>}
             </div>
-            <button type="submit" disabled={busy} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#187A4F] px-6 py-3.5 text-sm font-bold text-white shadow-sm shadow-[#187A4F]/15 transition hover:-translate-y-0.5 hover:bg-[#126641] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 disabled:hover:translate-y-0">
+            <button type="submit" disabled={busy} className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#187A4F] px-6 py-3.5 text-sm font-bold text-white shadow-sm shadow-[#187A4F]/15 transition hover:-translate-y-0.5 hover:bg-[#126641] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 disabled:hover:translate-y-0">
               {busy ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
               {busy ? "در حال ثبت…" : "ثبت و ارسال درخواست جلسه"}
             </button>
+          </div>
           </div>
         </form>
       </div>
