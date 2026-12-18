@@ -157,7 +157,7 @@ export default function MeetingListPage() {
     {
       key: "status",
       header: "وضعیت",
-      cell: (meeting) => <span className="inline-flex rounded-full bg-[#EEEFE3] px-3 py-1.5 text-xs font-bold text-[#17794F]">{labels[meeting.status] || "وضعیت نامشخص"}</span>,
+      cell: (meeting) => <span className="inline-flex w-max whitespace-nowrap rounded-full bg-[#EEEFE3] px-3 py-1.5 text-xs font-bold text-[#17794F]">{labels[meeting.status] || "وضعیت نامشخص"}</span>,
     },
     {
       key: "delete_label",
@@ -174,28 +174,28 @@ export default function MeetingListPage() {
         <header className="relative isolate mb-4 overflow-hidden rounded-[24px] border border-[#1A3637]/10 bg-white px-4 py-3 shadow-[0_8px_28px_rgba(26,54,55,0.045)] sm:px-5 sm:py-4">
           <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-24 -z-10 h-48 w-48 rounded-full bg-[#EDEFE2]/80 blur-2xl" />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3ED] text-[#187A4F]">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-6 w-6" stroke="currentColor" strokeWidth="1.7"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M8 13h3m-3 4h3m3-4h2m-2 4h2" strokeLinecap="round"/></svg>
               </div>
               <h1 className="text-xl font-black tracking-tight text-[#1A3637] sm:text-2xl">فهرست جلسات</h1>
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#187A4F]/15 bg-white px-3 py-1.5 text-[11px] font-semibold text-[#68756D]"><span className={`h-2 w-2 rounded-full ${loading ? "animate-pulse bg-amber-400" : "bg-[#187A4F]"}`} />{loading ? "در حال همگام‌سازی اطلاعات" : "اطلاعات به‌روز است"}</span>
             </div>
-            <button type="button" onClick={() => router.push("/dashboard/meetings")} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#187A4F] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#126640] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]/40 focus-visible:ring-offset-2">
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" strokeLinecap="round"/></svg>
-              ثبت درخواست جلسه
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <button type="button" aria-expanded={statsOpen} onClick={() => setStatsOpen((open) => !open)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#DCE8DF] bg-white px-4 py-2 text-xs font-bold text-[#187A4F] transition hover:bg-[#F2F7F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.8"><path d="M4 19V5m0 14h16M8 16v-4m4 4V8m4 8v-6m4 6V4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                آمار
+              </button>
+              <button type="button" onClick={() => router.push("/dashboard/meetings")} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#187A4F] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#126640] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]/40 focus-visible:ring-offset-2">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" strokeLinecap="round"/></svg>
+                ثبت درخواست جلسه
+              </button>
+            </div>
           </div>
         </header>
 
         <section aria-label="خلاصه وضعیت جلسات" className="mb-4">
-          <div className="flex justify-end">
-            <button type="button" aria-expanded={statsOpen} onClick={() => setStatsOpen((open) => !open)} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#DCE8DF] bg-white px-3 py-2 text-xs font-bold text-[#187A4F] transition hover:bg-[#F2F7F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.8"><path d="M4 19V5m0 14h16M8 16v-4m4 4V8m4 8v-6m4 6V4" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              آمار
-              <span className="text-[10px]">{statsOpen ? "−" : "+"}</span>
-            </button>
-          </div>
-          {statsOpen && <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {statsOpen && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               { label: "کل جلسات", value: rows.length, tone: "green", icon: <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="1.8"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17" strokeLinecap="round"/></svg> },
               { label: "در انتظار تأیید", value: countByStatus("pending_approval"), tone: "amber", icon: <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2" strokeLinecap="round"/></svg> },
@@ -214,7 +214,7 @@ export default function MeetingListPage() {
           <div className="border-b border-[#1A3637]/[0.08] p-4 sm:p-6">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <div className="flex flex-wrap items-center gap-3"><h2 className="text-lg font-black text-[#1A3637]">فهرست جلسات</h2><span className="inline-flex items-center gap-2 rounded-full border border-[#187A4F]/15 bg-white px-3 py-1.5 text-[11px] font-semibold text-[#68756D]"><span className={`h-2 w-2 rounded-full ${loading ? "animate-pulse bg-amber-400" : "bg-[#187A4F]"}`} />{loading ? "در حال همگام‌سازی اطلاعات" : "اطلاعات به‌روز است"}</span></div>
+                
               </div>
               <div className="w-full lg:max-w-sm">
                 <label className="mb-2 block text-xs font-bold text-[#52645D]">فیلتر بر اساس وضعیت جلسه</label>
