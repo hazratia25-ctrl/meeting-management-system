@@ -177,11 +177,12 @@ export default function ActionManagementPage() {
                     <button type="button" aria-label="راهنمای مدیریت اقدامات" aria-expanded={helpOpen} onClick={() => setHelpOpen(value => !value)} className="mt-1 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#187A4F]/20 bg-[#F4F8F4] text-[#187A4F] transition hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
                       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.35 2.35 0 1 1 3.9 1.75c-1.1.9-1.6 1.25-1.6 2.75M12 17h.01" strokeLinecap="round"/></svg>
                     </button>
-                    {helpOpen && <div dir="rtl" className="absolute left-1/2 top-1/2 z-30 w-[min(360px,calc(100vw-180px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#DCE8DF] bg-white p-3 text-xs leading-6 text-[#52645D] shadow-[0_12px_35px_rgba(26,54,55,0.14)]">ایجاد اقدام‌های مرتبط با جلسات، تعیین مهلت و اولویت، تخصیص مسئول، پیگیری تغییرات و بررسی مستندات هر اقدام.</div>}
+
                   </div>
                 </div>
               </div>
             </div>
+            {helpOpen && <p dir="rtl" role="note" className="min-w-[220px] flex-1 text-xs leading-6 text-[#52645D]">ایجاد اقدام‌های مرتبط با جلسات، تعیین مهلت و اولویت، تخصیص مسئول، پیگیری تغییرات و بررسی مستندات هر اقدام.</p>}
             <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[#187A4F]/15 bg-white px-3 py-2 text-xs font-semibold text-[#68756D] sm:self-center">
               <span className={"h-2 w-2 rounded-full " + (loading ? "animate-pulse bg-amber-400" : "bg-[#187A4F]")} />
               {loading ? "در حال همگام‌سازی اطلاعات" : "اطلاعات به‌روز است"}
