@@ -140,11 +140,10 @@ export default function NotificationsPage() {
   return (
     <main className="min-h-screen bg-[#FAFBF9] px-4 py-6 sm:px-6 sm:py-8">
       <div className="mx-auto max-w-5xl">
-        <button type="button" onClick={() => router.push("/dashboard")} className="mb-5 rounded-lg px-2 py-1.5 text-xs font-bold text-[#17794F] transition hover:bg-[#EDEFE2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17794F]">← بازگشت به داشبورد</button>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div><p className="text-xs font-bold text-[#17794F]">مرکز پیام‌های سامانه</p><h1 className="mt-1 text-2xl font-black tracking-tight text-[#1A3637] sm:text-3xl">اعلان‌های من</h1><p className="mt-2 text-sm leading-7 text-[#6B7280]">رویدادها و تغییرات مرتبط با جلسات و اقدامات خود را دنبال کنید.</p></div>
-          <div className="flex items-center gap-3 rounded-2xl border border-[#1A3637]/10 bg-white px-4 py-3 shadow-sm"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EDEFE2] text-[#17794F]"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><div><p className="text-[11px] text-[#6B7280]">اعلان خوانده‌نشده</p><p className="text-xl font-black tabular-nums text-[#1A3637]">{unreadCount}</p></div></div>
-        </div>
+        <header className="mb-6 flex flex-col items-center gap-3 text-center">
+          <h1 className="text-2xl font-black tracking-tight text-[#1A3637] sm:text-3xl">مرکز پیام‌های سامانه</h1>
+          <button type="button" onClick={() => router.push("/dashboard")} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#DCE8DF] bg-white px-5 py-2 text-xs font-bold text-[#17794F] transition hover:bg-[#EDEFE2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#17794F]">بازگشت به داشبورد</button>
+        </header>
 
         <section className="mt-7 overflow-hidden rounded-3xl border border-[#1A3637]/10 bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1A3637]/10 px-4 py-4 sm:px-6">
