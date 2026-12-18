@@ -160,7 +160,7 @@ export default function NewMeetingPage() {
                 <button type="button" aria-label="توضیح درباره فرایند تأیید جلسه" aria-expanded={requestInfoOpen} onClick={() => setRequestInfoOpen((open) => !open)} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#DCE8DF] bg-[#F7FAF7] px-3 text-xs font-bold text-[#187A4F] hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">
                   <Info size={15} /> راهنمای تأیید درخواست
                 </button>
-                {requestInfoOpen && <div role="note" className="absolute right-0 top-full z-30 mt-2 w-[min( min(86vw,420px),420px)] rounded-xl border border-[#DCE8DF] bg-white p-3 text-xs leading-6 text-[#52645D] shadow-xl">
+                {requestInfoOpen && <div role="note" className="absolute right-0 top-full z-30 mt-2 w-[min(86vw,420px)] rounded-xl border border-[#DCE8DF] bg-white p-3 text-xs leading-6 text-[#52645D] shadow-xl">
                   جلسه ثبت‌شده توسط مدیرکل یا کارشناس مسئول به‌صورت خودکار تأیید و برنامه‌ریزی می‌شود؛ درخواست سایر کاربران برای بررسی ارسال خواهد شد.
                 </div>}
               </div>
