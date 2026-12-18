@@ -80,7 +80,7 @@ export default function MonthlyJalaliCalendar({
     const grouped = new Map<string, string[]>();
     for (const meeting of meetingMarkers) {
       const current = grouped.get(meeting.meeting_date) ?? [];
-      if (!current.includes(meeting.status)) current.push(meeting.status);
+      current.push(meeting.status);
       grouped.set(meeting.meeting_date, current);
     }
     return grouped;
@@ -186,8 +186,8 @@ export default function MonthlyJalaliCalendar({
                 {item.inMonth && (item.holiday || (meetingStatusesByDate.get(item.key)?.length ?? 0) > 0) && (
                   <span className="absolute bottom-1 flex items-center justify-center gap-[3px]" aria-hidden="true">
                     {item.holiday && <span className="h-1 w-1 rounded-full bg-[#C94B43] ring-1 ring-white/80" />}
-                    {(meetingStatusesByDate.get(item.key) ?? []).slice(0, 3).map((status) => (
-                      <span key={status} title={status} className="h-1 w-1 rounded-full ring-1 ring-white/80" style={{ backgroundColor: meetingStatusColors[status] ?? "#187A4F" }} />
+                    {(meetingStatusesByDate.get(item.key) ?? []).map((status, index) => (
+                      <span key={`${status}-${index}`} title={status} className="h-1 w-1 rounded-full ring-1 ring-white/80" style={{ backgroundColor: meetingStatusColors[status] ?? "#187A4F" }} />
                     ))}
                   </span>
                 )}
