@@ -153,7 +153,7 @@ export default function MeetingListPage() {
       key: "start_time",
       header: "ساعت جلسه",
       sortable: true,
-      cell: (meeting) => <span dir="ltr" className="inline-block tabular-nums">{`${meeting.start_time.slice(0, 5)} – ${meeting.end_time?.slice(0, 5) || "—"}`.replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}</span>,
+      cell: (meeting) => <span dir="ltr" className="inline-flex flex-col items-center gap-1 whitespace-nowrap tabular-nums"><span>{meeting.start_time.slice(0, 5).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}</span><span>{(meeting.end_time?.slice(0, 5) || "—").replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])}</span></span>,
     },
     {
       key: "status",
@@ -242,18 +242,22 @@ export default function MeetingListPage() {
           </div>
           <div className="p-3 sm:p-5">
             {view === "agenda" ? (
-              <CalendarProvider timeZone="Asia/Tehran" occasions={false}>
-                <AgendaView
-                  events={agendaEvents}
-                  date={agendaDate ?? agendaStart}
-                  onDateChange={setAgendaDate}
-                  days={7}
-                  showOccasions={false}
-                  onEventClick={(event) => router.push(`/dashboard/meetings/${event.id}`)}
-                  renderEventActions={(event) => { const meeting = rows.find((row) => row.id === event.id); return meeting ? <MeetingRowActions meeting={{ ...meeting, end_time: meeting.end_time || meeting.start_time }} onUpdated={() => void load()} onDeleted={(id) => setRows((current) => current.filter((row) => row.id !== id))} /> : null; }}
-                  emptyText="در این هفته جلسه‌ای ثبت نشده است."
-                />
-              </CalendarProvider>
+              <div className="w-full overflow-x-auto overscroll-x-contain pb-2" dir="rtl">
+                <div className="min-w-[760px]">
+                  <CalendarProvider timeZone="Asia/Tehran" occasions={false}>
+                    <AgendaView
+                      events={agendaEvents}
+                      date={agendaDate ?? agendaStart}
+                      onDateChange={setAgendaDate}
+                      days={7}
+                      showOccasions={false}
+                      onEventClick={(event) => router.push(`/dashboard/meetings/${event.id}`)}
+                      renderEventActions={(event) => { const meeting = rows.find((row) => row.id === event.id); return meeting ? <MeetingRowActions meeting={{ ...meeting, end_time: meeting.end_time || meeting.start_time }} onUpdated={() => void load()} onDeleted={(id) => setRows((current) => current.filter((row) => row.id !== id))} /> : null; }}
+                      emptyText="در این هفته جلسه‌ای ثبت نشده است."
+                    />
+                  </CalendarProvider>
+                </div>
+              </div>
             ) : (
               <DataTable
                 rows={displayRows}
