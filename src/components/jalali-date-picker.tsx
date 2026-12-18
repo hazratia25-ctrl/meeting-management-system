@@ -11,7 +11,7 @@ function parseDate(value: string) {
   return value ? new Date(value + "T12:00:00") : new Date();
 }
 
-export default function JalaliDatePicker({ value, onChange, required }: Props) {
+export default function JalaliDatePicker({ value, onChange }: Props) {
   const [visibleMonth, setVisibleMonth] = useState(() => parseDate(value));
   useEffect(() => {
     if (value) setVisibleMonth(parseDate(value));
