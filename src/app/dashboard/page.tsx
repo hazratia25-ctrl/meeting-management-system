@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MonthlyJalaliCalendar from "@/components/dashboard/monthly-jalali-calendar";
 import { createClient } from "@/lib/supabase/client";
 import { BarChart } from "@/components/charts/bar-chart";
@@ -55,6 +55,7 @@ export default function DashboardPage() {
   const [dayMeetings, setDayMeetings] = useState<DayMeeting[]>([]);
   const [dayMeetingsLoading, setDayMeetingsLoading] = useState(false);
   const [dayMeetingsError, setDayMeetingsError] = useState("");
+  const dayMeetingsRequestId = useRef(0);
   const [actions,setActions] = useState<Action[]>([]);
   const [chartMeetings,setChartMeetings] = useState<ChartMeeting[]>([]);
   const [chartActions,setChartActions] = useState<ChartAction[]>([]);
@@ -64,24 +65,12 @@ export default function DashboardPage() {
   const [hoveredMeetingRing, setHoveredMeetingRing] = useState<number | null>(null);
   const [hoveredActionRing, setHoveredActionRing] = useState<number | null>(null);
   const load = useCallback(async () => {
-    setDayMeetingsLoading(true);
-    const [overviewResult, dayResult] = await Promise.all([
-      supabase.rpc("get_dashboard_overview"),
-      supabase.from("meetings").select("id, subject, meeting_date, start_time, end_time, location, status").eq("meeting_date", selectedDate).order("start_time", { ascending: true }),
-    ]);
-    if (dayResult.error) {
-      setDayMeetingsError("دریافت جلسات این تاریخ ممکن نشد.");
-      setDayMeetings([]);
-    } else {
-      setDayMeetings((dayResult.data ?? []) as DayMeeting[]);
-      setDayMeetingsError("");
-    }
-    setDayMeetingsLoading(false);
-    if (overviewResult.error || !overviewResult.data) {
+    const { data, error } = await supabase.rpc("get_dashboard_overview");
+    if (error || !data) {
       setLoading(false);
       return;
     }
-    const overview = overviewResult.data as DashboardOverview;
+    const overview = data as DashboardOverview;
     setRole(overview.role || null);
     setActions(overview.actions || []);
     setChartMeetings(overview.chartMeetings || []);
@@ -93,10 +82,35 @@ export default function DashboardPage() {
       overdue: overview.stats?.overdue ?? 0,
     });
     setLoading(false);
-  },[supabase, selectedDate]);
+  },[supabase]);
+
+  const loadDayMeetings = useCallback(async () => {
+    const requestId = ++dayMeetingsRequestId.current;
+    setDayMeetingsLoading(true);
+    const { data, error } = await supabase
+      .from("meetings")
+      .select("id, subject, meeting_date, start_time, end_time, location, status")
+      .eq("meeting_date", selectedDate)
+      .order("start_time", { ascending: true });
+    if (requestId !== dayMeetingsRequestId.current) return;
+    if (error) {
+      setDayMeetingsError("دریافت جلسات این تاریخ ممکن نشد.");
+      setDayMeetings([]);
+    } else {
+      setDayMeetings((data ?? []) as DayMeeting[]);
+      setDayMeetingsError("");
+    }
+    setDayMeetingsLoading(false);
+  }, [supabase, selectedDate]);
+
+  const refreshDashboard = useCallback(() => {
+    void load();
+    void loadDayMeetings();
+  }, [load, loadDayMeetings]);
 
   useEffect(() => { void load(); },[load]);
-  useRealtimeRefresh(LIVE_TABLES,load);
+  useEffect(() => { void loadDayMeetings(); }, [loadDayMeetings]);
+  useRealtimeRefresh(LIVE_TABLES, refreshDashboard);
 
   // یک محور زمانی مشترک برای همه خطوط و نمودارهای کوچک؛ از اختلاف ماه‌ها در مرز منطقه زمانی جلوگیری می‌کند.
   const monthSeries = useMemo(() => {
