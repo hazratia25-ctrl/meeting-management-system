@@ -88,7 +88,7 @@ export default function DirectorDashboardPage() {
       <div className="mx-auto max-w-7xl">
         <header className="relative overflow-hidden rounded-[24px] bg-gradient-to-l from-[#1A3637] via-[#214B43] to-[#187A4F] px-4 py-3 text-white shadow-[0_8px_28px_rgba(26,54,55,0.12)] sm:px-5 sm:py-4">
           <div className="pointer-events-none absolute -left-10 -top-14 h-40 w-40 rounded-full border-[22px] border-white/[0.05]" />
-          <div className="relative flex items-center justify-between gap-3">
+          <div className="relative flex flex-wrap items-center gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#F2A18F]">
                 <Users size={21} strokeWidth={1.8} />
@@ -100,10 +100,11 @@ export default function DirectorDashboardPage() {
                 </button>
               </div>
             </div>
+            {helpOpen && <p dir="rtl" role="note" className="min-w-[220px] flex-1 text-xs leading-6 text-white/85">بررسی درخواست‌های عضویت، تعیین نقش و مشاهده سوابق تصمیم‌های مدیریتی.</p>}
             <span className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-white">
               <ShieldCheck size={16} /> دسترسی مدیرکل
             </span>
-            {helpOpen && <div dir="rtl" role="note" className="absolute left-1/2 top-1/2 z-20 w-[min(380px,calc(100vw-180px))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-white/20 bg-[#173E36] p-3 text-xs leading-6 text-white shadow-xl">بررسی درخواست‌های عضویت، تعیین نقش و مشاهده سوابق تصمیم‌های مدیریتی.</div>}
+            
           </div>
         </header>
 
