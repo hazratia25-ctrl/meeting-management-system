@@ -245,6 +245,7 @@ export default function NewMeetingPage() {
                       value={time || null}
                       onChange={(value) => setTime(value || "")}
                       step={5}
+                      onMinuteComplete={() => document.getElementById("meeting-end-time")?.focus()}
                       className="w-full"
                     />
                   </div>
