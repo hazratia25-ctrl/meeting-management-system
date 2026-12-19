@@ -239,6 +239,12 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
                 <div ref={ref} role="listbox" aria-label={label} className="max-h-56 space-y-1 overflow-y-auto px-0.5 [scrollbar-width:thin]">
                   {items.map((it) => {
                     const candidate = kind === "h" ? `${it}:${seg.m || "00"}` : `${seg.h || "00"}:${it}`;
+                    // ساعت در صورتی فعال است که بخشی از دقیقه‌های آن با بازه مجاز هم‌پوشانی داشته باشد.
+                    // محدودیت دقیق دقیقه در ستون دقیقه اعمال می‌شود؛ مثلاً با حداقل ۱۳:۳۰، ساعت ۱۳
+                    // همچنان قابل انتخاب است و دقیقه‌های ۳۰، ۳۵، ۴۰ و ... در دسترس می‌مانند.
+                    const hourStart = Number(it) * 60;
+                    const hourEnd = hourStart + 59;
+                    const hourAllowed = (!min || hourEnd >= toMinutes(min)) && (!max || hourStart <= toMinutes(max));
                     const selected = kind === "h" ? seg.h === it : seg.m === it;
                     return (
                       <button
@@ -246,7 +252,7 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
                         type="button"
                         role="option"
                         aria-selected={selected}
-                        disabled={!inRange(candidate)}
+                        disabled={kind === "h" ? !hourAllowed : !inRange(candidate)}
                         onClick={() => {
                           if (kind === "h") setSegments(it, seg.m || "00");
                           else { setSegments(seg.h || "00", it); setOpen(false); }
