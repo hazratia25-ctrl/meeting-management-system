@@ -16,6 +16,7 @@ export interface TimePickerProps {
   disabled?: boolean;
   className?: string;
   id?: string;
+  onMinuteComplete?: () => void;
 }
 
 const pad = (n: number | string) => String(n).padStart(2, "0");
@@ -28,7 +29,7 @@ export function formatTime(value: string | null | undefined) {
   return h ? fa(`${h}:${m}`) : "";
 }
 
-export function TimePicker({ value, defaultValue = null, onChange, step = 5, min, max, clearable = true, disabled, className, id }: TimePickerProps) {
+export function TimePicker({ value, defaultValue = null, onChange, step = 5, min, max, clearable = true, disabled, className, id, onMinuteComplete }: TimePickerProps) {
   const [internal, setInternal] = React.useState<string | null>(defaultValue);
   const current = value === undefined ? internal : value;
   const [seg, setSeg] = React.useState(() => parseTime(current));
@@ -115,7 +116,7 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
         <button type="button" aria-label="باز کردن انتخاب ساعت" aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined} disabled={disabled} onClick={() => setOpen((o) => !o)} className="me-1 flex cursor-pointer items-center text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed"><Clock className="size-4" /></button>
         <input ref={hourRef} id={id} aria-label="ساعت" inputMode="numeric" autoComplete="off" disabled={disabled} value={fa(seg.h)} placeholder="۰۰" onChange={(e) => handleHourChange(e.target.value)} onKeyDown={(e) => onSegKey(e, "h")} onFocus={(e) => e.target.select()} onBlur={() => { if (seg.h.length === 1) setSegments(pad(seg.h), seg.m); }} className={segClass} aria-invalid={invalid ? true : undefined} />
         <span className="text-sm text-muted-foreground">:</span>
-        <input ref={minuteRef} aria-label="دقیقه" inputMode="numeric" autoComplete="off" disabled={disabled} value={fa(seg.m)} placeholder="۰۰" onChange={(e) => typeInto("m", e.target.value)} onKeyDown={(e) => onSegKey(e, "m")} onFocus={(e) => e.target.select()} onBlur={() => { if (seg.m.length === 1) setSegments(seg.h, pad(seg.m)); }} className={segClass} aria-invalid={invalid ? true : undefined} />
+        <input ref={minuteRef} aria-label="دقیقه" inputMode="numeric" autoComplete="off" disabled={disabled} value={fa(seg.m)} placeholder="۰۰" onChange={(e) => { if (typeInto("m", e.target.value) === 2) onMinuteComplete?.(); }} onKeyDown={(e) => onSegKey(e, "m")} onFocus={(e) => e.target.select()} onBlur={() => { if (seg.m.length === 1) setSegments(seg.h, pad(seg.m)); }} className={segClass} aria-invalid={invalid ? true : undefined} />
         <span className="flex-1" />
         {clearable && current && !disabled && <button type="button" aria-label="پاک کردن" onClick={() => setSegments("", "")} className="cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"><X className="size-3.5" /></button>}
       </div>
