@@ -6,7 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bell, BriefcaseBusiness, CalendarDays, Check, ChevronDown, LogOut,
-  Mail, MessageCircleMore, RefreshCw, Settings, ShieldCheck, UserRound, X,
+  MessageCircleMore, Phone, RefreshCw, Settings, ShieldCheck, UserRound, X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import CopyButton from "@/components/copy-button";
@@ -135,7 +135,6 @@ export default function ProfilePage() {
   const [profilePanel, setProfilePanel] = useState<"personal" | "settings" | null>(null);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [email, setEmail] = useState("");
   const [roleLabel, setRoleLabel] = useState("عضو سامانه");
   const [createdAt, setCreatedAt] = useState("");
   const [unreadNotifications, setUnreadNotifications] = useState(0);
@@ -188,7 +187,6 @@ export default function ProfilePage() {
         return;
       }
 
-      setEmail(user.email || "");
       setCreatedAt(user.created_at || "");
 
       realtimeChannel = supabase.channel("bale-connection-" + user.id)
@@ -547,7 +545,7 @@ export default function ProfilePage() {
             </div>
           </div>
           <div className="grid gap-3 bg-[#FBFDFC] p-4 sm:grid-cols-3 sm:p-5">
-            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#1A3637]/[0.07] bg-white p-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF3ED] text-[#187A4F]"><Mail size={21}/></span><div className="min-w-0"><p className="text-xs font-semibold text-[#87938B]">ایمیل حساب</p><p className="mt-1 break-all text-sm font-bold text-[#1A3637]" dir="ltr">{email || "ثبت نشده"}</p></div></div>
+            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#1A3637]/[0.07] bg-white p-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF3ED] text-[#187A4F]"><Phone size={21}/></span><div className="min-w-0"><p className="text-xs font-semibold text-[#87938B]">شماره تماس</p><p className="mt-1 break-all text-sm font-bold text-[#1A3637]" dir="ltr">{phone || "ثبت نشده"}</p></div></div>
             <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#1A3637]/[0.07] bg-white p-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF3ED] text-[#187A4F]"><BriefcaseBusiness size={21}/></span><div className="min-w-0"><p className="text-xs font-semibold text-[#87938B]">سمت سازمانی</p><p className="mt-1 text-sm font-black text-[#1A3637]">{roleLabel}</p></div></div>
             <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#1A3637]/[0.07] bg-white p-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF3ED] text-[#187A4F]"><CalendarDays size={21}/></span><div className="min-w-0"><p className="text-xs font-semibold text-[#87938B]">تاریخ عضویت</p><p className="mt-1 text-sm font-black text-[#1A3637]" dir="ltr">{formattedCreatedAt}</p></div></div>
           </div>
