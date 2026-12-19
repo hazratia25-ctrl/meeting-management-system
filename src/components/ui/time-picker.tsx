@@ -37,6 +37,8 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
   const root = React.useRef<HTMLDivElement>(null);
   const hourRef = React.useRef<HTMLInputElement>(null);
   const minuteRef = React.useRef<HTMLInputElement>(null);
+  const pendingMinuteFocus = React.useRef(false);
+  const pendingMinuteComplete = React.useRef(false);
   const hourCol = React.useRef<HTMLDivElement>(null);
   const minuteCol = React.useRef<HTMLDivElement>(null);
   const listId = React.useId();
@@ -75,9 +77,23 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
 
   function handleHourChange(raw: string) {
     const digitCount = typeInto("h", raw);
-    // پس از ورود رقم دوم، تمرکز خودکار به دقیقه منتقل می‌شود.
-    if (digitCount === 2) minuteRef.current?.focus();
+    // انتقال تمرکز پس از اعمال state انجام می‌شود تا onBlur مقدار قدیمی را جایگزین نکند.
+    if (digitCount === 2) pendingMinuteFocus.current = true;
   }
+
+  React.useEffect(() => {
+    if (pendingMinuteFocus.current && seg.h.length === 2) {
+      pendingMinuteFocus.current = false;
+      minuteRef.current?.focus();
+    }
+  }, [seg.h]);
+
+  React.useEffect(() => {
+    if (pendingMinuteComplete.current && seg.m.length === 2) {
+      pendingMinuteComplete.current = false;
+      onMinuteComplete?.();
+    }
+  }, [seg.m, onMinuteComplete]);
 
   function nudge(kind: "h" | "m", delta: number) {
     if (kind === "h") setSegments(pad((((Number(seg.h || 0) + delta) % 24) + 24) % 24), seg.m || "00");
@@ -116,7 +132,7 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
         <button type="button" aria-label="باز کردن انتخاب ساعت" aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined} disabled={disabled} onClick={() => setOpen((o) => !o)} className="me-1 flex cursor-pointer items-center text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed"><Clock className="size-4" /></button>
         <input ref={hourRef} id={id} aria-label="ساعت" inputMode="numeric" autoComplete="off" disabled={disabled} value={fa(seg.h)} placeholder="۰۰" onChange={(e) => handleHourChange(e.target.value)} onKeyDown={(e) => onSegKey(e, "h")} onFocus={(e) => e.target.select()} onBlur={() => { if (seg.h.length === 1) setSegments(pad(seg.h), seg.m); }} className={segClass} aria-invalid={invalid ? true : undefined} />
         <span className="text-sm text-muted-foreground">:</span>
-        <input ref={minuteRef} aria-label="دقیقه" inputMode="numeric" autoComplete="off" disabled={disabled} value={fa(seg.m)} placeholder="۰۰" onChange={(e) => { if (typeInto("m", e.target.value) === 2) onMinuteComplete?.(); }} onKeyDown={(e) => onSegKey(e, "m")} onFocus={(e) => e.target.select()} onBlur={() => { if (seg.m.length === 1) setSegments(seg.h, pad(seg.m)); }} className={segClass} aria-invalid={invalid ? true : undefined} />
+        <input ref={minuteRef} aria-label="دقیقه" inputMode="numeric" autoComplete="off" disabled={disabled} value={fa(seg.m)} placeholder="۰۰" onChange={(e) => { if (typeInto("m", e.target.value) === 2) pendingMinuteComplete.current = true; }} onKeyDown={(e) => onSegKey(e, "m")} onFocus={(e) => e.target.select()} onBlur={() => { if (seg.m.length === 1) setSegments(seg.h, pad(seg.m)); }} className={segClass} aria-invalid={invalid ? true : undefined} />
         <span className="flex-1" />
         {clearable && current && !disabled && <button type="button" aria-label="پاک کردن" onClick={() => setSegments("", "")} className="cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"><X className="size-3.5" /></button>}
       </div>
