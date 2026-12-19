@@ -76,7 +76,7 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
 
   const typedDigits = React.useRef<{ h: string; m: string }>({ h: "", m: "" });
 
-  /** Handle keyboard digits explicitly so browser caret behavior cannot reverse the hour. */
+  /** Keep a two-key buffer per segment; never let the browser's caret alter digit order. */
   function onDigitKey(e: React.KeyboardEvent<HTMLInputElement>, kind: "h" | "m") {
     const digit = en(e.key).replace(/[^0-9]/g, "");
     if (digit.length !== 1) return false;
@@ -84,17 +84,17 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
     const limit = kind === "h" ? 23 : 59;
     const firstMax = kind === "h" ? 2 : 5;
     const previous = typedDigits.current[kind];
-    const combined = previous ? previous + digit : digit;
+    const combined = previous + digit;
     let out = combined;
     let complete = false;
     if (combined.length === 1 && Number(combined) > firstMax) {
       out = pad(combined);
       complete = true;
     } else if (combined.length >= 2) {
-      out = pad(Math.min(Number(combined.slice(-2)), limit));
+      out = pad(Math.min(Number(combined.slice(0, 2)), limit));
       complete = true;
     }
-    typedDigits.current[kind] = complete ? "" : out;
+    typedDigits.current[kind] = complete ? "" : combined;
     if (kind === "h") {
       setSegments(out, seg.m);
       if (complete) minuteRef.current?.focus();
@@ -106,9 +106,10 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
 
   /** Fallback for paste and input-method edits. */
   function typeInto(kind: "h" | "m", raw: string) {
-    const digits = en(raw).replace(/\\D/g, "").slice(0, 2);
+    const digits = en(raw).replace(/\D/g, "").slice(0, 2);
     const limit = kind === "h" ? 23 : 59;
     const out = digits.length === 2 ? pad(Math.min(Number(digits), limit)) : digits;
+    typedDigits.current[kind] = digits.length === 1 ? digits : "";
     if (kind === "h") setSegments(out, seg.m);
     else setSegments(seg.h, out);
   }
@@ -147,145 +148,35 @@ export function TimePicker({ value, defaultValue = null, onChange, step = 5, min
 
   return (
     <div ref={root} className={cn("relative", className)}>
-      <div
-        role="group"
-        aria-label="ساعت"
-        dir="ltr"
-        className={cn(
-          "flex h-10 items-center gap-1 rounded-field border-line-field bg-field shadow-field px-3 transition-colors focus-within:ring-2 focus-within:ring-ring/60",
-          invalid ? "border-destructive/60" : "border-input",
-          disabled && "opacity-50",
-        )}
-      >
-        <button
-          type="button"
-          aria-label="باز کردن انتخاب ساعت"
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-controls={open ? listId : undefined}
-          disabled={disabled}
-          onClick={() => setOpen((o) => !o)}
-          className="me-1 flex cursor-pointer items-center text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed"
-        >
-          <Clock className="size-4" />
-        </button>
-        <input
-          ref={hourRef}
-          id={id}
-          aria-label="ساعت"
-          inputMode="numeric"
-          autoComplete="off"
-          disabled={disabled}
-          value={fa(seg.h)}
-          placeholder="۰۰"
-          onChange={(e) => typeInto("h", e.target.value)}
-          onKeyDown={(e) => onSegKey(e, "h")}
-          onFocus={(e) => { typedDigits.current.h = ""; e.target.select(); }}
-          onBlur={() => seg.h.length === 1 && setSegments(pad(seg.h), seg.m)}
-          className={segClass}
-          aria-invalid={invalid ? true : undefined}
-        />
+      <div role="group" aria-label="ساعت" dir="ltr" className={cn("flex h-10 items-center gap-1 rounded-field border-line-field bg-field shadow-field px-3 transition-colors focus-within:ring-2 focus-within:ring-ring/60", invalid ? "border-destructive/60" : "border-input", disabled && "opacity-50")}>
+        <button type="button" aria-label="باز کردن انتخاب ساعت" aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined} disabled={disabled} onClick={() => setOpen((o) => !o)} className="me-1 flex cursor-pointer items-center text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed"><Clock className="size-4" /></button>
+        <input ref={hourRef} id={id} aria-label="ساعت" inputMode="numeric" autoComplete="off" disabled={disabled} value={fa(seg.h)} placeholder="۰۰" onChange={(e) => typeInto("h", e.target.value)} onKeyDown={(e) => onSegKey(e, "h")} onFocus={(e) => { typedDigits.current.h = ""; e.target.select(); }} onBlur={() => { typedDigits.current.h = ""; if (seg.h.length === 1) setSegments(pad(seg.h), seg.m); }} className={segClass} aria-invalid={invalid ? true : undefined} />
         <span className="text-sm text-muted-foreground">:</span>
-        <input
-          ref={minuteRef}
-          aria-label="دقیقه"
-          inputMode="numeric"
-          autoComplete="off"
-          disabled={disabled}
-          value={fa(seg.m)}
-          placeholder="۰۰"
-          onChange={(e) => typeInto("m", e.target.value)}
-          onKeyDown={(e) => onSegKey(e, "m")}
-          onFocus={(e) => { typedDigits.current.m = ""; e.target.select(); }}
-          onBlur={() => seg.m.length === 1 && setSegments(seg.h, pad(seg.m))}
-          className={segClass}
-          aria-invalid={invalid ? true : undefined}
-        />
+        <input ref={minuteRef} aria-label="دقیقه" inputMode="numeric" autoComplete="off" disabled={disabled} value={fa(seg.m)} placeholder="۰۰" onChange={(e) => typeInto("m", e.target.value)} onKeyDown={(e) => onSegKey(e, "m")} onFocus={(e) => { typedDigits.current.m = ""; e.target.select(); }} onBlur={() => { typedDigits.current.m = ""; if (seg.m.length === 1) setSegments(seg.h, pad(seg.m)); }} className={segClass} aria-invalid={invalid ? true : undefined} />
         <span className="flex-1" />
-        {clearable && current && !disabled && (
-          <button type="button" aria-label="پاک کردن" onClick={() => setSegments("", "")} className="cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground">
-            <X className="size-3.5" />
-          </button>
-        )}
+        {clearable && current && !disabled && <button type="button" aria-label="پاک کردن" onClick={() => { typedDigits.current = { h: "", m: "" }; setSegments("", ""); }} className="cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"><X className="size-3.5" /></button>}
       </div>
-
-      {(min || max) && (
-        <p className={cn("mt-1.5 text-[11px]", invalid ? "text-destructive" : "text-muted-foreground")}>
-          {min && max ? `از ${formatTime(min)} تا ${formatTime(max)}` : min ? `از ${formatTime(min)} به بعد` : `تا ${formatTime(max)}`}
-        </p>
-      )}
-
-      <FloatPortal
-        open={open}
-        mounted={mounted}
-        style={style}
-        theme={theme}
-        panelRef={panel}
-        id={listId}
-        role="dialog"
-        aria-label="انتخاب ساعت"
-        dir="ltr"
-        className="fixed z-50 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-[#1A3537]/15 bg-white p-3 text-[#1A3537] shadow-[0_18px_48px_-18px_rgba(26,53,55,.28)] animate-fade-up [animation-duration:180ms]"
-      >
-          <div className="grid grid-cols-2 gap-3">
-            {(
-              [
-                ["h", "ساعت", hours, hourCol],
-                ["m", "دقیقه", minutes, minuteCol],
-              ] as const
-            ).map(([kind, label, items, ref]) => (
-              <div key={kind}>
-                <p className="mb-2 rounded-lg bg-[#F3F5F1] py-1.5 text-center text-xs font-bold text-[#1A3537]">{label}</p>
-                <div ref={ref} role="listbox" aria-label={label} className="max-h-56 space-y-1 overflow-y-auto px-0.5 [scrollbar-width:thin]">
-                  {items.map((it) => {
-                    const candidate = kind === "h" ? `${it}:${seg.m || "00"}` : `${seg.h || "00"}:${it}`;
-                    // ساعت در صورتی فعال است که بخشی از دقیقه‌های آن با بازه مجاز هم‌پوشانی داشته باشد.
-                    // محدودیت دقیق دقیقه در ستون دقیقه اعمال می‌شود؛ مثلاً با حداقل ۱۳:۳۰، ساعت ۱۳
-                    // همچنان قابل انتخاب است و دقیقه‌های ۳۰، ۳۵، ۴۰ و ... در دسترس می‌مانند.
-                    const hourStart = Number(it) * 60;
-                    const hourEnd = hourStart + 59;
-                    const hourAllowed = (!min || hourEnd >= toMinutes(min)) && (!max || hourStart <= toMinutes(max));
-                    const selected = kind === "h" ? seg.h === it : seg.m === it;
-                    return (
-                      <button
-                        key={it}
-                        type="button"
-                        role="option"
-                        aria-selected={selected}
-                        disabled={kind === "h" ? !hourAllowed : !inRange(candidate)}
-                        onClick={() => {
-                          if (kind === "h") setSegments(it, seg.m || "00");
-                          else { setSegments(seg.h || "00", it); setOpen(false); }
-                        }}
-                        className={optionClass}
-                      >
-                        {fa(it)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 flex items-center justify-between border-t border-[#1A3537]/10 pt-3" dir="rtl">
-            <button
-              type="button"
-              onClick={() => {
-                const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
-                const hour = Number(parts.find((part) => part.type === "hour")?.value || 0);
-                const minute = Number(parts.find((part) => part.type === "minute")?.value || 0);
-                const m = Math.round(minute / step) * step;
-                setSegments(pad((hour + Math.floor(m / 60)) % 24), pad(m % 60));
-                setOpen(false);
-              }}
-              className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold text-[#17794F] transition-colors hover:bg-[#EEEFE3]"
-            >
-              الان
-            </button>
-            <button type="button" onClick={() => setOpen(false)} className="cursor-pointer rounded-lg bg-[#F36241] px-4 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#D94F32]">
-              تأیید
-            </button>
-          </div>
+      {(min || max) && <p className={cn("mt-1.5 text-[11px]", invalid ? "text-destructive" : "text-muted-foreground")}>{min && max ? `از ${formatTime(min)} تا ${formatTime(max)}` : min ? `از ${formatTime(min)} به بعد` : `تا ${formatTime(max)}`}</p>}
+      <FloatPortal open={open} mounted={mounted} style={style} theme={theme} panelRef={panel} id={listId} role="dialog" aria-label="انتخاب ساعت" dir="ltr" className="fixed z-50 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-[#1A3537]/15 bg-white p-3 text-[#1A3537] shadow-[0_18px_48px_-18px_rgba(26,53,55,.28)] animate-fade-up [animation-duration:180ms]">
+        <div className="grid grid-cols-2 gap-3">
+          {([ ["h", "ساعت", hours, hourCol], ["m", "دقیقه", minutes, minuteCol] ] as const).map(([kind, label, items, ref]) => (
+            <div key={kind}><p className="mb-2 rounded-lg bg-[#F3F5F1] py-1.5 text-center text-xs font-bold text-[#1A3537]">{label}</p><div ref={ref} role="listbox" aria-label={label} className="max-h-56 space-y-1 overflow-y-auto px-0.5 [scrollbar-width:thin]">
+              {items.map((it) => {
+                const candidate = kind === "h" ? `${it}:${seg.m || "00"}` : `${seg.h || "00"}:${it}`;
+                // ساعت در صورت هم‌پوشانی با بازه مجاز فعال می‌ماند؛ محدودیت دقیق در ستون دقیقه اعمال می‌شود.
+                const hourStart = Number(it) * 60;
+                const hourEnd = hourStart + 59;
+                const hourAllowed = (!min || hourEnd >= toMinutes(min)) && (!max || hourStart <= toMinutes(max));
+                const selected = kind === "h" ? seg.h === it : seg.m === it;
+                return <button key={it} type="button" role="option" aria-selected={selected} disabled={kind === "h" ? !hourAllowed : !inRange(candidate)} onClick={() => { if (kind === "h") setSegments(it, seg.m || "00"); else { setSegments(seg.h || "00", it); setOpen(false); } }} className={optionClass}>{fa(it)}</button>;
+              })}
+            </div></div>
+          ))}
+        </div>
+        <div className="mt-3 flex items-center justify-between border-t border-[#1A3537]/10 pt-3" dir="rtl">
+          <button type="button" onClick={() => { const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()); const hour = Number(parts.find((part) => part.type === "hour")?.value || 0); const minute = Number(parts.find((part) => part.type === "minute")?.value || 0); const m = Math.round(minute / step) * step; setSegments(pad((hour + Math.floor(m / 60)) % 24), pad(m % 60)); setOpen(false); }} className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold text-[#17794F] transition-colors hover:bg-[#EEEFE3]">الان</button>
+          <button type="button" onClick={() => setOpen(false)} className="cursor-pointer rounded-lg bg-[#F36241] px-4 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#D94F32]">تأیید</button>
+        </div>
       </FloatPortal>
     </div>
   );
