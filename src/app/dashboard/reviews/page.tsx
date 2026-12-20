@@ -7,10 +7,8 @@ import { createClient } from "@/lib/supabase/client";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { Timeline, type TimelineItem } from "@/components/ui/timeline";
 import {
-  BarChart3,
   CalendarDays,
   Check,
-  ChevronDown,
   CircleHelp,
   Clock3,
   FileText,
@@ -61,11 +59,6 @@ type MeetingStatusEvent = {
   changed_by_name: string | null;
   reason: string | null;
   changed_at: string;
-};
-
-type RevisionTimeline = {
-  label: string;
-  items: TimelineItem[];
 };
 
 type RevisionChange = {
@@ -145,13 +138,9 @@ function formatRevisionValue(field: string, value: string | null) {
 
 function buildMeetingRevisionTimeline(meeting: Meeting, events: MeetingStatusEvent[], changes: RevisionChange[]): TimelineItem[] {
   const ordered = [...events].sort((a, b) => new Date(a.changed_at).getTime() - new Date(b.changed_at).getTime());
-  let revisionNumber = 0;
   let latestResubmissionIndex = -1;
   ordered.forEach((event, index) => {
-    if (event.new_status === "revision_submitted") {
-      revisionNumber += 1;
-      latestResubmissionIndex = index;
-    }
+    if (event.new_status === "revision_submitted") latestResubmissionIndex = index;
   });
 
   const items: TimelineItem[] = [{
