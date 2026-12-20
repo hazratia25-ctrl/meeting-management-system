@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { FileUpload } from "@/components/ui/file-upload";
 import JalaliDatePicker from "@/components/jalali-date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
-import { CalendarDays, Check, CircleHelp, ClipboardCheck, Clock3, FileText, History, MapPin, Plus, RotateCcw, Trash2, Users, X } from "lucide-react";
+import { CalendarDays, ClipboardCheck, FileText, History, MapPin, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { Timeline, type TimelineItem } from "@/components/ui/timeline";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 
@@ -193,7 +193,7 @@ export default function MyActionsPage() {
   useRealtimeRefresh(LIVE_TABLES, load);
 
   const returnedActionCount = useMemo(() => rows.filter((action) => action.status === "returned").length, [rows]);
-  const activeActionCount = rows.length - returnedActionCount;
+  const activeActionCount = rows.filter((action) => action.status !== "completed").length;
 
   async function openMeetingEditor(meeting: ReturnedMeeting) {
     setEditingMeeting(meeting);
