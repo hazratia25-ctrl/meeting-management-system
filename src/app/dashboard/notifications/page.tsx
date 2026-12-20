@@ -15,6 +15,7 @@ const dateLabel = (value: string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian
 const categoryLabel: Record<string, string> = {
   meeting_created: "جلسات",
   meeting_status: "وضعیت جلسه",
+  meeting_resubmitted: "اصلاح درخواست جلسه",
   action_assigned: "اقدامات",
   action_updated: "اقدامات",
   system_test: "آزمایشی",
