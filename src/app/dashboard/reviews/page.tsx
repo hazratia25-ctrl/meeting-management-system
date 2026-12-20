@@ -1,5 +1,6 @@
 "use client";
 
+import { getMeetingStatusColor } from "@/lib/calendar-utils";
 import { useAlertMessages } from "@/components/system-alerts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -440,7 +441,7 @@ export default function MeetingReviewsPage() {
                       </div>
                       <h2 className="break-words text-base font-black leading-7 text-[#1A3637] sm:text-lg">{meeting.subject}</h2>
                     </div>
-                    <span className={`h-fit shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-bold ${statusTone[meeting.status] || "border-[#DCE5DE] bg-[#F6F8F5] text-[#52645D]"}`}>
+                    <span style={{ color: getMeetingStatusColor(meeting.status), borderColor: `${getMeetingStatusColor(meeting.status)}55`, backgroundColor: `${getMeetingStatusColor(meeting.status)}14` }} className="h-fit shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-bold">
                       {statuses[meeting.status] || "وضعیت نامشخص"}
                     </span>
                   </div>
