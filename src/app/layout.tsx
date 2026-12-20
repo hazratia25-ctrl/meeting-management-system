@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Vazirmatn } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import { SystemAlertProvider } from "@/components/system-alerts";
 
@@ -18,6 +19,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="fa" dir="rtl" className={vazirmatn.variable}>
+      <head>
+        <Script id="kara-theme-init" strategy="beforeInteractive">
+          {`try { if (localStorage.getItem("kara-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (_) {}`}
+        </Script>
+      </head>
       <body><SystemAlertProvider>{children}</SystemAlertProvider></body>
     </html>
   );
