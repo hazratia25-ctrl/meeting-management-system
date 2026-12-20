@@ -23,6 +23,7 @@ export default function MyActionsPage() {
   const [files, setFiles] = useState<Record<string, File | null>>({});
   const [reportFiles, setReportFiles] = useState<Record<string, File | null>>({});
   const [reports, setReports] = useState<Record<string, { text: string; progress: string }>>({});
+  const [returnNotes, setReturnNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const { setError, setMessage } = useAlertMessages();
   const [loading, setLoading] = useState(true);
@@ -31,20 +32,55 @@ export default function MyActionsPage() {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace("/login"); return; }
+
+    // آخرین ارجاع کاربر نیز بررسی می‌شود تا اقدامِ برگشت‌خورده برای اصلاح از پنل او حذف نشود.
     const { data: assignments, error: assignmentError } = await supabase.from("action_assignments")
-      .select("action_id,assigned_at").eq("assignee_id", user.id).eq("is_current", true);
-    if (assignmentError) { setError("دریافت ارجاعات ممکن نشد."); setLoading(false); return; }
-    const ids = (assignments || []).map((assignment) => assignment.action_id);
-    if (ids.length) {
-      const [{ data: actions, error: actionError }, { data: filesData, error: filesError }] = await Promise.all([
-        supabase.from("actions").select("id,meeting_id,title,description,due_at,priority,status").in("id", ids).order("due_at", { ascending: true, nullsFirst: false }),
-        supabase.from("file_attachments").select("id,action_id,object_path,original_name,mime_type,file_size_bytes").in("action_id", ids).order("created_at", { ascending: false }),
-      ]);
-      if (actionError) setError("دریافت اطلاعات اقدامات ممکن نشد.");
-      if (filesError) setError("دریافت فهرست فایل‌های پیوست ممکن نشد.");
-      setRows((actions || []) as ActionRow[]);
-      setAttachments((filesData || []) as Attachment[]);
-    } else { setRows([]); setAttachments([]); }
+      .select("action_id,assigned_at,is_current")
+      .eq("assignee_id", user.id)
+      .order("assigned_at", { ascending: false });
+    if (assignmentError) {
+      setError("دریافت ارجاعات ممکن نشد.");
+      setLoading(false);
+      return;
+    }
+
+    const ids = [...new Set((assignments || []).map((assignment) => assignment.action_id))];
+    if (!ids.length) {
+      setRows([]);
+      setAttachments([]);
+      setReturnNotes({});
+      setLoading(false);
+      return;
+    }
+
+    const [{ data: actions, error: actionError }, { data: filesData, error: filesError }] = await Promise.all([
+      supabase.from("actions").select("id,meeting_id,title,description,due_at,priority,status")
+        .in("id", ids).order("due_at", { ascending: true, nullsFirst: false }),
+      supabase.from("file_attachments").select("id,action_id,object_path,original_name,mime_type,file_size_bytes")
+        .in("action_id", ids).order("created_at", { ascending: false }),
+    ]);
+
+    if (actionError) setError("دریافت اطلاعات اقدامات ممکن نشد.");
+    if (filesError) setError("دریافت فهرست فایل‌های پیوست ممکن نشد.");
+    const actionRows = (actions || []) as ActionRow[];
+    setRows(actionRows);
+    setAttachments((filesData || []) as Attachment[]);
+
+    const returnedIds = actionRows.filter((action) => action.status === "returned").map((action) => action.id);
+    if (returnedIds.length) {
+      const { data: returnedReports } = await supabase.from("action_reports")
+        .select("action_id,review_reason,reviewed_at")
+        .in("action_id", returnedIds)
+        .eq("review_status", "returned")
+        .order("reviewed_at", { ascending: false });
+      const notes: Record<string, string> = {};
+      for (const report of returnedReports || []) {
+        if (report.review_reason && !notes[report.action_id]) notes[report.action_id] = report.review_reason;
+      }
+      setReturnNotes(notes);
+    } else {
+      setReturnNotes({});
+    }
     setLoading(false);
   }, [router]);
 
@@ -145,6 +181,12 @@ export default function MyActionsPage() {
             <article key={action.id} className="rounded-2xl border border-[#1A3537]/10 bg-white p-6">
               <div className="flex flex-wrap justify-between gap-3"><h2 className="font-black">{action.title}</h2><span className="rounded-full bg-[#EEEFE3] px-3 py-1 text-xs font-bold text-[#17794F]">{states[action.status] || "وضعیت نامشخص"}</span></div>
               <p className="mt-3 whitespace-pre-wrap text-sm leading-8 text-[#6B7280]">{action.description}</p>
+              {action.status === "returned" && (
+                <div className="mt-4 rounded-xl border border-[#E9D4C7] bg-[#FFF8F3] p-4 text-sm leading-7 text-[#8D503A]">
+                  <p className="font-bold">این اقدام از سوی کارشناس مسئول برای اصلاح بازگردانده شده است.</p>
+                  {returnNotes[action.id] && <p className="mt-1 text-xs leading-6">دلیل بازگشت: {returnNotes[action.id]}</p>}
+                </div>
+              )}
               <div className="mt-3 flex flex-wrap gap-4 text-xs text-[#818169]"><span>اولویت: {priorities[action.priority] || "نامشخص"}</span>{action.due_at && <span>مهلت: {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeZone: "Asia/Tehran" }).format(new Date(action.due_at))}</span>}</div>
 
               <section className="mt-5 border-t border-[#1A3537]/10 pt-5">
