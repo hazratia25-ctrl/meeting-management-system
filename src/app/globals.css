@@ -705,3 +705,132 @@ html[data-theme="dark"] :is(
 html[data-theme="dark"] [class*="text-[#8A756D]"] {
   color: #C4A99D !important;
 }
+
+
+/* KARA dark-theme coverage layer.
+   Neutralize every literal utility surface/text/border, not only a hand-picked list.
+   Semantic status fills and text colors are explicitly excluded so their meaning remains stable. */
+html[data-theme="dark"] [class*="bg-[#"]:not(
+  [class*="bg-[#187A4F]"],
+  [class*="bg-[#17794F]"],
+  [class*="bg-[#1D4ED8]"],
+  [class*="bg-[#2563EB]"],
+  [class*="bg-[#A16207]"],
+  [class*="bg-[#9333EA]"],
+  [class*="bg-[#0891B2]"],
+  [class*="bg-[#DB2777]"],
+  [class*="bg-[#475569]"],
+  [class*="bg-[#DC2626]"],
+  [class*="bg-[#EA5808]"],
+  [class*="bg-[#F26240]"],
+  [class*="bg-[#F36241]"],
+  [class*="bg-[#B94E39]"],
+  [class*="bg-[#C34D32]"],
+  [class*="bg-[#D65B43]"],
+  [class*="bg-[#2E9B68]"],
+  [class*="bg-[#102526]"],
+  [class*="bg-[#173B35]"],
+  [class*="bg-[#1A4339]"],
+  [class*="bg-[#102F2B]"]
+) {
+  background-color: #172725 !important;
+  background-image: none !important;
+}
+
+/* Warm error/return surfaces remain distinguishable from ordinary cards. */
+html[data-theme="dark"] :is(
+  [class*="bg-[#FFF"],
+  [class*="bg-[#FCE"],
+  [class*="bg-[#FBE"],
+  [class*="bg-[#FDF"]
+):not(
+  [class*="bg-[#187A4F]"],
+  [class*="bg-[#17794F]"],
+  [class*="bg-[#1D4ED8]"],
+  [class*="bg-[#2563EB]"],
+  [class*="bg-[#A16207]"],
+  [class*="bg-[#9333EA]"],
+  [class*="bg-[#0891B2]"],
+  [class*="bg-[#DB2777]"],
+  [class*="bg-[#475569]"],
+  [class*="bg-[#DC2626]"],
+  [class*="bg-[#EA5808]"]
+) {
+  background-color: #342522 !important;
+}
+
+/* Literal neutral text colors are raised to accessible light tones.
+   Status/alert colors and white-on-accent text retain their semantic role. */
+html[data-theme="dark"] [class*="text-[#"]:not(
+  [class*="text-[#FFFFFF]"],
+  [class*="text-[#FFF]"],
+  [class*="text-[#187A4F]"],
+  [class*="text-[#17794F]"],
+  [class*="text-[#1D4ED8]"],
+  [class*="text-[#2563EB]"],
+  [class*="text-[#A16207]"],
+  [class*="text-[#9333EA]"],
+  [class*="text-[#0891B2]"],
+  [class*="text-[#DB2777]"],
+  [class*="text-[#475569]"],
+  [class*="text-[#DC2626]"],
+  [class*="text-[#EA5808]"],
+  [class*="text-[#F26240]"],
+  [class*="text-[#F36241]"],
+  [class*="text-[#B94E39]"],
+  [class*="text-[#C34D32]"],
+  [class*="text-[#D65B43]"],
+  [class*="text-[#ECA092]"]
+) {
+  color: #DCE8E1 !important;
+}
+
+/* Brand green and coral are brightened for dark-surface legibility. */
+html[data-theme="dark"] :is(
+  [class*="text-[#187A4F]"],
+  [class*="text-[#17794F]"]
+) { color: #8BC9A5 !important; }
+html[data-theme="dark"] :is(
+  [class*="text-[#F26240]"],
+  [class*="text-[#F36241]"],
+  [class*="text-[#ECA092]"]
+) { color: #FF9B83 !important; }
+
+/* All hard-coded neutral borders become visible without overpowering the layout. */
+html[data-theme="dark"] [class*="border-[#"]:not(
+  [class*="border-[#187A4F]"],
+  [class*="border-[#17794F]"],
+  [class*="border-[#1D4ED8]"],
+  [class*="border-[#2563EB]"],
+  [class*="border-[#A16207]"],
+  [class*="border-[#9333EA]"],
+  [class*="border-[#0891B2]"],
+  [class*="border-[#DB2777]"],
+  [class*="border-[#475569]"],
+  [class*="border-[#DC2626]"],
+  [class*="border-[#EA5808]"],
+  [class*="border-[#F26240]"],
+  [class*="border-[#F36241]"]
+) {
+  border-color: #3B554C !important;
+}
+
+/* Explicit white surfaces, including translucent variants, are covered globally. */
+html[data-theme="dark"] [class~="bg-white"],
+html[data-theme="dark"] [class*="bg-white/"] {
+  background-color: #172725 !important;
+  background-image: none !important;
+}
+html[data-theme="dark"] [class*="hover:bg-white"]:hover {
+  background-color: #29413A !important;
+}
+
+/* Keep semantic status colors exactly as authored; improve badge text contrast only
+   when a badge uses a pale semantic background rather than a solid status fill. */
+html[data-theme="dark"] :is(input, textarea, select, option) {
+  color-scheme: dark;
+}
+html[data-theme="dark"] :is(button, a, [role="button"], input, textarea, select):focus-visible {
+  outline-color: #8BC9A5;
+  outline-offset: 2px;
+}
