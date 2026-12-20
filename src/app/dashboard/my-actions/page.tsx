@@ -19,14 +19,24 @@ type ReturnedMeeting = { id: string; subject: string; meeting_date: string; star
 type MeetingEditDraft = { subject: string; meeting_date: string; start_time: string; end_time: string; location: string; description: string; is_public: boolean; guest_names: string[] };
 type MeetingReview = { meeting_id: string; reason: string | null; reviewed_at: string };
 type MeetingStatusEvent = { meeting_id: string; old_status: string | null; new_status: string; changed_by: string | null; changed_by_name: string | null; reason: string | null; changed_at: string };
-function buildMeetingRevisionTimeline(createdAt: string, events: MeetingStatusEvent[]): TimelineItem[] {
+type MeetingRevisionChange = { field_key: string; old_value: string | null; new_value: string | null; changed_at: string };
+const revisionFieldLabels: Record<string, string> = { subject: "موضوع جلسه", meeting_date: "تاریخ جلسه", start_time: "ساعت شروع", end_time: "ساعت پایان", location: "مکان برگزاری", description: "توضیحات و دستور جلسه", is_public: "انتشار عمومی", guest_names: "فهرست مهمانان" };
+function revisionValue(field: string, value: string | null) {
+  if (!value) return "ثبت نشده";
+  if (field === "start_time" || field === "end_time") return value.slice(0, 5);
+  if (field === "is_public") return value === "true" ? "فعال" : "غیرفعال";
+  if (field === "meeting_date") return new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(value + "T12:00:00Z"));
+  return value;
+}
+function buildMeetingRevisionTimeline(createdAt: string, events: MeetingStatusEvent[], changes: MeetingRevisionChange[]): TimelineItem[] {
   const ordered = [...events].sort((a, b) => new Date(a.changed_at).getTime() - new Date(b.changed_at).getTime());
   let revisionNumber = 0;
+  const latestResubmissionIndex = ordered.reduce((latest, event, index) => event.new_status === "revision_submitted" ? index : latest, -1);
   const items: TimelineItem[] = [
     { date: new Date(createdAt), title: "درخواست جلسه ثبت شد", description: "اطلاعات اولیه درخواست در سامانه ثبت شد." },
   ];
 
-  for (const event of ordered) {
+  for (const [index, event] of ordered.entries()) {
     const isReturned = event.new_status === "returned_for_revision";
     const isResubmitted = event.new_status === "revision_submitted";
     const actor = event.changed_by_name || "نامشخص";
@@ -35,6 +45,12 @@ function buildMeetingRevisionTimeline(createdAt: string, events: MeetingStatusEv
       isReturned ? `ارجاع‌دهنده: ${actor}` : isResubmitted ? `اصلاح‌کننده: ${actor}` : `ثبت‌کننده رویداد: ${actor}`,
       event.reason && event.reason !== "ثبت اصلاحات و ارسال مجدد درخواست برای بررسی" ? `دلیل: ${event.reason}` : "",
     ].filter(Boolean);
+    if (isResubmitted && index === latestResubmissionIndex && changes.length) {
+      descriptionParts.push("موارد اصلاح‌شده: " + changes.map((change) => {
+        const label = revisionFieldLabels[change.field_key] || change.field_key;
+        return `${label} (${revisionValue(change.field_key, change.old_value)} ← ${revisionValue(change.field_key, change.new_value)})`;
+      }).join("؛ "));
+    }
 
     items.push({
       date: new Date(event.changed_at),
@@ -61,6 +77,7 @@ export default function MyActionsPage() {
   const [returnedMeetings, setReturnedMeetings] = useState<ReturnedMeeting[]>([]);
   const [meetingReturnNotes, setMeetingReturnNotes] = useState<Record<string, string>>({});
   const [meetingStatusHistory, setMeetingStatusHistory] = useState<Record<string, MeetingStatusEvent[]>>({});
+  const [meetingRevisionChanges, setMeetingRevisionChanges] = useState<Record<string, MeetingRevisionChange[]>>({});
   const [actionTimelines, setActionTimelines] = useState<Record<string, TimelineItem[]>>({});
   const [editingMeeting, setEditingMeeting] = useState<ReturnedMeeting | null>(null);
   const [meetingEditLoading, setMeetingEditLoading] = useState(false);
@@ -108,7 +125,7 @@ export default function MyActionsPage() {
       setReturnedMeetings(meetingRows);
       const meetingIds = meetingRows.map((meeting) => meeting.id);
       if (meetingIds.length) {
-        const [reviewResult, historyResult] = await Promise.all([
+        const [reviewResult, historyResult, ...revisionResults] = await Promise.all([
           supabase.from("meeting_reviews")
             .select("meeting_id,reason,reviewed_at")
             .in("meeting_id", meetingIds)
@@ -117,6 +134,7 @@ export default function MyActionsPage() {
           supabase.rpc("get_meeting_status_history_with_actors", {
             p_meeting_ids: meetingIds,
           }),
+          ...meetingIds.map((meetingId) => supabase.rpc("get_meeting_revision_changes", { p_meeting_id: meetingId })),
         ]);
         if (reviewResult.error) setError("دریافت دلیل بازگشت جلسات ممکن نشد: " + reviewResult.error.message);
         const notes: Record<string, string> = {};
@@ -124,6 +142,16 @@ export default function MyActionsPage() {
           if (review.reason && !notes[review.meeting_id]) notes[review.meeting_id] = review.reason;
         }
         setMeetingReturnNotes(notes);
+        const changesByMeeting: Record<string, MeetingRevisionChange[]> = {};
+        revisionResults.forEach((result, index) => {
+          if (result.error) {
+            setError("دریافت موارد اصلاح‌شده یکی از جلسات ممکن نشد: " + result.error.message);
+            changesByMeeting[meetingIds[index]] = [];
+          } else {
+            changesByMeeting[meetingIds[index]] = (result.data || []) as MeetingRevisionChange[];
+          }
+        });
+        setMeetingRevisionChanges(changesByMeeting);
         if (historyResult.error) {
           setError("دریافت خط زمان جلسات برگشتی ممکن نشد: " + historyResult.error.message);
           setMeetingStatusHistory({});
@@ -137,6 +165,7 @@ export default function MyActionsPage() {
       } else {
         setMeetingReturnNotes({});
         setMeetingStatusHistory({});
+        setMeetingRevisionChanges({});
       }
     }
 
@@ -453,7 +482,7 @@ export default function MyActionsPage() {
             </header>
             <div className="grid gap-3 p-4 sm:p-5 lg:grid-cols-2">
               {returnedMeetings.map((meeting) => {
-                const timelineItems = buildMeetingRevisionTimeline(meeting.created_at, meetingStatusHistory[meeting.id] || []);
+                const timelineItems = buildMeetingRevisionTimeline(meeting.created_at, meetingStatusHistory[meeting.id] || [], meetingRevisionChanges[meeting.id] || []);
                 return (
                   <article key={meeting.id} className="min-w-0 rounded-2xl border border-[#E9D4C7] bg-[#FFFCF8] p-4 sm:p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
