@@ -10,7 +10,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { AgendaView } from "@/components/calendar/agenda-view";
 import { CalendarProvider } from "@/components/calendar/calendar-core";
-import { zonedDate, formatTime, startOfJalaliWeek } from "@/lib/calendar-utils";
+import { zonedDate, formatTime, startOfJalaliWeek, getMeetingStatusColor } from "@/lib/calendar-utils";
 import { deleteMeetingWithAttachments } from "@/lib/meeting-deletion";
 import MeetingRowActions from "@/components/dashboard/meeting-row-actions";
 
@@ -115,7 +115,7 @@ export default function MeetingListPage() {
       end,
       timeLabel: meeting.end_time ? `${formatTime(start, "Asia/Tehran")} تا ${formatTime(end, "Asia/Tehran")}` : `${formatTime(start, "Asia/Tehran")} · پایان نامشخص`,
       location: meeting.location || undefined,
-      color: meeting.status === "cancelled" || meeting.status === "rejected" ? "#9CA3AF" : ["pending_approval", "revision_submitted"].includes(meeting.status) ? "#F59E0B" : "#17794F",
+      color: getMeetingStatusColor(meeting.status),
     };
   }), [visible]);
 
@@ -159,7 +159,7 @@ export default function MeetingListPage() {
     {
       key: "status",
       header: "وضعیت",
-      cell: (meeting) => <span className="relative left-5 inline-flex w-max whitespace-nowrap rounded-full bg-[#EEEFE3] px-3 py-1.5 text-xs font-bold text-[#17794F]">{labels[meeting.status] || "وضعیت نامشخص"}</span>,
+      cell: (meeting) => <span style={{ color: getMeetingStatusColor(meeting.status), backgroundColor: `${getMeetingStatusColor(meeting.status)}14`, borderColor: `${getMeetingStatusColor(meeting.status)}40` }} className="relative left-5 inline-flex w-max whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold">{labels[meeting.status] || "وضعیت نامشخص"}</span>,
     },
     {
       key: "delete_label",
