@@ -203,8 +203,6 @@ function buildMeetingRevisionTimelines(meeting: Meeting, events: MeetingStatusEv
   });
 }
 
-}
-
 export default function MeetingReviewsPage() {
   const router = useRouter();
   const [meetings, setMeetings] = useState<Meeting[]>([]);
