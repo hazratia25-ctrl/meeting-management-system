@@ -394,3 +394,15 @@ export function timeTicks(start: Date, end: Date, zoom: Zoom): Tick[] {
   }
   return out;
 }
+
+
+/** Canonical meeting-status palette used throughout KARA. */
+export const meetingStatusColors: Record<string, string> = {
+  request: "#2563EB", pending: "#A16207", pending_approval: "#A16207", revision_submitted: "#A16207",
+  scheduled: "#9333EA", in_progress: "#0891B2", completed: "#187A4F", in_follow_up: "#DB2777",
+  closed: "#475569", rejected: "#DC2626", returned_for_revision: "#EA5808", returned: "#EA5808",
+  cancelled: "#DC2626", postponed: "#EA5808",
+};
+export function getMeetingStatusColor(status: string): string {
+  return meetingStatusColors[status] ?? "#475569";
+}
