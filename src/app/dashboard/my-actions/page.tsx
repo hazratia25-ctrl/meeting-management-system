@@ -8,9 +8,11 @@ import { createClient } from "@/lib/supabase/client";
 import { FileUpload } from "@/components/ui/file-upload";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 
-const LIVE_TABLES = ["action_assignments", "actions", "action_reports", "file_attachments"] as const;
+const LIVE_TABLES = ["action_assignments", "actions", "action_reports", "file_attachments", "meetings", "meeting_reviews"] as const;
 
 type ActionRow = { id: string; meeting_id: string; title: string; description: string; due_at: string | null; priority: string; status: string };
+type ReturnedMeeting = { id: string; subject: string; meeting_date: string; start_time: string; end_time: string | null; updated_at: string };
+type MeetingReview = { meeting_id: string; reason: string | null; reviewed_at: string };
 type Attachment = { id: string; action_id: string | null; object_path: string; original_name: string; mime_type: string | null; file_size_bytes: number | null };
 const states: Record<string, string> = { assigned: "ارجاع‌شده", in_progress: "در حال انجام", returned: "برگشت برای اصلاح", submitted_for_review: "در انتظار تأیید نهایی", completed: "تکمیل‌شده" };
 const priorities: Record<string, string> = { urgent: "فوری", high: "بالا", normal: "عادی", low: "پایین" };
@@ -19,6 +21,8 @@ const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "ima
 export default function MyActionsPage() {
   const router = useRouter();
   const [rows, setRows] = useState<ActionRow[]>([]);
+  const [returnedMeetings, setReturnedMeetings] = useState<ReturnedMeeting[]>([]);
+  const [meetingReturnNotes, setMeetingReturnNotes] = useState<Record<string, string>>({});
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [files, setFiles] = useState<Record<string, File | null>>({});
   const [reportFiles, setReportFiles] = useState<Record<string, File | null>>({});
@@ -33,20 +37,50 @@ export default function MyActionsPage() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace("/login"); return; }
 
-    // این RPC با هویت احراز‌شده، ارجاعات فعال و اقدامات برگشتیِ آخرین مسئول را برمی‌گرداند.
-    // بنابراین فهرست به سیاست خواندن مستقیم action_assignments در مرورگر وابسته نیست.
-    const { data: actions, error: actionError } = await supabase.rpc("get_my_assigned_actions");
+    // اقدام‌های فعال و برگشتی از RPC امن خوانده می‌شوند؛ جلسات برگشتیِ متعلق به
+    // همین کارشناس نیز جداگانه دریافت می‌شوند تا با اقدام‌های مستقل اشتباه نشوند.
+    const [{ data: actions, error: actionError }, { data: meetingData, error: meetingError }] = await Promise.all([
+      supabase.rpc("get_my_assigned_actions"),
+      supabase.from("meetings")
+        .select("id,subject,meeting_date,start_time,end_time,updated_at")
+        .eq("created_by", user.id)
+        .eq("status", "returned_for_revision")
+        .order("updated_at", { ascending: false }),
+    ]);
+
     if (actionError) {
       setError("دریافت اقدامات ارجاع‌شده ممکن نشد: " + actionError.message);
       setRows([]);
-      setAttachments([]);
-      setReturnNotes({});
-      setLoading(false);
-      return;
+    } else {
+      setRows((actions || []) as ActionRow[]);
+    }
+
+    if (meetingError) {
+      setError("دریافت جلسات برگشتی برای اصلاح ممکن نشد: " + meetingError.message);
+      setReturnedMeetings([]);
+      setMeetingReturnNotes({});
+    } else {
+      const meetingRows = (meetingData || []) as ReturnedMeeting[];
+      setReturnedMeetings(meetingRows);
+      const meetingIds = meetingRows.map((meeting) => meeting.id);
+      if (meetingIds.length) {
+        const { data: reviews, error: reviewError } = await supabase.from("meeting_reviews")
+          .select("meeting_id,reason,reviewed_at")
+          .in("meeting_id", meetingIds)
+          .eq("decision", "returned")
+          .order("reviewed_at", { ascending: false });
+        if (reviewError) setError("دریافت دلیل بازگشت جلسات ممکن نشد: " + reviewError.message);
+        const notes: Record<string, string> = {};
+        for (const review of (reviews || []) as MeetingReview[]) {
+          if (review.reason && !notes[review.meeting_id]) notes[review.meeting_id] = review.reason;
+        }
+        setMeetingReturnNotes(notes);
+      } else {
+        setMeetingReturnNotes({});
+      }
     }
 
     const actionRows = (actions || []) as ActionRow[];
-    setRows(actionRows);
     const ids = actionRows.map((action) => action.id);
 
     if (!ids.length) {
@@ -168,11 +202,47 @@ export default function MyActionsPage() {
     <main className="min-h-screen px-5 py-8">
       <div className="mx-auto max-w-5xl">
         <button onClick={() => router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← داشبورد</button>
-        <h1 className="mt-5 text-2xl font-black">اقدامات ارجاع‌شده به من</h1>
-        
-        
+        <h1 className="mt-5 text-2xl font-black">اقدامات و ارجاعات من</h1>
+
+        {!loading && returnedMeetings.length > 0 && (
+          <section className="mt-6 rounded-2xl border border-[#E9D4C7] bg-[#FFFCF8] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-black text-[#8D503A]">جلسات برگشتی برای اصلاح</h2>
+                <p className="mt-1 text-xs leading-6 text-[#818169]">درخواست‌های جلسه‌ای که برای اصلاح به ثبت‌کننده بازگردانده شده‌اند.</p>
+              </div>
+              <span className="rounded-full bg-[#FFF0E8] px-3 py-1 text-xs font-bold text-[#B85A3D]">{returnedMeetings.length.toLocaleString("fa-IR")} جلسه</span>
+            </div>
+            <div className="mt-4 space-y-3">
+              {returnedMeetings.map((meeting) => (
+                <article key={meeting.id} className="rounded-xl border border-[#E9D4C7] bg-white p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="break-words text-sm font-black text-[#1A3637]">{meeting.subject}</h3>
+                      <p className="mt-2 text-xs text-[#68756D]">
+                        {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(meeting.meeting_date + "T12:00:00Z"))}
+                        {" · "}
+                        {meeting.start_time.slice(0, 5)} تا {meeting.end_time?.slice(0, 5) || "پایان نامشخص"}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-[#FFF0E8] px-3 py-1.5 text-xs font-bold text-[#B85A3D]">نیازمند اصلاح</span>
+                  </div>
+                  {meetingReturnNotes[meeting.id] && (
+                    <div className="mt-3 rounded-lg bg-[#FFF8F3] p-3 text-xs leading-6 text-[#8D503A]">
+                      <span className="font-bold">دلیل بازگشت: </span>{meetingReturnNotes[meeting.id]}
+                    </div>
+                  )}
+                  <button type="button" onClick={() => router.push("/dashboard/meetings/" + meeting.id)} className="mt-4 min-h-11 rounded-xl bg-[#187A4F] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#126640] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2">
+                    مشاهده و اصلاح جلسه
+                  </button>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
         {loading ? <p className="py-12 text-center text-sm text-[#818169]">در حال بارگذاری…</p>
-          : rows.length === 0 ? <p className="mt-6 rounded-2xl border border-dashed p-10 text-center text-sm text-[#818169]">در حال حاضر اقدامی به شما ارجاع نشده است.</p>
+          : rows.length === 0 ? <p className="mt-6 rounded-2xl border border-dashed p-10 text-center text-sm text-[#818169]">در حال حاضر اقدام مستقلی به شما ارجاع نشده است.</p>
           : <div className="mt-6 space-y-5">{rows.map((action) => (
             <article key={action.id} className="rounded-2xl border border-[#1A3537]/10 bg-white p-6">
               <div className="flex flex-wrap justify-between gap-3"><h2 className="font-black">{action.title}</h2><span className="rounded-full bg-[#EEEFE3] px-3 py-1 text-xs font-bold text-[#17794F]">{states[action.status] || "وضعیت نامشخص"}</span></div>
