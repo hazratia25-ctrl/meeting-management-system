@@ -100,7 +100,7 @@ export function AgendaView({ events = [], date, defaultDate, onDateChange, days 
                         <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: eventColor(e.color, indexOf.get(e) ?? 0) }} />
                         <span className="flex min-w-0 flex-1 items-center gap-3">
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate whitespace-nowrap text-sm font-medium">{e.title}</span>
+                            <span className="flex min-w-0 items-center gap-1.5"><span className="block min-w-0 truncate whitespace-nowrap text-sm font-medium">{e.title}</span>{e.conflictWith?.length ? <span className="group/conflict relative inline-flex shrink-0" tabIndex={0} aria-label={`تداخل با ${e.conflictWith.join("، ")}`}><span className="inline-flex size-[18px] items-center justify-center rounded-full bg-[#DC2626] text-[12px] font-black leading-none text-white">!</span><span role="tooltip" className="pointer-events-none absolute bottom-full right-0 z-30 mb-2 hidden w-max max-w-64 rounded-lg bg-[#1A3637] px-3 py-2 text-[11px] font-medium leading-5 text-white shadow-xl group-hover/conflict:block group-focus/conflict:block">تداخل زمانی با: {e.conflictWith.join("، ")}</span></span> : null}</span>
                             {e.location && (
                               <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                                 <MapPin className="size-3" />
@@ -108,7 +108,7 @@ export function AgendaView({ events = [], date, defaultDate, onDateChange, days 
                               </span>
                             )}
                           </span>
-                          {e.statusLabel && <span style={{ color: e.color || "#475569", backgroundColor: `${e.color || "#475569"}14`, borderColor: `${e.color || "#475569"}40` }} className="relative left-9 inline-flex w-max shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-bold">{e.statusLabel}</span>}
+                          {e.statusLabel && <span style={{ color: typeof e.color === "string" ? e.color : "#475569", backgroundColor: `${typeof e.color === "string" ? e.color : "#475569"}14`, borderColor: `${typeof e.color === "string" ? e.color : "#475569"}40` }} className="relative left-9 inline-flex w-max shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-bold">{e.statusLabel}</span>}
                         </span>
                       </button>
                       {renderEventActions ? (
