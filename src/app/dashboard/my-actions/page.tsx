@@ -33,19 +33,11 @@ export default function MyActionsPage() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace("/login"); return; }
 
-    // آخرین ارجاع کاربر نیز بررسی می‌شود تا اقدامِ برگشت‌خورده برای اصلاح از پنل او حذف نشود.
-    const { data: assignments, error: assignmentError } = await supabase.from("action_assignments")
-      .select("action_id,assigned_at,is_current")
-      .eq("assignee_id", user.id)
-      .order("assigned_at", { ascending: false });
-    if (assignmentError) {
-      setError("دریافت ارجاعات ممکن نشد.");
-      setLoading(false);
-      return;
-    }
-
-    const ids = [...new Set((assignments || []).map((assignment) => assignment.action_id))];
-    if (!ids.length) {
+    // این RPC با هویت احراز‌شده، ارجاعات فعال و اقدامات برگشتیِ آخرین مسئول را برمی‌گرداند.
+    // بنابراین فهرست به سیاست خواندن مستقیم action_assignments در مرورگر وابسته نیست.
+    const { data: actions, error: actionError } = await supabase.rpc("get_my_assigned_actions");
+    if (actionError) {
+      setError("دریافت اقدامات ارجاع‌شده ممکن نشد: " + actionError.message);
       setRows([]);
       setAttachments([]);
       setReturnNotes({});
@@ -53,36 +45,40 @@ export default function MyActionsPage() {
       return;
     }
 
-    const [{ data: actions, error: actionError }, { data: filesData, error: filesError }] = await Promise.all([
-      supabase.from("actions").select("id,meeting_id,title,description,due_at,priority,status")
-        .in("id", ids).order("due_at", { ascending: true, nullsFirst: false }),
-      supabase.from("file_attachments").select("id,action_id,object_path,original_name,mime_type,file_size_bytes")
-        .in("action_id", ids).order("created_at", { ascending: false }),
-    ]);
-
-    if (actionError) setError("دریافت اطلاعات اقدامات ممکن نشد.");
-    if (filesError) setError("دریافت فهرست فایل‌های پیوست ممکن نشد.");
     const actionRows = (actions || []) as ActionRow[];
     setRows(actionRows);
+    const ids = actionRows.map((action) => action.id);
+
+    if (!ids.length) {
+      setAttachments([]);
+      setReturnNotes({});
+      setLoading(false);
+      return;
+    }
+
+    const [{ data: filesData, error: filesError }, { data: returnedReports, error: reportsError }] = await Promise.all([
+      supabase.from("file_attachments")
+        .select("id,action_id,object_path,original_name,mime_type,file_size_bytes")
+        .in("action_id", ids)
+        .order("created_at", { ascending: false }),
+      supabase.from("action_reports")
+        .select("action_id,review_reason,reviewed_at")
+        .in("action_id", ids)
+        .eq("review_status", "returned")
+        .order("reviewed_at", { ascending: false }),
+    ]);
+
+    if (filesError) setError("دریافت فهرست فایل‌های پیوست ممکن نشد: " + filesError.message);
+    if (reportsError) setError("دریافت توضیحات بازگشت اقدامات ممکن نشد: " + reportsError.message);
     setAttachments((filesData || []) as Attachment[]);
 
-    const returnedIds = actionRows.filter((action) => action.status === "returned").map((action) => action.id);
-    if (returnedIds.length) {
-      const { data: returnedReports } = await supabase.from("action_reports")
-        .select("action_id,review_reason,reviewed_at")
-        .in("action_id", returnedIds)
-        .eq("review_status", "returned")
-        .order("reviewed_at", { ascending: false });
-      const notes: Record<string, string> = {};
-      for (const report of returnedReports || []) {
-        if (report.review_reason && !notes[report.action_id]) notes[report.action_id] = report.review_reason;
-      }
-      setReturnNotes(notes);
-    } else {
-      setReturnNotes({});
+    const notes: Record<string, string> = {};
+    for (const report of returnedReports || []) {
+      if (report.review_reason && !notes[report.action_id]) notes[report.action_id] = report.review_reason;
     }
+    setReturnNotes(notes);
     setLoading(false);
-  }, [router]);
+  }, [router, setError]);
 
   useEffect(() => { void load(); }, [load]);
   useRealtimeRefresh(LIVE_TABLES, load);
