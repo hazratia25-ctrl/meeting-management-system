@@ -44,8 +44,8 @@ export default function MyActionsPage() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace("/login"); return; }
 
-    // اقدام‌های فعال و برگشتی از RPC امن خوانده می‌شوند؛ جلسات برگشتیِ متعلق به
-    // همین کارشناس نیز جداگانه دریافت می‌شوند تا با اقدام‌های مستقل اشتباه نشوند.
+    // اقدام‌های تخصیص‌یافته به کاربر از RPC امن خوانده می‌شوند؛ جلسات برگشتیِ ثبت‌شده
+    // توسط همین کاربر نیز جداگانه نمایش داده می‌شوند تا با اقدام‌های مستقل اشتباه نشوند.
     const [{ data: actions, error: actionError }, { data: meetingData, error: meetingError }] = await Promise.all([
       supabase.rpc("get_my_assigned_actions"),
       supabase.from("meetings")
