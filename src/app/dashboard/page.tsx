@@ -155,7 +155,7 @@ export default function DashboardPage() {
   const trendSeries = useMemo(() => {
     const now = Date.now();
     // تعریف «در انتظار بررسی» با آمار کارت مدیریتی و RPC یکسان نگه داشته شده است.
-    const pendingStatuses = new Set(["pending_approval", "returned_for_revision"]);
+    const pendingStatuses = new Set(["pending_approval", "returned_for_revision", "revision_submitted"]);
     return {
       meetings: monthSeries.map((month) => month.count),
       pending: monthSeries.map((month) => chartMeetings.filter((item) => item.meeting_date.slice(0, 7) === month.key && pendingStatuses.has(item.status)).length),
