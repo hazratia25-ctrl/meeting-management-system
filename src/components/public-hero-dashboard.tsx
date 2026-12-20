@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { getMeetingStatusColor } from "@/lib/calendar-utils";
 import { ArrowLeft, CalendarDays, CalendarClock } from "lucide-react";
 import Marquee from "@/components/marquee";
 
@@ -43,10 +44,8 @@ function statusLabel(status: string) {
     : status === "completed" ? "برگزارشده" : "برنامه‌ریزی‌شده";
 }
 function statusClasses(status: string) {
-  return status === "in_progress" ? "border-[#B9DCC5] bg-[#E7F4EA] text-[#187A4F]"
-    : status === "postponed" ? "border-[#F2CFC4] bg-[#FFF0EA] text-[#C45A3C]"
-    : status === "completed" ? "border-[#DDE3E0] bg-[#F0F3F1] text-[#68756D]"
-    : "border-[#D7E3F3] bg-[#EEF4FC] text-[#426B9A]";
+  const color = getMeetingStatusColor(status);
+  return `border-[${color}] bg-white text-[${color}]`;
 }
 
 export default function PublicHeroDashboard() {
