@@ -1,5 +1,6 @@
 "use client";
 
+import { getMeetingStatusColor } from "@/lib/calendar-utils";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
@@ -62,20 +63,7 @@ export default function MonthlyJalaliCalendar({
     return () => { active = false; };
   }, [cursor, refreshKey, supabase]);
 
-  const meetingStatusColors: Record<string, string> = {
-    pending_approval: "#D69E2E",
-    submitted_for_review: "#D69E2E",
-    returned_for_revision: "#E87945",
-    returned: "#E87945",
-    scheduled: "#187A4F",
-    in_progress: "#2878C7",
-    completed: "#64748B",
-    in_follow_up: "#8B5CF6",
-    closed: "#1A3637",
-    rejected: "#C94B43",
-    cancelled: "#C94B43",
-    postponed: "#A66B36",
-  };
+
   const meetingStatusesByDate = useMemo(() => {
     const grouped = new Map<string, string[]>();
     for (const meeting of meetingMarkers) {
@@ -193,7 +181,7 @@ export default function MonthlyJalaliCalendar({
                   <span className="absolute bottom-1 flex items-center justify-center gap-[3px]" aria-hidden="true">
                     {item.holiday && <span className="h-1 w-1 rounded-full bg-[#C94B43] ring-1 ring-white/80" />}
                     {(meetingStatusesByDate.get(item.key) ?? []).map((status, index) => (
-                      <span key={`${status}-${index}`} title={status} className="h-1 w-1 rounded-full ring-1 ring-white/80" style={{ backgroundColor: meetingStatusColors[status] ?? "#187A4F" }} />
+                      <span key={`${status}-${index}`} title={status} className="h-1 w-1 rounded-full ring-1 ring-white/80" style={{ backgroundColor: getMeetingStatusColor(status) }} />
                     ))}
                   </span>
                 )}
