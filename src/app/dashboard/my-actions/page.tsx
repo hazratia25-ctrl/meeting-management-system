@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { FileUpload } from "@/components/ui/file-upload";
 import JalaliDatePicker from "@/components/jalali-date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
-import { BarChart3, CalendarDays, ChevronDown, CircleHelp, ClipboardCheck, FileText, History, MapPin, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { CalendarDays, CircleHelp, ClipboardCheck, FileText, History, MapPin, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { Timeline, type TimelineItem } from "@/components/ui/timeline";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 
@@ -19,8 +19,6 @@ type ReturnedMeeting = { id: string; subject: string; meeting_date: string; star
 type MeetingEditDraft = { subject: string; meeting_date: string; start_time: string; end_time: string; location: string; description: string; is_public: boolean; guest_names: string[] };
 type MeetingReview = { meeting_id: string; reason: string | null; reviewed_at: string };
 type MeetingStatusEvent = { meeting_id: string; old_status: string | null; new_status: string; changed_by: string | null; changed_by_name: string | null; reason: string | null; changed_at: string };
-type RevisionTimeline = { label: string; items: TimelineItem[] };
-
 function buildMeetingRevisionTimeline(createdAt: string, events: MeetingStatusEvent[]): TimelineItem[] {
   const ordered = [...events].sort((a, b) => new Date(a.changed_at).getTime() - new Date(b.changed_at).getTime());
   let revisionNumber = 0;
