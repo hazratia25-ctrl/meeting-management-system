@@ -19,7 +19,7 @@ type ReturnedMeeting = { id: string; subject: string; meeting_date: string; star
 type MeetingEditDraft = { subject: string; meeting_date: string; start_time: string; end_time: string; location: string; description: string; is_public: boolean; guest_names: string[] };
 type MeetingReview = { meeting_id: string; reason: string | null; reviewed_at: string };
 type MeetingStatusEvent = { meeting_id: string; old_status: string | null; new_status: string; reason: string | null; changed_at: string };
-type ActionAssignmentEvent = { action_id: string; assigned_at: string; ended_at: string | null; is_current: boolean };
+type ActionAssignmentEvent = { action_id: string; assignee_id: string; assigned_at: string; ended_at: string | null; is_current: boolean };
 type ActionReportEvent = { action_id: string; report_text: string; progress_percent: number | null; review_status: string; review_reason: string | null; submitted_at: string; reviewed_at: string | null };
 type Attachment = { id: string; action_id: string | null; object_path: string; original_name: string; mime_type: string | null; file_size_bytes: number | null };
 const states: Record<string, string> = { assigned: "ارجاع‌شده", in_progress: "در حال انجام", returned: "برگشت برای اصلاح", submitted_for_review: "در انتظار تأیید نهایی", completed: "تکمیل‌شده" };
@@ -132,7 +132,7 @@ export default function MyActionsPage() {
         .in("action_id", ids)
         .order("submitted_at", { ascending: true }),
       supabase.from("action_assignments")
-        .select("action_id,assigned_at,ended_at,is_current")
+        .select("action_id,assignee_id,assigned_at,ended_at,is_current")
         .in("action_id", ids)
         .order("assigned_at", { ascending: true }),
     ]);
@@ -158,7 +158,7 @@ export default function MyActionsPage() {
       for (const assignment of assignments.filter((item) => item.action_id === action.id)) {
         events.push({
           date: new Date(assignment.assigned_at),
-          title: "اقدام به شما ارجاع شد",
+          title: assignment.assignee_id === user.id ? "اقدام به شما ارجاع شد" : "اقدام به کاربر دیگری ارجاع شد",
           description: assignment.is_current ? "این ارجاع فعال است." : "این مرحله از ارجاع پایان یافته است.",
         });
         if (assignment.ended_at) {
@@ -538,7 +538,7 @@ export default function MyActionsPage() {
                 aria-label="بستن پنجره اصلاح"
                 disabled={busy === "meeting-" + editingMeeting.id}
                 onClick={() => setEditingMeeting(null)}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DCE5DE] bg-white text-[#52645D] transition hover:bg-[#F0F5F1] disabled:opacity-50"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DCE5DE] bg-white text-[#52645D] transition hover:bg-[#F0F5F1] disabled:opacity-50"
               >
                 <X size={18} />
               </button>
@@ -565,7 +565,7 @@ export default function MyActionsPage() {
                         maxLength={300}
                         value={meetingEdit.subject}
                         onChange={(event) => setMeetingEdit((current) => ({ ...current, subject: event.target.value }))}
-                        className="mt-2 min-h-11 w-full rounded-xl border border-[#DCE5DE] bg-white px-3 py-2.5 text-sm font-normal text-[#1A3637] outline-none transition focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10"
+                        className="mt-2 min-h-11 w-full rounded-xl border border-[#DCE5DE] bg-white px-3 py-2.5 text-base font-normal text-[#1A3637] outline-none transition focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10 sm:text-sm"
                       />
                     </label>
                     <label className="block text-sm font-bold text-[#344C3D]">
@@ -575,7 +575,7 @@ export default function MyActionsPage() {
                         value={meetingEdit.location}
                         onChange={(event) => setMeetingEdit((current) => ({ ...current, location: event.target.value }))}
                         placeholder="مکان جلسه"
-                        className="mt-2 min-h-11 w-full rounded-xl border border-[#DCE5DE] bg-white px-3 py-2.5 text-sm font-normal text-[#1A3637] outline-none transition focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10"
+                        className="mt-2 min-h-11 w-full rounded-xl border border-[#DCE5DE] bg-white px-3 py-2.5 text-base font-normal text-[#1A3637] outline-none transition focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10 sm:text-sm"
                       />
                     </label>
                     <div className="text-sm font-bold text-[#344C3D]">
@@ -599,7 +599,7 @@ export default function MyActionsPage() {
                         value={meetingEdit.description}
                         onChange={(event) => setMeetingEdit((current) => ({ ...current, description: event.target.value }))}
                         placeholder="توضیحات تکمیلی جلسه"
-                        className="mt-2 min-h-24 w-full rounded-xl border border-[#DCE5DE] bg-white px-3 py-2.5 text-sm font-normal leading-7 text-[#1A3637] outline-none transition focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10"
+                        className="mt-2 min-h-24 w-full rounded-xl border border-[#DCE5DE] bg-white px-3 py-2.5 text-base font-normal leading-7 text-[#1A3637] outline-none transition focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10 sm:text-sm"
                       />
                     </label>
                   </div>
@@ -611,7 +611,7 @@ export default function MyActionsPage() {
                         type="button"
                         onClick={() => setMeetingEdit((current) => ({ ...current, guest_names: [...current.guest_names, ""] }))}
                         disabled={meetingEdit.guest_names.length >= 30}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#CFE0D3] bg-white px-3 text-xs font-bold text-[#187A4F] transition hover:bg-[#F1F7F2] disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#CFE0D3] bg-white px-3 text-xs font-bold text-[#187A4F] transition hover:bg-[#F1F7F2] disabled:opacity-50"
                       >
                         <Plus size={14} /> افزودن مهمان
                       </button>
@@ -625,14 +625,14 @@ export default function MyActionsPage() {
                             aria-label={"نام مهمان " + (index + 1)}
                             onChange={(event) => setMeetingEdit((current) => ({ ...current, guest_names: current.guest_names.map((name, i) => i === index ? event.target.value : name) }))}
                             placeholder={"نام مهمان " + (index + 1)}
-                            className="min-h-10 min-w-0 flex-1 rounded-lg border border-[#DCE5DE] bg-white px-3 py-2 text-sm outline-none transition focus:border-[#187A4F] focus:ring-2 focus:ring-[#187A4F]/10"
+                            className="min-h-11 min-w-0 flex-1 rounded-lg border border-[#DCE5DE] bg-white px-3 py-2 text-base outline-none transition focus:border-[#187A4F] focus:ring-2 focus:ring-[#187A4F]/10 sm:text-sm"
                           />
                           {meetingEdit.guest_names.length > 1 && (
                             <button
                               type="button"
                               aria-label={"حذف مهمان " + (index + 1)}
                               onClick={() => setMeetingEdit((current) => ({ ...current, guest_names: current.guest_names.filter((_, i) => i !== index) }))}
-                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#F2D2C8] text-[#C34D32] transition hover:bg-[#FFF1EB]"
+                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#F2D2C8] text-[#C34D32] transition hover:bg-[#FFF1EB]"
                             >
                               <Trash2 size={15} />
                             </button>
