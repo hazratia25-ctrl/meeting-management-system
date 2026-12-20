@@ -10,14 +10,14 @@ import { Combobox } from "@/components/ui/combobox";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { AgendaView } from "@/components/calendar/agenda-view";
 import { CalendarProvider } from "@/components/calendar/calendar-core";
-import { zonedDate, formatTime, startOfJalaliWeek, getMeetingStatusColor } from "@/lib/calendar-utils";
+import { zonedDate, formatTime, startOfJalaliWeek, getMeetingStatusColor, getMeetingOverlapTitles } from "@/lib/calendar-utils";
 import { deleteMeetingWithAttachments } from "@/lib/meeting-deletion";
 import MeetingRowActions from "@/components/dashboard/meeting-row-actions";
 
 const LIVE_TABLES = ["meetings", "meeting_guests", "meeting_status_history"] as const;
 
  type Meeting = { id: string; meeting_date: string; start_time: string; end_time: string | null; subject: string; location: string | null; status: string; description: string | null; is_public: boolean };
-type MeetingTableRow = Meeting & { status_label: string; meeting_date_label: string; delete_label: string };
+type MeetingTableRow = Meeting & { status_label: string; meeting_date_label: string; delete_label: string; conflict_with: string[] };
 const labels: Record<string, string> = {
   pending_approval: "در انتظار تأیید",
   returned_for_revision: "نیازمند اصلاح",
@@ -92,12 +92,15 @@ export default function MeetingListPage() {
   const selectedOption = filter === "all" ? "همه جلسات" : labels[filter] || "همه جلسات";
   const visible = useMemo(() => filter === "all" ? rows : rows.filter((meeting) => meeting.status === filter), [rows, filter]);
 
+  const meetingConflicts = useMemo(() => getMeetingOverlapTitles(rows), [rows]);
+
   const displayRows = useMemo<MeetingTableRow[]>(() => visible.map((meeting) => ({
     ...meeting,
     status_label: labels[meeting.status] || "وضعیت نامشخص",
     delete_label: "حذف",
+    conflict_with: meetingConflicts.get(meeting.id) || [],
     meeting_date_label: new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(meeting.meeting_date + "T12:00:00Z")),
-  })), [visible]);
+  })), [visible, meetingConflicts]);
 
   const agendaEvents = useMemo(() => visible.map((meeting) => {
     const [year, month, day] = meeting.meeting_date.split("-").map(Number);
@@ -116,8 +119,9 @@ export default function MeetingListPage() {
       timeLabel: meeting.end_time ? `${formatTime(start, "Asia/Tehran")} تا ${formatTime(end, "Asia/Tehran")}` : `${formatTime(start, "Asia/Tehran")} · پایان نامشخص`,
       location: meeting.location || undefined,
       color: getMeetingStatusColor(meeting.status),
+      conflictWith: meetingConflicts.get(meeting.id) || [],
     };
-  }), [visible]);
+  }), [visible, meetingConflicts]);
 
   const agendaStart = useMemo(() => {
     const parts = new Intl.DateTimeFormat("en-CA", {
@@ -137,7 +141,7 @@ export default function MeetingListPage() {
       key: "subject",
       header: "موضوع جلسه",
       sortable: true,
-      cell: (meeting) => <span className="font-bold text-[#1A3537]">{meeting.subject}</span>,
+      cell: (meeting) => <span className="flex items-center gap-2 font-bold text-[#1A3537]"><span>{meeting.subject}</span>{meeting.conflict_with.length ? <span className="group/conflict relative inline-flex shrink-0" tabIndex={0} aria-label={`تداخل با ${meeting.conflict_with.join("، ")}`}><span className="inline-flex size-[18px] items-center justify-center rounded-full bg-[#DC2626] text-[12px] font-black leading-none text-white">!</span><span role="tooltip" className="pointer-events-none absolute bottom-full right-0 z-30 mb-2 hidden w-max max-w-64 rounded-lg bg-[#1A3637] px-3 py-2 text-[11px] font-medium leading-5 text-white shadow-xl group-hover/conflict:block group-focus/conflict:block">تداخل زمانی با: {meeting.conflict_with.join("، ")}</span></span> : null}</span>,
     },
     {
       key: "location",
