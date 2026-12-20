@@ -509,33 +509,6 @@ export default function MyActionsPage() {
             </article>
           ))}</div></section>}
       </div>
-              {action.status === "returned" && (
-                <div className="mt-4 rounded-xl border border-[#E9D4C7] bg-[#FFF8F3] p-4 text-sm leading-7 text-[#8D503A]">
-                  <p className="font-bold">این اقدام از سوی کارشناس مسئول برای اصلاح بازگردانده شده است.</p>
-                  {returnNotes[action.id] && <p className="mt-1 text-xs leading-6">دلیل بازگشت: {returnNotes[action.id]}</p>}
-                </div>
-              )}
-              <div className="mt-3 flex flex-wrap gap-4 text-xs text-[#818169]"><span>اولویت: {priorities[action.priority] || "نامشخص"}</span>{action.due_at && <span>مهلت: {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeZone: "Asia/Tehran" }).format(new Date(action.due_at))}</span>}</div>
-
-              <section className="mt-5 border-t border-[#1A3537]/10 pt-5">
-                <h3 className="text-sm font-bold">فایل‌های پشتیبان</h3>
-                <div className="mt-3 space-y-2">
-                  {attachments.filter((item) => item.action_id === action.id).map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#FFFAF0] px-3 py-2 text-xs"><span className="min-w-0 break-all">{item.original_name}</span><button type="button" onClick={() => void downloadAttachment(item)} className="shrink-0 font-bold text-[#17794F]">دریافت امن فایل</button></div>)}
-                  {!attachments.some((item) => item.action_id === action.id) && <p className="text-xs text-[#818169]">فایلی برای این اقدام ثبت نشده است.</p>}
-                </div>
-                {action.status !== "completed" && <div className="mt-3 flex flex-wrap items-center gap-3"><div className="min-w-0 flex-1"><FileUpload accept="application/pdf,image/jpeg,image/png,image/webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt" maxSize={25 * 1024 * 1024} id={`action-file-${action.id}`} onValueChange={(selected) => setFiles((current) => ({ ...current, [action.id]: selected?.[0]?.error ? null : selected?.[0]?.file || null }))} /></div><button type="button" disabled={busy === "file-" + action.id} onClick={() => void uploadAttachment(action.id)} className="rounded-lg border border-[#17794F]/30 px-3 py-2 text-xs font-bold text-[#17794F] disabled:opacity-50">{busy === "file-" + action.id ? "در حال بارگذاری…" : "پیوست فایل"}</button></div>}
-              </section>
-
-              {![ "completed", "submitted_for_review" ].includes(action.status) && <form onSubmit={(event) => void submit(event, action.id)} className="mt-5 border-t border-[#1A3537]/10 pt-5">
-                <h3 className="text-sm font-bold">ثبت گزارش پیشرفت</h3>
-                <textarea required rows={3} value={reports[action.id]?.text || ""} onChange={(event) => setReports((current) => ({ ...current, [action.id]: { text: event.target.value, progress: current[action.id]?.progress || "0" } }))} placeholder="شرح اقدامات انجام‌شده و موانع احتمالی…" className="mt-3 w-full rounded-xl border border-[#1A3537]/15 px-4 py-3 text-sm" />
-                <label className="mt-3 block text-sm font-bold">درصد پیشرفت<input required type="number" min="0" max="100" value={reports[action.id]?.progress ?? "0"} onChange={(event) => setReports((current) => ({ ...current, [action.id]: { text: current[action.id]?.text || "", progress: event.target.value } }))} className="mt-2 w-32 rounded-xl border border-[#1A3537]/15 px-3 py-2 font-normal" /></label>
-                <label className="mt-3 block text-sm font-bold">فایل پشتیبان گزارش<div className="mt-2"><FileUpload accept="application/pdf,image/jpeg,image/png,image/webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt" maxSize={25 * 1024 * 1024} id={`report-file-${action.id}`} onValueChange={(selected) => setReportFiles((current) => ({ ...current, [action.id]: selected?.[0]?.file || null }))} /></div></label>
-                <button disabled={busy === action.id} className="mt-4 rounded-xl bg-[#17794F] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{busy === action.id ? "در حال ارسال…" : "ارسال گزارش برای بررسی"}</button>
-              </form>}
-            </article>
-          ))}</div>}
-      </div>
 
       {editingMeeting && (
         <div
