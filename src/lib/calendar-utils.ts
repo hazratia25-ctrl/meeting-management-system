@@ -406,3 +406,23 @@ export const meetingStatusColors: Record<string, string> = {
 export function getMeetingStatusColor(status: string): string {
   return meetingStatusColors[status] ?? "#475569";
 }
+
+
+export type MeetingOverlapRecord = { id: string; subject: string; meeting_date: string; start_time: string; end_time: string | null };
+/** Returns the titles of meetings whose time intervals overlap each meeting. */
+export function getMeetingOverlapTitles<T extends MeetingOverlapRecord>(meetings: T[]): Map<string, string[]> {
+  const result = new Map<string, string[]>();
+  const minutes = (value: string) => { const [h, m] = value.slice(0, 5).split(":").map(Number); return h * 60 + (m || 0); };
+  const intervals = meetings.map((meeting) => {
+    const start = minutes(meeting.start_time);
+    let end = meeting.end_time ? minutes(meeting.end_time) : start + 60;
+    if (end <= start) end += 1440;
+    return { meeting, start, end };
+  });
+  for (let i = 0; i < intervals.length; i++) {
+    const current = intervals[i];
+    const conflicts = intervals.filter((other, j) => j !== i && other.meeting.meeting_date === current.meeting.meeting_date && current.start < other.end && current.end > other.start);
+    if (conflicts.length) result.set(current.meeting.id, conflicts.map(({ meeting }) => meeting.subject));
+  }
+  return result;
+}
