@@ -21,6 +21,7 @@ type MeetingTableRow = Meeting & { status_label: string; meeting_date_label: str
 const labels: Record<string, string> = {
   pending_approval: "در انتظار تأیید",
   returned_for_revision: "نیازمند اصلاح",
+  revision_submitted: "اصلاح‌شده؛ آماده بررسی",
   scheduled: "برنامه‌ریزی‌شده",
   in_progress: "در حال برگزاری",
   completed: "برگزارشده",
