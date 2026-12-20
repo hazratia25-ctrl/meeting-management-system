@@ -7,8 +7,10 @@ import { createClient } from "@/lib/supabase/client";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { Timeline, type TimelineItem } from "@/components/ui/timeline";
 import {
+  BarChart3,
   CalendarDays,
   Check,
+  ChevronDown,
   CircleHelp,
   Clock3,
   FileText,
@@ -55,8 +57,15 @@ type MeetingStatusEvent = {
   meeting_id: string;
   old_status: string | null;
   new_status: string;
+  changed_by: string | null;
+  changed_by_name: string | null;
   reason: string | null;
   changed_at: string;
+};
+
+type RevisionTimeline = {
+  label: string;
+  items: TimelineItem[];
 };
 
 type RevisionChange = {
@@ -134,24 +143,66 @@ function formatRevisionValue(field: string, value: string | null) {
   return value;
 }
 
-function buildMeetingTimeline(meeting: Meeting, events: MeetingStatusEvent[]): TimelineItem[] {
-  const items: TimelineItem[] = [
-    {
-      date: new Date(meeting.created_at),
-      title: "درخواست جلسه ثبت شد",
-      description: "اطلاعات اولیه درخواست در سامانه ثبت شد.",
-    },
-  ];
+function buildMeetingRevisionTimelines(meeting: Meeting, events: MeetingStatusEvent[]): RevisionTimeline[] {
+  const ordered = [...events].sort((a, b) => new Date(a.changed_at).getTime() - new Date(b.changed_at).getTime());
+  const returnEvents = ordered.filter((event) => event.new_status === "returned_for_revision");
 
-  for (const event of events) {
-    items.push({
+  const toTimelineItem = (event: MeetingStatusEvent): TimelineItem => {
+    const isReturned = event.new_status === "returned_for_revision";
+    const isResubmitted = event.new_status === "revision_submitted";
+    const actorName = event.changed_by_name || "نامشخص";
+    const actorLabel = isReturned
+      ? `ارجاع‌دهنده: ${actorName}`
+      : isResubmitted
+        ? `اصلاح‌کننده: ${actorName}`
+        : `ثبت‌کننده رویداد: ${actorName}`;
+    const reason = event.reason && event.reason !== "ثبت اصلاحات و ارسال مجدد درخواست برای بررسی"
+      ? `دلیل: ${event.reason}`
+      : "";
+    const description = [actorLabel, reason].filter(Boolean).join(" · ");
+
+    return {
       date: new Date(event.changed_at),
-      title: statusTimelineLabels[event.new_status] || statuses[event.new_status] || "وضعیت درخواست تغییر کرد",
-      description: event.reason || undefined,
-    });
+      title: isReturned
+        ? "درخواست برای اصلاح بازگردانده شد"
+        : isResubmitted
+          ? "اصلاحات ثبت و درخواست برای بررسی مجدد ارسال شد"
+          : statusTimelineLabels[event.new_status] || statuses[event.new_status] || "وضعیت درخواست تغییر کرد",
+      description,
+    };
+  };
+
+  if (returnEvents.length === 0) {
+    return [{
+      label: "خط زمان ثبت و بررسی درخواست",
+      items: [
+        {
+          date: new Date(meeting.created_at),
+          title: "درخواست جلسه ثبت شد",
+          description: "اطلاعات اولیه درخواست در سامانه ثبت شد.",
+        },
+        ...ordered.map(toTimelineItem),
+      ],
+    }];
   }
 
-  return items;
+  return returnEvents.map((returnEvent, index) => {
+    const start = new Date(returnEvent.changed_at).getTime();
+    const nextReturnAt = returnEvents[index + 1]
+      ? new Date(returnEvents[index + 1].changed_at).getTime()
+      : Number.POSITIVE_INFINITY;
+    const cycleEvents = ordered.filter((event) => {
+      const timestamp = new Date(event.changed_at).getTime();
+      return timestamp >= start && timestamp < nextReturnAt;
+    });
+
+    return {
+      label: `چرخه اصلاح ${(index + 1).toLocaleString("fa-IR")}`,
+      items: cycleEvents.map(toTimelineItem),
+    };
+  });
+}
+
 }
 
 export default function MeetingReviewsPage() {
@@ -165,6 +216,7 @@ export default function MeetingReviewsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [showStats, setShowStats] = useState(false);
   const { setError, setMessage } = useAlertMessages();
 
   const load = useCallback(async () => {
@@ -222,10 +274,9 @@ export default function MeetingReviewsPage() {
         .select("meeting_id,decision,reason,reviewed_at")
         .in("meeting_id", ids)
         .order("reviewed_at", { ascending: false }),
-      supabase.from("meeting_status_history")
-        .select("meeting_id,old_status,new_status,reason,changed_at")
-        .in("meeting_id", ids)
-        .order("changed_at", { ascending: true }),
+      supabase.rpc("get_meeting_status_history_with_actors", {
+        p_meeting_ids: ids,
+      }),
     ]);
 
     if (guestResult.error) setError("دریافت اطلاعات مهمانان برخی درخواست‌ها ممکن نشد.");
@@ -321,21 +372,33 @@ export default function MeetingReviewsPage() {
                 <ShieldCheck size={23} strokeWidth={1.8} aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-bold text-[#187A4F]">گردش‌کار و کنترل درخواست‌ها</p>
-                <h1 className="mt-1 text-xl font-black tracking-tight sm:text-2xl">بررسی درخواست‌های جلسه</h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label="راهنمای بررسی درخواست‌های جلسه"
+                    aria-expanded={helpOpen}
+                    aria-controls="meeting-review-help"
+                    onClick={() => setHelpOpen((open) => !open)}
+                    className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#DCE5DE] bg-white text-[#187A4F] transition-colors duration-200 hover:bg-[#F2F7F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 motion-reduce:transition-none"
+                  >
+                    <CircleHelp size={19} aria-hidden="true" />
+                  </button>
+                  <h1 className="text-xl font-black tracking-tight sm:text-2xl">بررسی درخواست‌های جلسه</h1>
+                </div>
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <button
                 type="button"
-                aria-label="راهنمای بررسی درخواست‌های جلسه"
-                aria-expanded={helpOpen}
-                aria-controls="meeting-review-help"
-                onClick={() => setHelpOpen((open) => !open)}
-                className="flex size-11 items-center justify-center rounded-xl border border-[#DCE5DE] bg-white text-[#187A4F] transition-colors duration-200 hover:bg-[#F2F7F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 motion-reduce:transition-none"
+                onClick={() => setShowStats((visible) => !visible)}
+                aria-expanded={showStats}
+                aria-controls="meeting-review-stats"
+                className="inline-flex h-11 min-h-11 items-center justify-center gap-2 rounded-xl border border-[#1A3637] bg-transparent px-4 text-xs font-semibold text-[#1A3637] transition-[transform,box-shadow,background-color,border-color] duration-300 hover:-translate-y-0.5 hover:bg-[#F7FAF7] hover:shadow-[0_8px_18px_rgba(26,54,55,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3637] focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none"
               >
-                <CircleHelp size={20} aria-hidden="true" />
+                <BarChart3 size={16} aria-hidden="true" />
+                آمار
+                <ChevronDown size={14} aria-hidden="true" className={`transition-transform duration-200 ${showStats ? "rotate-180" : ""}`} />
               </button>
               <button
                 type="button"
@@ -356,23 +419,31 @@ export default function MeetingReviewsPage() {
           )}
         </header>
 
-        <section aria-label="خلاصه درخواست‌ها" className="grid gap-3 sm:grid-cols-3">
-          {[
-            { label: "در انتظار تأیید", value: pendingCount, tone: "amber", icon: <Clock3 size={18} aria-hidden="true" /> },
-            { label: "برگشت برای اصلاح", value: returnedCount, tone: "coral", icon: <RotateCcw size={18} aria-hidden="true" /> },
-            { label: "اصلاح‌شده؛ آماده بررسی", value: correctedCount, tone: "green", icon: <Check size={18} aria-hidden="true" /> },
-          ].map((item) => (
-            <article key={item.label} className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-[#E1E9E2] bg-white px-4 py-3.5 shadow-[0_4px_18px_rgba(26,54,55,0.025)]">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#68756D]">{item.label}</p>
-                <p className="mt-1 text-xl font-black tabular-nums text-[#1A3637]">{item.value.toLocaleString("fa-IR")}</p>
-              </div>
-              <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${item.tone === "amber" ? "bg-amber-50 text-amber-700" : item.tone === "coral" ? "bg-[#FFF0EA] text-[#C45C3C]" : "bg-[#EAF3ED] text-[#187A4F]"}`}>
-                {item.icon}
-              </span>
-            </article>
-          ))}
-        </section>
+        {showStats && (
+          <section id="meeting-review-stats" aria-label="خلاصه درخواست‌ها" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              { label: "کل درخواست‌ها", value: meetings.length, tone: "ink", icon: <FileText size={18} aria-hidden="true" /> },
+              { label: "در انتظار تأیید", value: pendingCount, tone: "amber", icon: <Clock3 size={18} aria-hidden="true" /> },
+              { label: "برگشت برای اصلاح", value: returnedCount, tone: "coral", icon: <RotateCcw size={18} aria-hidden="true" /> },
+              { label: "اصلاح‌شده؛ آماده بررسی", value: correctedCount, tone: "green", icon: <Check size={18} aria-hidden="true" /> },
+            ].map((item) => (
+              <article key={item.label} className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-[#E1E9E2] bg-white px-4 py-3.5 shadow-[0_4px_18px_rgba(26,54,55,0.025)]">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#68756D]">{item.label}</p>
+                  <p className="mt-1 text-xl font-black tabular-nums text-[#1A3637]">{item.value.toLocaleString("fa-IR")}</p>
+                </div>
+                <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
+                  item.tone === "amber" ? "bg-amber-50 text-amber-700"
+                    : item.tone === "coral" ? "bg-[#FFF0EA] text-[#C45C3C]"
+                      : item.tone === "green" ? "bg-[#EAF3ED] text-[#187A4F]"
+                        : "bg-[#EAF0F0] text-[#315B5D]"
+                }`}>
+                  {item.icon}
+                </span>
+              </article>
+            ))}
+          </section>
+        )}
 
         {loading ? (
           <div className="rounded-2xl border border-[#E3EBE4] bg-white px-5 py-14 text-center text-sm text-[#818169]">
@@ -388,7 +459,7 @@ export default function MeetingReviewsPage() {
           <section aria-label="درخواست‌های قابل بررسی" className="space-y-4">
             {meetings.map((meeting) => {
               const meetingGuests = guests.filter((guest) => guest.meeting_id === meeting.id);
-              const timelineItems = buildMeetingTimeline(meeting, statusHistory[meeting.id] || []);
+              const revisionTimelines = buildMeetingRevisionTimelines(meeting, statusHistory[meeting.id] || []);
               const changes = revisionChanges[meeting.id] || [];
               const isCorrected = meeting.status === "revision_submitted";
 
@@ -562,9 +633,13 @@ export default function MeetingReviewsPage() {
                       </button>
                     </div>
 
-                    <div className="mt-4">
-                      <h3 className="mb-3 text-xs font-black text-[#344C3D]">خط زمان گردش درخواست</h3>
-                      <Timeline items={timelineItems} activeIndex={timelineItems.length - 1} />
+                    <div className="mt-4 space-y-4">
+                      {revisionTimelines.map((timeline, index) => (
+                        <section key={meeting.id + "-revision-" + index} className="rounded-xl border border-[#E7EEE8] bg-white p-3 sm:p-4">
+                          <h3 className="mb-3 text-xs font-black text-[#344C3D]">{timeline.label}</h3>
+                          <Timeline items={timeline.items} activeIndex={timeline.items.length - 1} />
+                        </section>
+                      ))}
                     </div>
                   </section>
                 </article>
