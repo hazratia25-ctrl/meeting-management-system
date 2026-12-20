@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { getMeetingStatusColor } from "@/lib/calendar-utils";
+import { getMeetingStatusColor, getMeetingOverlapTitles } from "@/lib/calendar-utils";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MonthlyJalaliCalendar from "@/components/dashboard/monthly-jalali-calendar";
 import MeetingRowActions from "@/components/dashboard/meeting-row-actions";
@@ -164,6 +164,7 @@ export default function DashboardPage() {
       overdue: monthSeries.map((month) => chartActions.filter((item) => item.due_at !== null && item.due_at.slice(0, 7) === month.key && new Date(item.due_at).getTime() < now && item.status !== "completed").length),
     };
   }, [monthSeries, chartMeetings, chartActions]);
+  const dayMeetingConflicts = useMemo(() => getMeetingOverlapTitles(dayMeetings), [dayMeetings]);
   const statsCards = role === "followup_expert"
     ? [{label:"وظایف باز من",value:stats.actions,detail:"اقدامات تکمیل‌نشده",tone:"green",icon:ClipboardCheck,trend:trendSeries.actions},{label:"مهلت‌های گذشته",value:stats.overdue,detail:"نیازمند پیگیری فوری",tone:"coral",icon:History,trend:trendSeries.overdue},{label:"جلسات مرتبط",value:stats.meetings,detail:"جلسات قابل مشاهده",tone:"ink",icon:CalendarDays,trend:trendSeries.meetings}]
     : [{label:"کل جلسات",value:stats.meetings,detail:"جلسات قابل دسترس در سامانه",tone:"ink",icon:CalendarDays,trend:trendSeries.meetings},{label:"در انتظار بررسی",value:stats.pending,detail:"درخواست‌های نیازمند تصمیم",tone:"coral",icon:ShieldCheck,trend:trendSeries.pending},{label:"اقدامات باز",value:stats.actions,detail:"مصوبات تکمیل‌نشده",tone:"green",icon:ClipboardCheck,trend:trendSeries.actions},{label:"مهلت‌های گذشته",value:stats.overdue,detail:"اقدامات عقب‌افتاده",tone:"coral",icon:History,trend:trendSeries.overdue}];
@@ -411,7 +412,7 @@ export default function DashboardPage() {
                       </div>
                     </td>
                     <td className="break-words px-1 py-2.5 text-[9px] font-semibold leading-4 text-[#536B5D] sm:px-2 sm:text-[11px]">{m.location?.trim() || "تعیین نشده"}</td>
-                    <td className="break-words px-2 py-2.5 text-[10px] font-extrabold leading-5 text-[#263F36] sm:px-3 sm:text-xs"><span className="line-clamp-2">{m.subject}</span></td>
+                    <td className="break-words px-2 py-2.5 text-[10px] font-extrabold leading-5 text-[#263F36] sm:px-3 sm:text-xs"><span className="flex items-center gap-1.5"><span className="line-clamp-2">{m.subject}</span>{dayMeetingConflicts.has(m.id) ? <span className="group/conflict relative inline-flex shrink-0" tabIndex={0} aria-label={`تداخل با ${dayMeetingConflicts.get(m.id)?.join("، ")}`}><span className="inline-flex size-[18px] items-center justify-center rounded-full bg-[#DC2626] text-[12px] font-black leading-none text-white">!</span><span role="tooltip" className="pointer-events-none absolute bottom-full right-0 z-30 mb-2 hidden w-max max-w-64 rounded-lg bg-[#1A3637] px-3 py-2 text-[11px] font-medium leading-5 text-white shadow-xl group-hover/conflict:block group-focus/conflict:block">تداخل زمانی با: {dayMeetingConflicts.get(m.id)?.join("، ")}</span></span> : null}</span></td>
                     <td className="px-1 py-2.5 sm:px-2">
                       <span style={{ color: getMeetingStatusColor(m.status), backgroundColor: `${getMeetingStatusColor(m.status)}14` }} className="inline-flex max-w-full items-center whitespace-normal rounded-full px-1.5 py-1 text-[8px] font-bold leading-4 sm:px-2 sm:text-[10px]">{statusLabels[m.status]||"وضعیت نامشخص"}</span>
                     </td>
