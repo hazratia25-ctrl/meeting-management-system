@@ -651,3 +651,57 @@ html[data-theme="dark"] :is(
 ) {
   color: #A9B9B0 !important;
 }
+
+
+/* Public pages and authentication surfaces share the same persisted theme. */
+html[data-theme="dark"] :is(
+  [class~="bg-white/70"],
+  [class~="bg-white/80"],
+  [class~="bg-white/85"]
+) {
+  background-color: #172725 !important;
+}
+html[data-theme="dark"] :is(
+  [class~="bg-[#E3F0E7]"],
+  [class~="bg-[#E8F2EA]"]
+) {
+  background-color: #20372F !important;
+}
+html[data-theme="dark"] :is(
+  [class~="bg-[#F5F9F6]"],
+  [class~="bg-[#FCFEFC]"]
+) {
+  background-color: #172725 !important;
+}
+html[data-theme="dark"] :is(
+  [class~="bg-[#FBE9E1]"],
+  [class~="bg-[#FFF5F0]"]
+) {
+  background-color: #342321 !important;
+}
+html[data-theme="dark"] :is(
+  [class~="hover:bg-[#E3EAD9]"]:hover,
+  [class~="hover:bg-[#F5F9F6]"]:hover,
+  [class~="hover:bg-[#F5F9F6]"]:hover
+) {
+  background-color: #29413A !important;
+}
+html[data-theme="dark"] :is(
+  [class*="border-[#D8E6DC]"],
+  [class*="border-[#D5E3D9]"],
+  [class*="border-[#C9D9CF]"],
+  [class*="border-[#E0EAE3]"],
+  [class*="border-[#EDF2EE]"]
+) {
+  border-color: #35514A !important;
+}
+html[data-theme="dark"] :is(
+  [class*="text-[#53665A]"],
+  [class*="text-[#77847B]"],
+  [class*="text-[#89958D]"]
+) {
+  color: #A9B9B0 !important;
+}
+html[data-theme="dark"] [class*="text-[#8A756D]"] {
+  color: #C4A99D !important;
+}
