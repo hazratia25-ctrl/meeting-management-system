@@ -12,7 +12,7 @@ import { deleteMeetingWithAttachments } from "@/lib/meeting-deletion";
 type Meeting={id:string;meeting_date:string;start_time:string;end_time:string|null;subject:string;location:string|null;description:string|null;status:string;created_by:string;created_at:string};
 type Guest={id:string;guest_name:string};
 type Action={id:string;title:string;description:string;due_at:string|null;priority:string;status:string};
-const statusLabels:Record<string,string>={pending_approval:"در انتظار تأیید",returned_for_revision:"برگشت برای اصلاح",scheduled:"برنامه‌ریزی‌شده",in_progress:"در حال برگزاری",completed:"برگزارشده",in_follow_up:"در حال پیگیری",closed:"خاتمه‌یافته",cancelled:"لغوشده",postponed:"به تعویق افتاده",rejected:"ردشده"};
+const statusLabels:Record<string,string>={pending_approval:"در انتظار تأیید",returned_for_revision:"برگشت برای اصلاح",revision_submitted:"اصلاح‌شده؛ آماده بررسی",scheduled:"برنامه‌ریزی‌شده",in_progress:"در حال برگزاری",completed:"برگزارشده",in_follow_up:"در حال پیگیری",closed:"خاتمه‌یافته",cancelled:"لغوشده",postponed:"به تعویق افتاده",rejected:"ردشده"};
 const priorityLabels:Record<string,string>={urgent:"فوری",high:"بالا",normal:"عادی",low:"پایین"};
 const actionLabels:Record<string,string>={assigned:"ارجاع‌شده",in_progress:"در حال انجام",returned:"برگشت برای اصلاح",submitted_for_review:"در انتظار بررسی نهایی",completed:"تکمیل‌شده"};
 export default function MeetingDetailsPage(){
