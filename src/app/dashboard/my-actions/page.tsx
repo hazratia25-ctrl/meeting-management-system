@@ -427,9 +427,9 @@ export default function MyActionsPage() {
                     aria-expanded={helpOpen}
                     aria-controls="my-actions-help"
                     onClick={() => setHelpOpen((open) => !open)}
-                    className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#DCE5DE] bg-white text-[#187A4F] transition-colors duration-200 hover:bg-[#F2F7F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 motion-reduce:transition-none"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#187A4F] transition hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]"
                   >
-                    <CircleHelp size={19} aria-hidden="true" />
+                    <CircleHelp size={21} aria-hidden="true" />
                   </button>
                   <h1 className="text-xl font-black tracking-tight sm:text-2xl">اقدامات ارجاع‌شده</h1>
                 </div>
