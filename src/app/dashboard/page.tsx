@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { getMeetingStatusColor } from "@/lib/calendar-utils";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MonthlyJalaliCalendar from "@/components/dashboard/monthly-jalali-calendar";
 import MeetingRowActions from "@/components/dashboard/meeting-row-actions";
@@ -412,7 +413,7 @@ export default function DashboardPage() {
                     <td className="break-words px-1 py-2.5 text-[9px] font-semibold leading-4 text-[#536B5D] sm:px-2 sm:text-[11px]">{m.location?.trim() || "تعیین نشده"}</td>
                     <td className="break-words px-2 py-2.5 text-[10px] font-extrabold leading-5 text-[#263F36] sm:px-3 sm:text-xs"><span className="line-clamp-2">{m.subject}</span></td>
                     <td className="px-1 py-2.5 sm:px-2">
-                      <span className={"inline-flex max-w-full items-center whitespace-normal rounded-full px-1.5 py-1 text-[8px] font-bold leading-4 sm:px-2 sm:text-[10px] " + (["rejected","cancelled"].includes(m.status) ? "bg-[#FFF0EB] text-[#B94E39]" : ["completed","closed"].includes(m.status) ? "bg-[#EAF4ED] text-[#187A4F]" : "bg-[#EDF1ED] text-[#64756B]")}>{statusLabels[m.status]||"وضعیت نامشخص"}</span>
+                      <span style={{ color: getMeetingStatusColor(m.status), backgroundColor: `${getMeetingStatusColor(m.status)}14` }} className="inline-flex max-w-full items-center whitespace-normal rounded-full px-1.5 py-1 text-[8px] font-bold leading-4 sm:px-2 sm:text-[10px]">{statusLabels[m.status]||"وضعیت نامشخص"}</span>
                     </td>
                     <td className="px-1 py-2 text-center sm:px-2">
                       <MeetingRowActions meeting={m} onUpdated={refreshDashboard} onDeleted={(id) => { setDayMeetings((items) => items.filter((item) => item.id !== id)); setCalendarRefreshKey((value) => value + 1); }} />
