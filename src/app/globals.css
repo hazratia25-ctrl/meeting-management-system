@@ -329,3 +329,258 @@ a { color: inherit; text-decoration: none; }
     transform: translateX(0);
   }
 }
+
+
+/* KARA global dark theme: neutral surfaces change; status colors remain semantic and unchanged. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --background: oklch(0.16 0.018 190);
+  --foreground: oklch(0.93 0.012 165);
+  --card: oklch(0.19 0.02 185);
+  --card-foreground: oklch(0.93 0.012 165);
+  --popover: oklch(0.2 0.02 185);
+  --popover-foreground: oklch(0.93 0.012 165);
+  --primary: oklch(0.68 0.12 155);
+  --primary-foreground: oklch(0.15 0.02 185);
+  --secondary: oklch(0.25 0.02 185);
+  --secondary-foreground: oklch(0.91 0.015 165);
+  --muted: oklch(0.23 0.018 185);
+  --muted-foreground: oklch(0.72 0.018 165);
+  --accent: oklch(0.26 0.025 165);
+  --accent-foreground: oklch(0.93 0.012 165);
+  --destructive: oklch(0.68 0.17 28);
+  --success: oklch(0.72 0.12 155);
+  --warning: oklch(0.8 0.13 80);
+  --border: oklch(0.4 0.025 175 / 42%);
+  --input: oklch(0.28 0.02 185);
+  --ring: oklch(0.68 0.12 155);
+  --field: oklch(0.19 0.02 185);
+  --forest: #E5EFEA;
+  --green: #187A4F;
+  --coral: #F36241;
+  --cream: #142321;
+  --sage: #1B302C;
+  --olive: #A7B7AE;
+}
+
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  background-color: #0E1918 !important;
+  color: #E5EFEA;
+}
+
+html[data-theme="dark"] body {
+  background-image: none;
+}
+
+/* White and cool-neutral surfaces become layered charcoal/green surfaces. */
+html[data-theme="dark"] :is(
+  [class~="bg-white"],
+  [class~="bg-white/85"],
+  [class~="bg-white/95"],
+  [class~="bg-[#F7FAF7]"],
+  [class~="bg-[#F7F9F6]"],
+  [class~="bg-[#F7F9F7]"],
+  [class~="bg-[#F8FAF7]"],
+  [class~="bg-[#F8FAF8]"],
+  [class~="bg-[#F8FBF8]"],
+  [class~="bg-[#F8F8F1]"],
+  [class~="bg-[#F4F8F4]"],
+  [class~="bg-[#F5F9F5]"],
+  [class~="bg-[#F5FAF6]"],
+  [class~="bg-[#F6F8F5]"],
+  [class~="bg-[#F5F7F3]"],
+  [class~="bg-[#F5F8F5]"],
+  [class~="bg-[#F7FAF5]"],
+  [class~="bg-[#F4F8F5]"],
+  [class~="bg-[#F2F7F3]"],
+  [class~="bg-[#F1F3EF]"],
+  [class~="bg-[#F2F4F0]"],
+  [class~="bg-[#F3F5F1]"],
+  [class~="bg-[#FAFCFA]"],
+  [class~="bg-[#FAFBF9]"],
+  [class~="bg-[#FBFCFA]"],
+  [class~="bg-[#FBFDFC]"],
+  [class~="bg-[#FCFDFC]"],
+  [class~="bg-[#E4E8E8]"],
+  [class~="bg-[#EEF2F5]"]
+) {
+  background-color: #172725 !important;
+}
+
+/* Branded pale-green surfaces stay visibly green, but become dark enough for white text. */
+html[data-theme="dark"] :is(
+  [class~="bg-[#EAF3ED]"],
+  [class~="bg-[#EDEFE2]"],
+  [class~="bg-[#EDEFE2]/80"],
+  [class~="bg-[#EEEFE3]"],
+  [class~="bg-[#EDF3EE]"],
+  [class~="bg-[#E3F0E7]"],
+  [class~="bg-[#E2F0E5]"],
+  [class~="bg-[#E8F3EC]"],
+  [class~="bg-[#E0EEE3]"]
+) {
+  background-color: #20372F !important;
+}
+
+/* Keep warning/error surfaces distinct rather than turning them into generic cards. */
+html[data-theme="dark"] :is(
+  [class~="bg-[#FFF0EA]"],
+  [class~="bg-[#FFF1EB]"],
+  [class~="bg-[#FFF5F1]"],
+  [class~="bg-[#FFF0EC]"],
+  [class~="bg-[#FFF1EC]"],
+  [class~="bg-[#FFF6F2]"],
+  [class~="bg-[#FFF8F3]"],
+  [class~="bg-[#FFF1E8]"],
+  [class~="bg-[#FCECE8]"],
+  [class~="bg-[#FFF0E9]"]
+) {
+  background-color: #342321 !important;
+}
+
+/* Neutral hover surfaces follow the active theme; functional accent/status fills are untouched. */
+html[data-theme="dark"] :is(
+  [class~="hover:bg-white"]:hover,
+  [class~="hover:bg-[#F2F7F3]"]:hover,
+  [class~="hover:bg-[#F7F9F6]"]:hover,
+  [class~="hover:bg-[#F8FBF8]"]:hover,
+  [class~="hover:bg-[#F5F7F3]"]:hover,
+  [class~="hover:bg-[#EAF3ED]"]:hover,
+  [class~="hover:bg-[#EDEFE2]"]:hover,
+  [class~="hover:bg-[#EEEFE3]"]:hover
+) {
+  background-color: #29413A !important;
+}
+
+/* Dark-theme dividers and borders. Only neutral borders are remapped. */
+html[data-theme="dark"] :is(
+  [class*="border-[#1A3537]"],
+  [class*="border-[#1A3637]"],
+  [class*="border-[#D8E5DC]"],
+  [class*="border-[#DCE5DE]"],
+  [class*="border-[#DCE8DF]"],
+  [class*="border-[#DDE8DF]"],
+  [class*="border-[#DDE9DF]"],
+  [class*="border-[#D9E7DC]"],
+  [class*="border-[#E1EAE3]"],
+  [class*="border-[#E3EBE4]"],
+  [class*="border-[#E5ECE6]"],
+  [class*="border-[#E6EDE7]"],
+  [class*="border-[#E8EEE9]"],
+  [class*="border-[#E9D4C7]"]
+) {
+  border-color: #35514A !important;
+}
+
+/* Neutral text is lifted for contrast; semantic status/accent colors are not recolored. */
+html[data-theme="dark"] :is(
+  [class*="text-[#1A3537]"],
+  [class*="text-[#1A3637]"],
+  [class*="text-[#193A35]"],
+  [class*="text-[#173B35]"],
+  [class*="text-[#263F3D]"],
+  [class*="text-[#315B5D]"],
+  [class*="text-[#344C3D]"],
+  [class*="text-[#354A43]"]
+) {
+  color: #E5EFEA !important;
+}
+html[data-theme="dark"] :is(
+  [class*="text-[#52645B]"],
+  [class*="text-[#52645D]"],
+  [class*="text-[#52675A]"],
+  [class*="text-[#53615A]"],
+  [class*="text-[#5F6B64]"],
+  [class*="text-[#648071]"],
+  [class*="text-[#68756D]"],
+  [class*="text-[#69756D]"],
+  [class*="text-[#6B7280]"],
+  [class*="text-[#718078]"],
+  [class*="text-[#75867C]"],
+  [class*="text-[#78857C]"],
+  [class*="text-[#818169]"],
+  [class*="text-[#818C83]"],
+  [class*="text-[#849087]"],
+  [class*="text-[#87938B]"],
+  [class*="text-[#8A948D]"]
+) {
+  color: #A9B9B0 !important;
+}
+
+/* Form controls need their own surface because they are not always wrapped in cards. */
+html[data-theme="dark"] :is(input, textarea, select) {
+  color: #E5EFEA !important;
+  background-color: #172725 !important;
+  border-color: #466158 !important;
+}
+html[data-theme="dark"] :is(input, textarea, select)::placeholder {
+  color: #9BAEA4 !important;
+  opacity: 1;
+}
+html[data-theme="dark"] option {
+  color: #E5EFEA;
+  background: #172725;
+}
+html[data-theme="dark"] :is(input, textarea, select):focus {
+  border-color: #5FA77F !important;
+}
+
+/* Shared top-bar controls retain brand hierarchy in both themes. */
+.kara-chat-button {
+  background: #EEEFE3;
+  color: #17794F;
+}
+.kara-chat-button:hover {
+  background: #17794F;
+  color: #fff;
+}
+.kara-theme-toggle {
+  border-color: rgba(26, 54, 55, 0.12);
+  background: #fff;
+  color: #1A3637;
+}
+.kara-theme-toggle:hover {
+  background: #F2F7F3;
+  color: #187A4F;
+}
+html[data-theme="dark"] .kara-chat-button {
+  background: #20372F;
+  color: #A9D7B9;
+}
+html[data-theme="dark"] .kara-chat-button:hover {
+  background: #187A4F;
+  color: #fff;
+}
+html[data-theme="dark"] .kara-theme-toggle {
+  border-color: #3B554D;
+  background: #172725;
+  color: #F4C86A;
+}
+html[data-theme="dark"] .kara-theme-toggle:hover {
+  background: #29413A;
+  color: #FFE09A;
+}
+html[data-theme="dark"] .kara-theme-toggle:focus-visible,
+html[data-theme="dark"] .kara-chat-button:focus-visible {
+  --tw-ring-offset-color: #0E1918;
+}
+
+/* Borders and table separators stay visible on dark surfaces. */
+html[data-theme="dark"] :is(table, th, td, hr) {
+  border-color: #35514A;
+}
+html[data-theme="dark"] ::placeholder {
+  color: #9BAEA4;
+}
+html[data-theme="dark"] ::selection {
+  color: #F4FBF6;
+  background: #187A4F80;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="dark"] body,
+  html[data-theme="light"] body {
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+}
