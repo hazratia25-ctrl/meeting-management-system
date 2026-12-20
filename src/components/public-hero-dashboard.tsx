@@ -43,10 +43,7 @@ function statusLabel(status: string) {
     : status === "postponed" ? "به تعویق افتاده"
     : status === "completed" ? "برگزارشده" : "برنامه‌ریزی‌شده";
 }
-function statusClasses(status: string) {
-  const color = getMeetingStatusColor(status);
-  return `border-[${color}] bg-white text-[${color}]`;
-}
+function statusClasses(_status: string) { return "border bg-white"; }
 
 export default function PublicHeroDashboard() {
   const [meetings, setMeetings] = useState<PublicMeeting[]>([]);
@@ -164,7 +161,7 @@ export default function PublicHeroDashboard() {
               </span>
               <span className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
                 <Marquee text={next.subject} className="min-w-0 flex-1 text-xs font-black text-[#1A3537] sm:text-sm" />
-                <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-1 text-[9px] font-extrabold sm:text-[10px] ${statusClasses(next.status)}`}>
+                <span style={{ color: getMeetingStatusColor(next.status), borderColor: `${getMeetingStatusColor(next.status)}70` }} className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-extrabold sm:text-[10px] ${statusClasses(next.status)}`}>
                   {statusLabel(next.status)}
                 </span>
               </span>
