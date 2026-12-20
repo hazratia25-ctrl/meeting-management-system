@@ -21,61 +21,34 @@ type MeetingReview = { meeting_id: string; reason: string | null; reviewed_at: s
 type MeetingStatusEvent = { meeting_id: string; old_status: string | null; new_status: string; changed_by: string | null; changed_by_name: string | null; reason: string | null; changed_at: string };
 type RevisionTimeline = { label: string; items: TimelineItem[] };
 
-function buildMeetingRevisionTimelines(createdAt: string, events: MeetingStatusEvent[]): RevisionTimeline[] {
+function buildMeetingRevisionTimeline(createdAt: string, events: MeetingStatusEvent[]): TimelineItem[] {
   const ordered = [...events].sort((a, b) => new Date(a.changed_at).getTime() - new Date(b.changed_at).getTime());
-  const returnEvents = ordered.filter((event) => event.new_status === "returned_for_revision");
+  let revisionNumber = 0;
+  const items: TimelineItem[] = [
+    { date: new Date(createdAt), title: "درخواست جلسه ثبت شد", description: "اطلاعات اولیه درخواست در سامانه ثبت شد." },
+  ];
 
-  const toTimelineItem = (event: MeetingStatusEvent): TimelineItem => {
+  for (const event of ordered) {
     const isReturned = event.new_status === "returned_for_revision";
     const isResubmitted = event.new_status === "revision_submitted";
-    const actorName = event.changed_by_name || "نامشخص";
-    const actorLabel = isReturned
-      ? `ارجاع‌دهنده: ${actorName}`
-      : isResubmitted
-        ? `اصلاح‌کننده: ${actorName}`
-        : `ثبت‌کننده رویداد: ${actorName}`;
-    const reason = event.reason && event.reason !== "ثبت اصلاحات و ارسال مجدد درخواست برای بررسی"
-      ? `دلیل: ${event.reason}`
-      : "";
+    const actor = event.changed_by_name || "نامشخص";
+    if (isReturned) revisionNumber += 1;
+    const descriptionParts = [
+      isReturned ? `ارجاع‌دهنده: ${actor}` : isResubmitted ? `اصلاح‌کننده: ${actor}` : `ثبت‌کننده رویداد: ${actor}`,
+      event.reason && event.reason !== "ثبت اصلاحات و ارسال مجدد درخواست برای بررسی" ? `دلیل: ${event.reason}` : "",
+    ].filter(Boolean);
 
-    return {
+    items.push({
       date: new Date(event.changed_at),
       title: isReturned
         ? "درخواست برای اصلاح بازگردانده شد"
         : isResubmitted
-          ? "اصلاحات ثبت و درخواست مجدداً ارسال شد"
-          : event.new_status === "scheduled"
-            ? "درخواست تأیید و برنامه‌ریزی شد"
-            : "وضعیت درخواست تغییر کرد",
-      description: [actorLabel, reason].filter(Boolean).join(" · "),
-    };
-  };
-
-  if (returnEvents.length === 0) {
-    return [{
-      label: "خط زمان ثبت و بررسی درخواست",
-      items: [
-        { date: new Date(createdAt), title: "درخواست جلسه ثبت شد", description: "اطلاعات اولیه درخواست در سامانه ثبت شد." },
-        ...ordered.map(toTimelineItem),
-      ],
-    }];
-  }
-
-  return returnEvents.map((returnEvent, index) => {
-    const start = new Date(returnEvent.changed_at).getTime();
-    const nextReturnAt = returnEvents[index + 1]
-      ? new Date(returnEvents[index + 1].changed_at).getTime()
-      : Number.POSITIVE_INFINITY;
-    const cycleEvents = ordered.filter((event) => {
-      const timestamp = new Date(event.changed_at).getTime();
-      return timestamp >= start && timestamp < nextReturnAt;
+          ? `اصلاحات ${revisionNumber.toLocaleString("fa-IR")} ثبت و درخواست برای بررسی مجدد ارسال شد`
+          : event.new_status === "scheduled" ? "درخواست تأیید و برنامه‌ریزی شد" : "وضعیت درخواست تغییر کرد",
+      description: descriptionParts.join(" · "),
     });
-
-    return {
-      label: `چرخه اصلاح ${(index + 1).toLocaleString("fa-IR")}`,
-      items: cycleEvents.map(toTimelineItem),
-    };
-  });
+  }
+  return items;
 }
 type ActionAssignmentEvent = { action_id: string; assignee_id: string; assigned_at: string; ended_at: string | null; is_current: boolean };
 type ActionReportEvent = { action_id: string; report_text: string; progress_percent: number | null; review_status: string; review_reason: string | null; submitted_at: string; reviewed_at: string | null };
@@ -104,7 +77,6 @@ export default function MyActionsPage() {
   const { setError, setMessage } = useAlertMessages();
   const [loading, setLoading] = useState(true);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [showStats, setShowStats] = useState(false);
 
   const load = useCallback(async () => {
     const supabase = createClient();
@@ -436,17 +408,6 @@ export default function MyActionsPage() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowStats((visible) => !visible)}
-                aria-expanded={showStats}
-                aria-controls="my-actions-stats"
-                className="inline-flex h-11 min-h-11 items-center justify-center gap-2 rounded-xl border border-[#1A3637] bg-transparent px-4 text-xs font-semibold text-[#1A3637] transition-[transform,box-shadow,background-color,border-color] duration-300 hover:-translate-y-0.5 hover:bg-[#F7FAF7] hover:shadow-[0_8px_18px_rgba(26,54,55,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3637] focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none"
-              >
-                <BarChart3 size={16} aria-hidden="true" />
-                آمار
-                <ChevronDown size={14} aria-hidden="true" className={`transition-transform duration-200 ${showStats ? "rotate-180" : ""}`} />
-              </button>
               <span className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-[#DCE8DF] bg-[#F7FAF7] px-3 py-2 text-xs font-bold text-[#52675A]">
                 <History size={15} aria-hidden="true" />
                 {loading ? "در حال همگام‌سازی" : "اطلاعات به‌روز"}
@@ -460,8 +421,7 @@ export default function MyActionsPage() {
           )}
         </header>
 
-        {showStats && (
-          <section id="my-actions-stats" aria-label="خلاصه اقدامات و جلسات برگشتی" className="grid gap-3 sm:grid-cols-3">
+ aria-label="خلاصه اقدامات و جلسات برگشتی" className="grid gap-3 sm:grid-cols-3">
             {[
               { label: "اقدامات تخصیص‌یافته", value: rows.length, tone: "green", icon: <ClipboardCheck size={18} aria-hidden="true" /> },
               { label: "اقدامات برگشتی برای اصلاح", value: returnedActionCount, tone: "coral", icon: <RotateCcw size={18} aria-hidden="true" /> },
@@ -481,10 +441,7 @@ export default function MyActionsPage() {
                 </span>
               </article>
             ))}
-          </section>
-        )}
-
-        {!loading && returnedMeetings.length > 0 && (
+ && (
           <section className="overflow-hidden rounded-[24px] border border-[#E9D4C7] bg-white shadow-[0_7px_24px_rgba(26,54,55,0.035)]">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F0E4DC] bg-[#FFFCF8] px-5 py-4 sm:px-6">
               <div className="flex min-w-0 items-center gap-3">
@@ -498,7 +455,7 @@ export default function MyActionsPage() {
             </header>
             <div className="grid gap-3 p-4 sm:p-5 lg:grid-cols-2">
               {returnedMeetings.map((meeting) => {
-                const revisionTimelines = buildMeetingRevisionTimelines(meeting.created_at, meetingStatusHistory[meeting.id] || []);
+                const timelineItems = buildMeetingRevisionTimeline(meeting.created_at, meetingStatusHistory[meeting.id] || []);
                 return (
                   <article key={meeting.id} className="min-w-0 rounded-2xl border border-[#E9D4C7] bg-[#FFFCF8] p-4 sm:p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -521,13 +478,9 @@ export default function MyActionsPage() {
                       <FileText size={15} aria-hidden="true" />
                       اصلاح درخواست
                     </button>
-                    <div className="mt-5 space-y-4 border-t border-[#F0E4DC] pt-4">
-                      {revisionTimelines.map((timeline, index) => (
-                        <section key={meeting.id + "-revision-" + index} className="rounded-xl border border-[#F0E4DC] bg-white p-3 sm:p-4">
-                          <h4 className="mb-3 text-xs font-black text-[#8D503A]">{timeline.label}</h4>
-                          <Timeline items={timeline.items} activeIndex={timeline.items.length - 1} />
-                        </section>
-                      ))}
+                    <div className="mt-5 border-t border-[#F0E4DC] pt-4">
+                      <h4 className="mb-3 text-xs font-black text-[#8D503A]">خط زمان گردش درخواست</h4>
+                      <Timeline items={timelineItems} activeIndex={timelineItems.length - 1} />
                     </div>
                   </article>
                 );
