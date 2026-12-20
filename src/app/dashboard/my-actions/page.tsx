@@ -2,21 +2,25 @@
 
 import { useAlertMessages } from "@/components/system-alerts";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { FileUpload } from "@/components/ui/file-upload";
 import JalaliDatePicker from "@/components/jalali-date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
-import { Plus, Trash2, X } from "lucide-react";
+import { CalendarDays, Check, CircleHelp, ClipboardCheck, Clock3, FileText, History, MapPin, Plus, RotateCcw, Trash2, Users, X } from "lucide-react";
+import { Timeline, type TimelineItem } from "@/components/ui/timeline";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 
-const LIVE_TABLES = ["action_assignments", "actions", "action_reports", "file_attachments", "meetings", "meeting_reviews"] as const;
+const LIVE_TABLES = ["action_assignments", "actions", "action_reports", "file_attachments", "meetings", "meeting_reviews", "meeting_status_history"] as const;
 
 type ActionRow = { id: string; meeting_id: string; title: string; description: string; due_at: string | null; priority: string; status: string };
-type ReturnedMeeting = { id: string; subject: string; meeting_date: string; start_time: string; end_time: string | null; location: string | null; description: string | null; is_public: boolean; updated_at: string };
+type ReturnedMeeting = { id: string; subject: string; meeting_date: string; start_time: string; end_time: string | null; location: string | null; description: string | null; is_public: boolean; updated_at: string; created_at: string };
 type MeetingEditDraft = { subject: string; meeting_date: string; start_time: string; end_time: string; location: string; description: string; is_public: boolean; guest_names: string[] };
 type MeetingReview = { meeting_id: string; reason: string | null; reviewed_at: string };
+type MeetingStatusEvent = { meeting_id: string; old_status: string | null; new_status: string; reason: string | null; changed_at: string };
+type ActionAssignmentEvent = { action_id: string; assigned_at: string; ended_at: string | null; is_current: boolean };
+type ActionReportEvent = { action_id: string; report_text: string; progress_percent: number | null; review_status: string; review_reason: string | null; submitted_at: string; reviewed_at: string | null };
 type Attachment = { id: string; action_id: string | null; object_path: string; original_name: string; mime_type: string | null; file_size_bytes: number | null };
 const states: Record<string, string> = { assigned: "ارجاع‌شده", in_progress: "در حال انجام", returned: "برگشت برای اصلاح", submitted_for_review: "در انتظار تأیید نهایی", completed: "تکمیل‌شده" };
 const priorities: Record<string, string> = { urgent: "فوری", high: "بالا", normal: "عادی", low: "پایین" };
@@ -27,6 +31,8 @@ export default function MyActionsPage() {
   const [rows, setRows] = useState<ActionRow[]>([]);
   const [returnedMeetings, setReturnedMeetings] = useState<ReturnedMeeting[]>([]);
   const [meetingReturnNotes, setMeetingReturnNotes] = useState<Record<string, string>>({});
+  const [meetingStatusHistory, setMeetingStatusHistory] = useState<Record<string, MeetingStatusEvent[]>>({});
+  const [actionTimelines, setActionTimelines] = useState<Record<string, TimelineItem[]>>({});
   const [editingMeeting, setEditingMeeting] = useState<ReturnedMeeting | null>(null);
   const [meetingEditLoading, setMeetingEditLoading] = useState(false);
   const [meetingEditError, setMeetingEditError] = useState("");
@@ -50,7 +56,7 @@ export default function MyActionsPage() {
     const [{ data: actions, error: actionError }, { data: meetingData, error: meetingError }] = await Promise.all([
       supabase.rpc("get_my_assigned_actions"),
       supabase.from("meetings")
-        .select("id,subject,meeting_date,start_time,end_time,location,description,is_public,updated_at")
+        .select("id,subject,meeting_date,start_time,end_time,location,description,is_public,updated_at,created_at")
         .eq("created_by", user.id)
         .eq("status", "returned_for_revision")
         .order("updated_at", { ascending: false }),
@@ -72,19 +78,36 @@ export default function MyActionsPage() {
       setReturnedMeetings(meetingRows);
       const meetingIds = meetingRows.map((meeting) => meeting.id);
       if (meetingIds.length) {
-        const { data: reviews, error: reviewError } = await supabase.from("meeting_reviews")
-          .select("meeting_id,reason,reviewed_at")
-          .in("meeting_id", meetingIds)
-          .eq("decision", "returned")
-          .order("reviewed_at", { ascending: false });
-        if (reviewError) setError("دریافت دلیل بازگشت جلسات ممکن نشد: " + reviewError.message);
+        const [reviewResult, historyResult] = await Promise.all([
+          supabase.from("meeting_reviews")
+            .select("meeting_id,reason,reviewed_at")
+            .in("meeting_id", meetingIds)
+            .eq("decision", "returned")
+            .order("reviewed_at", { ascending: false }),
+          supabase.from("meeting_status_history")
+            .select("meeting_id,old_status,new_status,reason,changed_at")
+            .in("meeting_id", meetingIds)
+            .order("changed_at", { ascending: true }),
+        ]);
+        if (reviewResult.error) setError("دریافت دلیل بازگشت جلسات ممکن نشد: " + reviewResult.error.message);
         const notes: Record<string, string> = {};
-        for (const review of (reviews || []) as MeetingReview[]) {
+        for (const review of (reviewResult.data || []) as MeetingReview[]) {
           if (review.reason && !notes[review.meeting_id]) notes[review.meeting_id] = review.reason;
         }
         setMeetingReturnNotes(notes);
+        if (historyResult.error) {
+          setError("دریافت خط زمان جلسات برگشتی ممکن نشد: " + historyResult.error.message);
+          setMeetingStatusHistory({});
+        } else {
+          const history: Record<string, MeetingStatusEvent[]> = {};
+          for (const event of (historyResult.data || []) as MeetingStatusEvent[]) {
+            (history[event.meeting_id] ||= []).push(event);
+          }
+          setMeetingStatusHistory(history);
+        }
       } else {
         setMeetingReturnNotes({});
+        setMeetingStatusHistory({});
       }
     }
 
@@ -94,36 +117,83 @@ export default function MyActionsPage() {
     if (!ids.length) {
       setAttachments([]);
       setReturnNotes({});
+      setActionTimelines({});
       setLoading(false);
       return;
     }
 
-    const [{ data: filesData, error: filesError }, { data: returnedReports, error: reportsError }] = await Promise.all([
+    const [{ data: filesData, error: filesError }, { data: reportRows, error: reportsError }, { data: assignmentRows, error: assignmentsError }] = await Promise.all([
       supabase.from("file_attachments")
         .select("id,action_id,object_path,original_name,mime_type,file_size_bytes")
         .in("action_id", ids)
         .order("created_at", { ascending: false }),
       supabase.from("action_reports")
-        .select("action_id,review_reason,reviewed_at")
+        .select("action_id,report_text,progress_percent,review_status,review_reason,submitted_at,reviewed_at")
         .in("action_id", ids)
-        .eq("review_status", "returned")
-        .order("reviewed_at", { ascending: false }),
+        .order("submitted_at", { ascending: true }),
+      supabase.from("action_assignments")
+        .select("action_id,assigned_at,ended_at,is_current")
+        .in("action_id", ids)
+        .order("assigned_at", { ascending: true }),
     ]);
 
     if (filesError) setError("دریافت فهرست فایل‌های پیوست ممکن نشد: " + filesError.message);
-    if (reportsError) setError("دریافت توضیحات بازگشت اقدامات ممکن نشد: " + reportsError.message);
+    if (reportsError) setError("دریافت سوابق گزارش‌های اقدامات ممکن نشد: " + reportsError.message);
+    if (assignmentsError) setError("دریافت سوابق ارجاع اقدامات ممکن نشد: " + assignmentsError.message);
     setAttachments((filesData || []) as Attachment[]);
 
+    const reportEvents = (reportRows || []) as ActionReportEvent[];
     const notes: Record<string, string> = {};
-    for (const report of returnedReports || []) {
-      if (report.review_reason && !notes[report.action_id]) notes[report.action_id] = report.review_reason;
+    for (const report of reportEvents) {
+      if (report.review_status === "returned" && report.review_reason && !notes[report.action_id]) {
+        notes[report.action_id] = report.review_reason;
+      }
     }
     setReturnNotes(notes);
+
+    const assignments = (assignmentRows || []) as ActionAssignmentEvent[];
+    const timelines: Record<string, TimelineItem[]> = {};
+    for (const action of actionRows) {
+      const events: TimelineItem[] = [];
+      for (const assignment of assignments.filter((item) => item.action_id === action.id)) {
+        events.push({
+          date: new Date(assignment.assigned_at),
+          title: "اقدام به شما ارجاع شد",
+          description: assignment.is_current ? "این ارجاع فعال است." : "این مرحله از ارجاع پایان یافته است.",
+        });
+        if (assignment.ended_at) {
+          events.push({
+            date: new Date(assignment.ended_at),
+            title: "مرحله ارجاع پایان یافت",
+          });
+        }
+      }
+      for (const report of reportEvents.filter((item) => item.action_id === action.id)) {
+        events.push({
+          date: new Date(report.submitted_at),
+          title: "گزارش پیشرفت ارسال شد",
+          description: report.progress_percent === null ? report.report_text : `پیشرفت ${report.progress_percent.toLocaleString("fa-IR")}٪ · ${report.report_text}`,
+        });
+        if (report.reviewed_at && report.review_status !== "pending") {
+          events.push({
+            date: new Date(report.reviewed_at),
+            title: report.review_status === "returned" ? "گزارش برای اصلاح بازگردانده شد" : "گزارش پیشرفت تأیید شد",
+            description: report.review_reason || undefined,
+          });
+        }
+      }
+      events.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+      timelines[action.id] = events;
+    }
+    setActionTimelines(timelines);
     setLoading(false);
   }, [router, setError]);
 
   useEffect(() => { void load(); }, [load]);
   useRealtimeRefresh(LIVE_TABLES, load);
+
+  const returnedActionCount = useMemo(() => rows.filter((action) => action.status === "returned").length, [rows]);
+  const activeActionCount = rows.length - returnedActionCount;
 
   async function openMeetingEditor(meeting: ReturnedMeeting) {
     setEditingMeeting(meeting);
@@ -281,54 +351,164 @@ export default function MyActionsPage() {
   }
 
   return (
-    <main className="min-h-screen px-5 py-8">
-      <div className="mx-auto max-w-5xl">
-        <button onClick={() => router.push("/dashboard")} className="text-sm font-bold text-[#17794F]">← داشبورد</button>
-        <h1 className="mt-5 text-2xl font-black">اقدامات و ارجاعات من</h1>
+    <main dir="rtl" className="min-h-screen bg-[#F6F8F5] px-4 py-6 text-[#1A3637] sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-6xl space-y-5">
+        <header className="relative overflow-hidden rounded-[26px] border border-[#DDE8DF] bg-white p-5 shadow-[0_8px_28px_rgba(26,54,55,0.045)] sm:p-6">
+          <div aria-hidden="true" className="pointer-events-none absolute -left-12 -top-16 size-44 rounded-full bg-[#EAF3ED] blur-3xl" />
+          <div className="relative flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#EAF3ED] text-[#187A4F] ring-1 ring-[#187A4F]/10">
+                <ClipboardCheck size={23} strokeWidth={1.8} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[#187A4F]">میزکار پیگیری و اجرای مصوبات</p>
+                <h1 className="mt-1 text-xl font-black tracking-tight sm:text-2xl">اقدامات ارجاع‌شده</h1>
+                <p className="mt-1 text-xs leading-6 text-[#718078]">اقدام‌های تخصیص‌یافته به شما و درخواست‌های جلسه برگشتی را در یک مسیر پیگیری کنید.</p>
+              </div>
+            </div>
+            <span className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-[#DCE8DF] bg-[#F7FAF7] px-3 py-2 text-xs font-bold text-[#52675A]">
+              <History size={15} aria-hidden="true" />
+              {loading ? "در حال همگام‌سازی" : "اطلاعات به‌روز"}
+            </span>
+          </div>
+        </header>
+
+        <section aria-label="خلاصه اقدامات و جلسات برگشتی" className="grid gap-3 sm:grid-cols-3">
+          {[
+            { label: "اقدامات تخصیص‌یافته", value: rows.length, tone: "green", icon: <ClipboardCheck size={18} aria-hidden="true" /> },
+            { label: "اقدامات برگشتی برای اصلاح", value: returnedActionCount, tone: "coral", icon: <RotateCcw size={18} aria-hidden="true" /> },
+            { label: "جلسات برگشتی برای اصلاح", value: returnedMeetings.length, tone: "amber", icon: <CalendarDays size={18} aria-hidden="true" /> },
+          ].map((item) => (
+            <article key={item.label} className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-[#E1E9E2] bg-white px-4 py-3.5 shadow-[0_4px_18px_rgba(26,54,55,0.025)]">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#68756D]">{item.label}</p>
+                <p className="mt-1 text-xl font-black tabular-nums text-[#1A3637]">{item.value.toLocaleString("fa-IR")}</p>
+              </div>
+              <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${item.tone === "coral" ? "bg-[#FFF0EA] text-[#C45C3C]" : item.tone === "amber" ? "bg-amber-50 text-amber-700" : "bg-[#EAF3ED] text-[#187A4F]"}`}>
+                {item.icon}
+              </span>
+            </article>
+          ))}
+        </section>
 
         {!loading && returnedMeetings.length > 0 && (
-          <section className="mt-6 rounded-2xl border border-[#E9D4C7] bg-[#FFFCF8] p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-black text-[#8D503A]">جلسات برگشتی برای اصلاح</h2>
-                <p className="mt-1 text-xs leading-6 text-[#818169]">درخواست‌های جلسه‌ای که برای اصلاح به ثبت‌کننده بازگردانده شده‌اند.</p>
+          <section className="overflow-hidden rounded-[24px] border border-[#E9D4C7] bg-white shadow-[0_7px_24px_rgba(26,54,55,0.035)]">
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F0E4DC] bg-[#FFFCF8] px-5 py-4 sm:px-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF0E8] text-[#B85A3D]"><RotateCcw size={18} aria-hidden="true" /></span>
+                <div>
+                  <h2 className="text-sm font-black text-[#8D503A]">جلسات برگشتی برای اصلاح</h2>
+                  <p className="mt-1 text-xs leading-6 text-[#818169]">درخواست‌هایی که برای تکمیل یا اصلاح به ثبت‌کننده بازگردانده شده‌اند.</p>
+                </div>
               </div>
-              <span className="rounded-full bg-[#FFF0E8] px-3 py-1 text-xs font-bold text-[#B85A3D]">{returnedMeetings.length.toLocaleString("fa-IR")} جلسه</span>
-            </div>
-            <div className="mt-4 space-y-3">
-              {returnedMeetings.map((meeting) => (
-                <article key={meeting.id} className="rounded-xl border border-[#E9D4C7] bg-white p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3 className="break-words text-sm font-black text-[#1A3637]">{meeting.subject}</h3>
-                      <p className="mt-2 text-xs text-[#68756D]">
-                        {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(meeting.meeting_date + "T12:00:00Z"))}
-                        {" · "}
-                        {meeting.start_time.slice(0, 5)} تا {meeting.end_time?.slice(0, 5) || "پایان نامشخص"}
-                      </p>
+              <span className="rounded-full bg-[#FFF0E8] px-3 py-1.5 text-xs font-bold text-[#B85A3D]">{returnedMeetings.length.toLocaleString("fa-IR")} جلسه</span>
+            </header>
+            <div className="grid gap-3 p-4 sm:p-5 lg:grid-cols-2">
+              {returnedMeetings.map((meeting) => {
+                const timelineItems: TimelineItem[] = [
+                  { date: new Date(meeting.created_at), title: "درخواست جلسه ثبت شد", description: "اطلاعات اولیه درخواست در سامانه ثبت شد." },
+                  ...(meetingStatusHistory[meeting.id] || []).map((event) => ({
+                    date: new Date(event.changed_at),
+                    title: event.new_status === "returned_for_revision" ? "درخواست برای اصلاح بازگردانده شد" : event.new_status === "revision_submitted" ? "اصلاحات ثبت و درخواست مجدداً ارسال شد" : event.new_status === "scheduled" ? "درخواست تأیید و برنامه‌ریزی شد" : "وضعیت درخواست تغییر کرد",
+                    description: event.reason || undefined,
+                  })),
+                ];
+                return (
+                  <article key={meeting.id} className="min-w-0 rounded-2xl border border-[#E9D4C7] bg-[#FFFCF8] p-4 sm:p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="break-words text-sm font-black text-[#1A3637]">{meeting.subject}</h3>
+                        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#68756D]">
+                          <span>{new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "UTC" }).format(new Date(meeting.meeting_date + "T12:00:00Z"))}</span>
+                          <span>{meeting.start_time.slice(0, 5)} تا {meeting.end_time?.slice(0, 5) || "پایان نامشخص"}</span>
+                          {meeting.location && <span className="inline-flex items-center gap-1"><MapPin size={12} aria-hidden="true" />{meeting.location}</span>}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full border border-[#F0D8CB] bg-[#FFF0E8] px-3 py-1.5 text-[11px] font-bold text-[#B85A3D]">نیازمند اصلاح</span>
                     </div>
-                    <span className="shrink-0 rounded-full bg-[#FFF0E8] px-3 py-1.5 text-xs font-bold text-[#B85A3D]">نیازمند اصلاح</span>
-                  </div>
-                  {meetingReturnNotes[meeting.id] && (
-                    <div className="mt-3 rounded-lg bg-[#FFF8F3] p-3 text-xs leading-6 text-[#8D503A]">
-                      <span className="font-bold">دلیل بازگشت: </span>{meetingReturnNotes[meeting.id]}
+                    {meetingReturnNotes[meeting.id] && (
+                      <div className="mt-3 rounded-xl border border-[#F0E4DC] bg-white p-3 text-xs leading-6 text-[#8D503A]">
+                        <span className="font-bold">دلیل بازگشت: </span>{meetingReturnNotes[meeting.id]}
+                      </div>
+                    )}
+                    <button type="button" onClick={() => void openMeetingEditor(meeting)} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#187A4F] px-4 py-2.5 text-xs font-bold text-white transition-colors duration-200 hover:bg-[#126640] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 motion-reduce:transition-none">
+                      <FileText size={15} aria-hidden="true" />
+                      اصلاح درخواست
+                    </button>
+                    <div className="mt-5 border-t border-[#F0E4DC] pt-4">
+                      <h4 className="mb-3 text-xs font-black text-[#8D503A]">خط زمان گردش درخواست</h4>
+                      <Timeline items={timelineItems} activeIndex={timelineItems.length - 1} />
                     </div>
-                  )}
-                  <button type="button" onClick={() => void openMeetingEditor(meeting)} className="mt-4 min-h-11 rounded-xl bg-[#187A4F] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#126640] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2">
-                    اصلاح درخواست
-                  </button>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           </section>
         )}
 
-        {loading ? <p className="py-12 text-center text-sm text-[#818169]">در حال بارگذاری…</p>
-          : rows.length === 0 ? <p className="mt-6 rounded-2xl border border-dashed p-10 text-center text-sm text-[#818169]">در حال حاضر اقدام مستقلی به شما ارجاع نشده است.</p>
-          : <div className="mt-6 space-y-5">{rows.map((action) => (
-            <article key={action.id} className="rounded-2xl border border-[#1A3537]/10 bg-white p-6">
-              <div className="flex flex-wrap justify-between gap-3"><h2 className="font-black">{action.title}</h2><span className="rounded-full bg-[#EEEFE3] px-3 py-1 text-xs font-bold text-[#17794F]">{states[action.status] || "وضعیت نامشخص"}</span></div>
-              <p className="mt-3 whitespace-pre-wrap text-sm leading-8 text-[#6B7280]">{action.description}</p>
+        {loading ? <p className="rounded-2xl border border-[#E3EBE4] bg-white py-12 text-center text-sm text-[#818169]">در حال بارگذاری اقدامات و سوابق گردش‌کار…</p>
+          : rows.length === 0 ? <div className="rounded-2xl border border-dashed border-[#DCE5DE] bg-white p-10 text-center text-sm leading-7 text-[#818169]">در حال حاضر اقدام مستقلی به شما ارجاع نشده است.</div>
+          : <section aria-label="اقدامات ارجاع‌شده" className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-2 px-1">
+              <div>
+                <h2 className="text-base font-black text-[#1A3637]">فهرست اقدامات ارجاع‌شده</h2>
+                <p className="mt-1 text-xs text-[#818169]">گزارش‌ها، پیوست‌ها و سوابق هر اقدام در کارت همان اقدام قرار دارد.</p>
+              </div>
+              <span className="text-xs font-semibold text-[#68756D]">{activeActionCount.toLocaleString("fa-IR")} اقدام فعال</span>
+            </div>
+            <div className="space-y-4">{rows.map((action) => (
+            <article key={action.id} className="overflow-hidden rounded-[22px] border border-[#E1E9E2] bg-white shadow-[0_7px_24px_rgba(26,54,55,0.035)]">
+              <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E8EEE9] px-5 py-4 sm:px-6">
+                <div className="min-w-0">
+                  <h3 className="break-words text-base font-black leading-7 text-[#1A3637]">{action.title}</h3>
+                  <p className="mt-1 text-xs text-[#818169]">اولویت: {priorities[action.priority] || "نامشخص"}{action.due_at ? " · مهلت: " + new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeZone: "Asia/Tehran" }).format(new Date(action.due_at)) : ""}</p>
+                </div>
+                <span className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-bold ${action.status === "returned" ? "border-[#F0D8CB] bg-[#FFF0E8] text-[#B85A3D]" : action.status === "completed" ? "border-[#D6E7DA] bg-[#F0F7F1] text-[#187A4F]" : "border-[#DCE5DE] bg-[#F6F8F5] text-[#52645D]"}`}>
+                  {states[action.status] || "وضعیت نامشخص"}
+                </span>
+              </header>
+
+              <div className="px-5 py-4 sm:px-6">
+              <p className="whitespace-pre-wrap break-words text-sm leading-8 text-[#52645D]">{action.description}</p>
+              {action.status === "returned" && (
+                <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#F0D8CB] bg-[#FFF8F3] p-4 text-sm leading-7 text-[#8D503A]">
+                  <RotateCcw size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="font-bold">این اقدام از سوی کارشناس مسئول برای اصلاح بازگردانده شده است.</p>
+                    {returnNotes[action.id] && <p className="mt-1 break-words text-xs leading-6">دلیل بازگشت: {returnNotes[action.id]}</p>}
+                  </div>
+                </div>
+              )}
+
+              <section className="mt-5 border-t border-[#E8EEE9] pt-4">
+                <h4 className="flex items-center gap-2 text-xs font-black text-[#344C3D]"><FileText size={15} className="text-[#187A4F]" aria-hidden="true" /> فایل‌های پشتیبان</h4>
+                <div className="mt-3 space-y-2">
+                  {attachments.filter((item) => item.action_id === action.id).map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8EEE9] bg-[#FAFCFA] px-3 py-2.5 text-xs"><span className="min-w-0 break-all text-[#52645D]">{item.original_name}</span><button type="button" onClick={() => void downloadAttachment(item)} className="min-h-9 shrink-0 rounded-lg px-2 font-bold text-[#17794F] transition-colors hover:bg-[#EAF3ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F]">دریافت امن فایل</button></div>)}
+                  {!attachments.some((item) => item.action_id === action.id) && <p className="rounded-xl bg-[#FAFCFA] px-3 py-3 text-xs text-[#818169]">فایلی برای این اقدام ثبت نشده است.</p>}
+                </div>
+                {action.status !== "completed" && <div className="mt-3 flex flex-wrap items-center gap-3"><div className="min-w-0 flex-1"><FileUpload accept="application/pdf,image/jpeg,image/png,image/webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt" maxSize={25 * 1024 * 1024} id={`action-file-${action.id}`} onValueChange={(selected) => setFiles((current) => ({ ...current, [action.id]: selected?.[0]?.error ? null : selected?.[0]?.file || null }))} /></div><button type="button" disabled={busy === "file-" + action.id} onClick={() => void uploadAttachment(action.id)} className="min-h-10 rounded-lg border border-[#CFE0D3] bg-white px-3 text-xs font-bold text-[#17794F] transition hover:bg-[#F2F7F3] disabled:opacity-50">{busy === "file-" + action.id ? "در حال بارگذاری…" : "پیوست فایل"}</button></div>}
+              </section>
+
+              {![ "completed", "submitted_for_review" ].includes(action.status) && <form onSubmit={(event) => void submit(event, action.id)} className="mt-5 border-t border-[#E8EEE9] pt-4">
+                <h4 className="flex items-center gap-2 text-xs font-black text-[#344C3D]"><ClipboardCheck size={15} className="text-[#187A4F]" aria-hidden="true" /> ثبت گزارش پیشرفت</h4>
+                <textarea required rows={3} value={reports[action.id]?.text || ""} onChange={(event) => setReports((current) => ({ ...current, [action.id]: { text: event.target.value, progress: current[action.id]?.progress || "0" } }))} placeholder="شرح اقدامات انجام‌شده و موانع احتمالی…" className="mt-3 min-h-24 w-full rounded-xl border border-[#DCE5DE] bg-white px-4 py-3 text-base leading-7 outline-none transition focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10 sm:text-sm" />
+                <div className="mt-3 flex flex-wrap items-end gap-3">
+                  <label className="block text-xs font-bold text-[#52645D]">درصد پیشرفت<input required type="number" min="0" max="100" value={reports[action.id]?.progress ?? "0"} onChange={(event) => setReports((current) => ({ ...current, [action.id]: { text: current[action.id]?.text || "", progress: event.target.value } }))} className="mt-2 block min-h-11 w-28 rounded-xl border border-[#DCE5DE] bg-white px-3 py-2 text-base font-normal text-[#1A3637] outline-none focus:border-[#187A4F] focus:ring-2 focus:ring-[#187A4F]/10 sm:text-sm" /></label>
+                  <label className="min-w-0 flex-1 text-xs font-bold text-[#52645D]">فایل پشتیبان گزارش<div className="mt-2"><FileUpload accept="application/pdf,image/jpeg,image/png,image/webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt" maxSize={25 * 1024 * 1024} id={`report-file-${action.id}`} onValueChange={(selected) => setReportFiles((current) => ({ ...current, [action.id]: selected?.[0]?.file || null }))} /></div></label>
+                  <button disabled={busy === action.id} className="min-h-11 rounded-xl bg-[#187A4F] px-5 text-xs font-bold text-white transition-colors hover:bg-[#126640] disabled:opacity-50">{busy === action.id ? "در حال ارسال…" : "ارسال گزارش برای بررسی"}</button>
+                </div>
+              </form>}
+
+              {actionTimelines[action.id]?.length ? (
+                <section className="mt-5 border-t border-[#E8EEE9] pt-4">
+                  <h4 className="mb-3 flex items-center gap-2 text-xs font-black text-[#344C3D]"><History size={15} className="text-[#187A4F]" aria-hidden="true" /> خط زمان گردش اقدام</h4>
+                  <Timeline items={actionTimelines[action.id]} activeIndex={actionTimelines[action.id].length - 1} />
+                </section>
+              ) : null}
+              </div>
+            </article>
+          ))}</div></section>}
+      </div>
               {action.status === "returned" && (
                 <div className="mt-4 rounded-xl border border-[#E9D4C7] bg-[#FFF8F3] p-4 text-sm leading-7 text-[#8D503A]">
                   <p className="font-bold">این اقدام از سوی کارشناس مسئول برای اصلاح بازگردانده شده است.</p>
