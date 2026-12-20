@@ -21,6 +21,10 @@ import {
   Users,
 } from "lucide-react";
 
+type MeetingConflict = { id: string; subject: string; start_time: string; end_time: string };
+type MeetingDraft = { meeting_date: string; start_time: string; end_time: string; subject: string; location: string | null; description: string | null; is_public: boolean; guest_names: string[] };
+type CreateMeetingResult = { created: boolean; requires_confirmation?: boolean; id?: string; status?: string; conflicts?: MeetingConflict[] };
+
 const inputClass =
   "mt-2 min-h-12 w-full rounded-xl border border-[#DCE5DE] bg-white px-4 py-3 text-base font-normal text-[#1A3637] outline-none transition placeholder:text-[#9AA69E] hover:border-[#B9CDBF] focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10";
 
@@ -59,12 +63,85 @@ export default function NewMeetingPage() {
   const [publishPublicly, setPublishPublicly] = useState(true);
   const [guests, setGuests] = useState<string[]>([""]);
   const [busy, setBusy] = useState(false);
+  const [overlapConflicts, setOverlapConflicts] = useState<MeetingConflict[]>([]);
+  const [pendingDraft, setPendingDraft] = useState<MeetingDraft | null>(null);
   const [requestInfoOpen, setRequestInfoOpen] = useState(false);
   const [publicInfoOpen, setPublicInfoOpen] = useState(false);
   const { setError, setMessage } = useAlertMessages();
 
   function changeGuest(index: number, value: string) {
     setGuests((current) => current.map((guest, i) => (i === index ? value : guest)));
+  }
+
+  async function persistMeeting(draft: MeetingDraft, allowOverlap: boolean) {
+    setBusy(true);
+    setError("");
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      setBusy(false);
+      router.replace("/login");
+      return;
+    }
+
+    const { data, error: createError } = await supabase.rpc("create_meeting_with_overlap_check", {
+      p_meeting_date: draft.meeting_date,
+      p_start_time: draft.start_time,
+      p_end_time: draft.end_time,
+      p_subject: draft.subject,
+      p_location: draft.location,
+      p_description: draft.description,
+      p_is_public: draft.is_public,
+      p_allow_overlap: allowOverlap,
+    });
+
+    if (createError) {
+      setError(createError.message || "ثبت جلسه انجام نشد.");
+      setBusy(false);
+      return;
+    }
+
+    const result = data as CreateMeetingResult;
+    if (result.requires_confirmation && !result.created) {
+      setPendingDraft(draft);
+      setOverlapConflicts(result.conflicts || []);
+      setBusy(false);
+      return;
+    }
+    if (!result.created || !result.id) {
+      setError("نتیجه ثبت جلسه از سرور دریافت نشد؛ لطفاً دوباره تلاش کنید.");
+      setBusy(false);
+      return;
+    }
+
+    const guestRows = draft.guest_names
+      .map((name) => name.trim())
+      .filter(Boolean)
+      .map((guest_name) => ({ meeting_id: result.id!, guest_name }));
+
+    if (guestRows.length) {
+      const { error: guestError } = await supabase.from("meeting_guests").insert(guestRows);
+      if (guestError) {
+        setError("جلسه ثبت شد، اما ثبت مهمانان با خطا مواجه شد. شناسه جلسه: " + result.id);
+        setBusy(false);
+        return;
+      }
+    }
+
+    const confirmedOverlap = allowOverlap && (result.conflicts?.length || 0) > 0;
+    setPendingDraft(null);
+    setOverlapConflicts([]);
+    setError("");
+    const successMessage =
+      result.status === "scheduled"
+        ? "جلسه با موفقیت ثبت، تأیید و برنامه‌ریزی شد."
+        : draft.is_public
+          ? "درخواست جلسه ثبت شد؛ پس از تأیید، موضوع و زمان آن در تقویم عمومی نمایش داده می‌شود."
+          : "درخواست جلسه با موفقیت ثبت شد.";
+    setMessage(confirmedOverlap ? successMessage + " ثبت با تأیید شما و با وجود تداخل انجام شد." : successMessage);
+    setBusy(false);
+    router.replace("/dashboard");
+    router.refresh();
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -86,61 +163,17 @@ export default function NewMeetingPage() {
       return;
     }
 
-    setBusy(true);
-    setError("");
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      router.replace("/login");
-      return;
-    }
-
-    const { data: meeting, error: meetingError } = await supabase
-      .from("meetings")
-      .insert({
-        meeting_date: date,
-        start_time: time,
-        end_time: endTime,
-        subject: subject.trim(),
-        location: location.trim() || null,
-        description: description.trim() || null,
-        created_by: user.id,
-        status: "pending_approval",
-        is_public: publishPublicly,
-      })
-      .select("id,status")
-      .single();
-
-    if (meetingError || !meeting) {
-      setError(meetingError?.message || "ثبت جلسه انجام نشد.");
-      setBusy(false);
-      return;
-    }
-
-    const guestRows = guests
-      .map((name) => name.trim())
-      .filter(Boolean)
-      .map((guest_name) => ({ meeting_id: meeting.id, guest_name }));
-
-    if (guestRows.length) {
-      const { error: guestError } = await supabase.from("meeting_guests").insert(guestRows);
-      if (guestError) {
-        setError("جلسه ثبت شد، اما ثبت مهمانان با خطا مواجه شد. شناسه جلسه: " + meeting.id);
-        setBusy(false);
-        return;
-      }
-    }
-
-    setError("");
-    setMessage(
-      meeting.status === "scheduled"
-        ? "جلسه با موفقیت ثبت، تأیید و برنامه‌ریزی شد."
-        : publishPublicly
-          ? "درخواست جلسه ثبت شد؛ پس از تأیید، موضوع و زمان آن در تقویم عمومی نمایش داده می‌شود."
-          : "درخواست جلسه با موفقیت ثبت شد.",
-    );
-    router.replace("/dashboard");
-    router.refresh();
+    const draft: MeetingDraft = {
+      meeting_date: date,
+      start_time: time,
+      end_time: endTime,
+      subject: subject.trim(),
+      location: location.trim() || null,
+      description: description.trim() || null,
+      is_public: publishPublicly,
+      guest_names: guests,
+    };
+    await persistMeeting(draft, false);
   }
 
   return (
@@ -346,6 +379,42 @@ export default function NewMeetingPage() {
             </button>
           </div>
           </div>
+
+          {pendingDraft && (
+            <div className="fixed inset-0 z-[160] flex items-center justify-center bg-[#102728]/60 p-4 backdrop-blur-[2px]" role="presentation">
+              <section role="alertdialog" aria-modal="true" aria-labelledby="meeting-overlap-title" aria-describedby="meeting-overlap-description" dir="rtl" className="w-full max-w-xl rounded-2xl border border-[#E8D8C6] bg-white p-5 shadow-2xl sm:p-6">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FFF1E8] text-[#C45C3C]">
+                    <Clock3 size={21} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 id="meeting-overlap-title" className="text-base font-black text-[#1A3637]">تداخل زمانی با برنامه‌های ثبت‌شده</h2>
+                    <p id="meeting-overlap-description" className="mt-2 text-sm leading-7 text-[#68756D]">
+                      بازه زمانی انتخاب‌شده با برنامه‌های زیر تداخل دارد. برای ثبت جلسه با وجود این تداخل، تأیید کنید؛ در غیر این صورت انصراف دهید.
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-4 max-h-64 space-y-2 overflow-y-auto">
+                  {overlapConflicts.map((conflict) => (
+                    <div key={conflict.id} className="rounded-xl border border-[#E8EDE8] bg-[#F8FAF8] px-4 py-3">
+                      <p className="text-sm font-bold text-[#1A3637]">{conflict.subject}</p>
+                      <p className="mt-1 text-xs text-[#68756D]">
+                        {conflict.start_time.slice(0, 5)} تا {conflict.end_time.slice(0, 5)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <footer className="mt-5 flex flex-wrap justify-end gap-2 border-t border-[#E6ECE7] pt-4">
+                  <button type="button" disabled={busy} onClick={() => { setPendingDraft(null); setOverlapConflicts([]); }} className="min-h-11 rounded-xl border border-[#DCE5DE] bg-white px-5 text-sm font-bold text-[#52675A] transition hover:bg-[#F6F8F6] disabled:opacity-50">
+                    انصراف
+                  </button>
+                  <button type="button" disabled={busy} onClick={() => void persistMeeting(pendingDraft, true)} className="min-h-11 rounded-xl bg-[#187A4F] px-5 text-sm font-bold text-white transition hover:bg-[#126641] disabled:cursor-wait disabled:opacity-60">
+                    {busy ? "در حال ثبت…" : "تأیید و ثبت جلسه"}
+                  </button>
+                </footer>
+              </section>
+            </div>
+          )}
         </form>
       </div>
     </main>
