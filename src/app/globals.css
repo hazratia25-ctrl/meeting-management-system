@@ -584,3 +584,70 @@ html[data-theme="dark"] ::selection {
     transition: background-color 180ms ease, color 180ms ease;
   }
 }
+
+
+/* Additional neutral surfaces used by secondary dashboard screens. */
+html[data-theme="dark"] :is(
+  [class~="bg-[#F1F6F2]"],
+  [class~="bg-[#F4F9F5]"],
+  [class~="bg-[#F1F5F2]"],
+  [class~="bg-[#EEF2F0]"],
+  [class~="bg-[#F3F8F4]"],
+  [class~="bg-[#F6F8F6]"],
+  [class~="bg-[#FFFCF8]"]
+) {
+  background-color: #172725 !important;
+}
+html[data-theme="dark"] :is(
+  [class~="bg-[#EAF4ED]"],
+  [class~="bg-[#EEF3F0]"],
+  [class~="bg-[#F0F4F0]"],
+  [class~="bg-[#F0F7F1]"],
+  [class~="bg-[#EDF5EF]"]
+) {
+  background-color: #20372F !important;
+}
+html[data-theme="dark"] :is(
+  [class~="bg-[#FFF3E8]"],
+  [class~="bg-[#FFF8F5]"],
+  [class~="bg-[#FFF9F6]"],
+  [class~="bg-[#FFF5F2]"],
+  [class~="bg-[#FFF0E8]"],
+  [class~="bg-[#FFF6F2]"]
+) {
+  background-color: #342B20 !important;
+}
+
+/* Secondary-screen border and text variants. */
+html[data-theme="dark"] :is(
+  [class*="border-[#CFE0D3]"],
+  [class*="border-[#D7E2D9]"],
+  [class*="border-[#DCE7DE]"],
+  [class*="border-[#E1E9E2]"],
+  [class*="border-[#E6ECE7]"],
+  [class*="border-[#E8EEE8]"],
+  [class*="border-[#EEF2EE]"],
+  [class*="border-[#BFCFC3]"]
+) {
+  border-color: #35514A !important;
+}
+html[data-theme="dark"] :is(
+  [class*="text-[#40564C]"],
+  [class*="text-[#415E4E]"],
+  [class*="text-[#425B4C]"],
+  [class*="text-[#52645B]"],
+  [class*="text-[#52665A]"],
+  [class*="text-[#52645D]"],
+  [class*="text-[#52675A]"],
+  [class*="text-[#66766B]"],
+  [class*="text-[#6B7770]"],
+  [class*="text-[#728078]"],
+  [class*="text-[#77827B]"],
+  [class*="text-[#7B8580]"],
+  [class*="text-[#89948D]"],
+  [class*="text-[#9AA39D]"],
+  [class*="text-[#A7B7AE]"],
+  [class*="text-[#B0BBB3]"]
+) {
+  color: #A9B9B0 !important;
+}
