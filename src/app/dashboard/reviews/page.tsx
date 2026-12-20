@@ -38,6 +38,7 @@ type Review = {
 const statuses: Record<string, string> = {
   pending_approval: "در انتظار تأیید",
   returned_for_revision: "برگشت برای اصلاح",
+  revision_submitted: "اصلاح‌شده؛ آماده بررسی مجدد",
   scheduled: "برنامه‌ریزی‌شده",
   in_progress: "در حال برگزاری",
   completed: "برگزارشده",
@@ -100,7 +101,7 @@ export default function MeetingReviewsPage() {
     const { data, error: loadError } = await supabase
       .from("meetings")
       .select("id,meeting_date,start_time,end_time,subject,location,description,is_public,status,created_at")
-      .in("status", ["pending_approval", "returned_for_revision"])
+      .in("status", ["pending_approval", "returned_for_revision", "revision_submitted"])
       .order("meeting_date", { ascending: true })
       .order("start_time", { ascending: true });
 
@@ -212,6 +213,12 @@ export default function MeetingReviewsPage() {
                       {statuses[meeting.status] || "وضعیت نامشخص"}
                     </span>
                   </div>
+
+                  {meeting.status === "revision_submitted" && (
+                    <div className="mt-4 rounded-xl border border-[#CFE0D3] bg-[#F2F8F3] p-3 text-xs leading-6 text-[#187A4F]">
+                      اصلاحات ثبت‌کننده ارسال شده و این درخواست در انتظار بررسی مجدد است.
+                    </div>
+                  )}
 
                   <section className="mt-5 grid gap-3 rounded-xl border border-[#E7EEE8] bg-[#FAFCFA] p-4 sm:grid-cols-2">
                     <div className="flex items-start gap-2.5">
