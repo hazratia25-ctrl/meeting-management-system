@@ -448,7 +448,7 @@ export default function MyActionsPage() {
           )}
         </header>
 
- aria-label="خلاصه اقدامات و جلسات برگشتی" className="grid gap-3 sm:grid-cols-3">
+        <section aria-label="خلاصه اقدامات و جلسات برگشتی" className="grid gap-3 sm:grid-cols-3">
             {[
               { label: "اقدامات تخصیص‌یافته", value: rows.length, tone: "green", icon: <ClipboardCheck size={18} aria-hidden="true" /> },
               { label: "اقدامات برگشتی برای اصلاح", value: returnedActionCount, tone: "coral", icon: <RotateCcw size={18} aria-hidden="true" /> },
@@ -468,7 +468,9 @@ export default function MyActionsPage() {
                 </span>
               </article>
             ))}
- && (
+          </section>
+
+        {!loading && returnedMeetings.length > 0 && (
           <section className="overflow-hidden rounded-[24px] border border-[#E9D4C7] bg-white shadow-[0_7px_24px_rgba(26,54,55,0.035)]">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F0E4DC] bg-[#FFFCF8] px-5 py-4 sm:px-6">
               <div className="flex min-w-0 items-center gap-3">
