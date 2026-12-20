@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import {
   Activity, Bell, CalendarDays, ClipboardCheck, ClipboardList, FileBarChart2,
   History, LayoutDashboard, LogOut, MessageCircle, Settings2, ShieldCheck,
-  UserCircle2, Users, Menu,
+  UserCircle2, Users, Menu, Moon, Sun,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -66,8 +66,20 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const { setError, setMessage } = useAlertMessages();
   const supabase = useMemo(() => createClient(), []);
+
+  useEffect(() => {
+    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+  }, []);
+
+  function toggleTheme() {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = nextTheme;
+    try { window.localStorage.setItem("kara-theme", nextTheme); } catch { /* Storage may be unavailable in private browsing. */ }
+    setTheme(nextTheme);
+  }
 
   const refreshUnreadCounts = useCallback(async () => {
     const [notificationResult, chatResult] = await Promise.all([
@@ -265,13 +277,25 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <p className="truncate text-[13px] font-black tracking-tight text-[#1A3637] sm:text-[15px]">سامانه سامان‌دهی و مدیریت جلسات</p>
             <p className="mt-0.5 truncate text-[10px] font-semibold text-[#718078] sm:text-[11px]" aria-live="polite">{currentPageLabel}</p>
           </div>
-          <Link href="/dashboard/chat" className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#EEEFE3] px-2.5 py-2 text-[10px] font-bold text-[#17794F] transition hover:bg-[#17794F] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 sm:gap-2 sm:px-3 sm:text-xs">
-            <span className="relative inline-flex h-4 w-4 items-center justify-center">
-              <MessageCircle size={15}/>
-              {unreadMessages > 0 && <UnreadPulse ringClass="ring-[#EEEFE3]"/>}
-            </span>
-            گفت‌وگوها
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/dashboard/chat" className="kara-chat-button inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[10px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2 sm:gap-2 sm:px-3 sm:text-xs">
+              <span className="relative inline-flex h-4 w-4 items-center justify-center">
+                <MessageCircle size={15}/>
+                {unreadMessages > 0 && <UnreadPulse ringClass="ring-[#EEEFE3]"/>}
+              </span>
+              گفت‌وگوها
+            </Link>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "فعال‌کردن حالت روز" : "فعال‌کردن حالت شب"}
+              aria-pressed={theme === "dark"}
+              title={theme === "dark" ? "حالت روز" : "حالت شب"}
+              className="kara-theme-toggle inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2"
+            >
+              {theme === "dark" ? <Sun size={18} strokeWidth={1.9} aria-hidden="true" /> : <Moon size={18} strokeWidth={1.9} aria-hidden="true" />}
+            </button>
+          </div>
         </header>
         <main className="mx-auto w-full max-w-[1500px] p-4 sm:p-6 lg:p-7">{children}</main>
       </div>
