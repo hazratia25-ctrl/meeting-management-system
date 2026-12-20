@@ -6,12 +6,16 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { FileUpload } from "@/components/ui/file-upload";
+import JalaliDatePicker from "@/components/jalali-date-picker";
+import { TimePicker } from "@/components/ui/time-picker";
+import { Plus, Trash2, X } from "lucide-react";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 
 const LIVE_TABLES = ["action_assignments", "actions", "action_reports", "file_attachments", "meetings", "meeting_reviews"] as const;
 
 type ActionRow = { id: string; meeting_id: string; title: string; description: string; due_at: string | null; priority: string; status: string };
-type ReturnedMeeting = { id: string; subject: string; meeting_date: string; start_time: string; end_time: string | null; updated_at: string };
+type ReturnedMeeting = { id: string; subject: string; meeting_date: string; start_time: string; end_time: string | null; location: string | null; description: string | null; is_public: boolean; updated_at: string };
+type MeetingEditDraft = { subject: string; meeting_date: string; start_time: string; end_time: string; location: string; description: string; is_public: boolean; guest_names: string[] };
 type MeetingReview = { meeting_id: string; reason: string | null; reviewed_at: string };
 type Attachment = { id: string; action_id: string | null; object_path: string; original_name: string; mime_type: string | null; file_size_bytes: number | null };
 const states: Record<string, string> = { assigned: "ارجاع‌شده", in_progress: "در حال انجام", returned: "برگشت برای اصلاح", submitted_for_review: "در انتظار تأیید نهایی", completed: "تکمیل‌شده" };
@@ -23,6 +27,9 @@ export default function MyActionsPage() {
   const [rows, setRows] = useState<ActionRow[]>([]);
   const [returnedMeetings, setReturnedMeetings] = useState<ReturnedMeeting[]>([]);
   const [meetingReturnNotes, setMeetingReturnNotes] = useState<Record<string, string>>({});
+  const [editingMeeting, setEditingMeeting] = useState<ReturnedMeeting | null>(null);
+  const [meetingEditLoading, setMeetingEditLoading] = useState(false);
+  const [meetingEdit, setMeetingEdit] = useState<MeetingEditDraft>({ subject: "", meeting_date: "", start_time: "", end_time: "", location: "", description: "", is_public: true, guest_names: [""] });
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [files, setFiles] = useState<Record<string, File | null>>({});
   const [reportFiles, setReportFiles] = useState<Record<string, File | null>>({});
@@ -42,7 +49,7 @@ export default function MyActionsPage() {
     const [{ data: actions, error: actionError }, { data: meetingData, error: meetingError }] = await Promise.all([
       supabase.rpc("get_my_assigned_actions"),
       supabase.from("meetings")
-        .select("id,subject,meeting_date,start_time,end_time,updated_at")
+        .select("id,subject,meeting_date,start_time,end_time,location,description,is_public,updated_at")
         .eq("created_by", user.id)
         .eq("status", "returned_for_revision")
         .order("updated_at", { ascending: false }),
@@ -116,6 +123,78 @@ export default function MyActionsPage() {
 
   useEffect(() => { void load(); }, [load]);
   useRealtimeRefresh(LIVE_TABLES, load);
+
+  async function openMeetingEditor(meeting: ReturnedMeeting) {
+    setEditingMeeting(meeting);
+    setMeetingEditLoading(true);
+    setMeetingEdit({
+      subject: meeting.subject,
+      meeting_date: meeting.meeting_date,
+      start_time: meeting.start_time.slice(0, 5),
+      end_time: meeting.end_time?.slice(0, 5) || "",
+      location: meeting.location || "",
+      description: meeting.description || "",
+      is_public: meeting.is_public,
+      guest_names: [""],
+    });
+    const { data, error } = await createClient()
+      .from("meeting_guests")
+      .select("guest_name")
+      .eq("meeting_id", meeting.id)
+      .order("created_at", { ascending: true });
+    if (error) {
+      setError("دریافت فهرست مهمانان جلسه ممکن نشد: " + error.message);
+    } else {
+      const names = (data || []).map((item) => item.guest_name);
+      setMeetingEdit((current) => ({ ...current, guest_names: names.length ? names : [""] }));
+    }
+    setMeetingEditLoading(false);
+  }
+
+  async function resubmitMeeting(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingMeeting) return;
+    if (!meetingEdit.subject.trim() || meetingEdit.subject.trim().length < 3) {
+      setError("موضوع جلسه باید دست‌کم ۳ نویسه داشته باشد.");
+      return;
+    }
+    if (!meetingEdit.meeting_date || !meetingEdit.start_time || !meetingEdit.end_time) {
+      setError("تاریخ، ساعت شروع و ساعت پایان جلسه الزامی است.");
+      return;
+    }
+    if (meetingEdit.end_time <= meetingEdit.start_time) {
+      setError("ساعت پایان باید بعد از ساعت شروع باشد.");
+      return;
+    }
+    const guestNames = meetingEdit.guest_names.map((name) => name.trim()).filter(Boolean);
+    if (guestNames.length > 30 || guestNames.some((name) => name.length > 200)) {
+      setError("حداکثر ۳۰ مهمان با نام حداکثر ۲۰۰ نویسه قابل ثبت است.");
+      return;
+    }
+
+    setBusy("meeting-" + editingMeeting.id);
+    setError("");
+    setMessage("");
+    const { error } = await createClient().rpc("resubmit_returned_meeting", {
+      p_meeting_id: editingMeeting.id,
+      p_meeting_date: meetingEdit.meeting_date,
+      p_start_time: meetingEdit.start_time,
+      p_end_time: meetingEdit.end_time,
+      p_subject: meetingEdit.subject.trim(),
+      p_location: meetingEdit.location.trim() || null,
+      p_description: meetingEdit.description.trim() || null,
+      p_is_public: meetingEdit.is_public,
+      p_guest_names: guestNames,
+    });
+    if (error) {
+      setError(error.message || "ثبت اصلاحات و ارسال مجدد درخواست انجام نشد.");
+    } else {
+      setEditingMeeting(null);
+      setMessage("اصلاحات ثبت شد؛ درخواست با وضعیت «اصلاح‌شده» برای بررسی مجدد ارسال شد.");
+      await load();
+    }
+    setBusy(null);
+  }
 
   async function uploadAttachment(actionId: string) {
     const file = files[actionId];
@@ -232,8 +311,8 @@ export default function MyActionsPage() {
                       <span className="font-bold">دلیل بازگشت: </span>{meetingReturnNotes[meeting.id]}
                     </div>
                   )}
-                  <button type="button" onClick={() => router.push("/dashboard/meetings/" + meeting.id)} className="mt-4 min-h-11 rounded-xl bg-[#187A4F] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#126640] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2">
-                    مشاهده و اصلاح جلسه
+                  <button type="button" onClick={() => void openMeetingEditor(meeting)} className="mt-4 min-h-11 rounded-xl bg-[#187A4F] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#126640] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187A4F] focus-visible:ring-offset-2">
+                    اصلاح درخواست
                   </button>
                 </article>
               ))}
@@ -274,6 +353,165 @@ export default function MyActionsPage() {
             </article>
           ))}</div>}
       </div>
+
+      {editingMeeting && (
+        <div
+          className="fixed inset-0 z-[180] flex items-center justify-center bg-[#102728]/60 p-3 backdrop-blur-[2px] sm:p-5"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && busy !== "meeting-" + editingMeeting.id) setEditingMeeting(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="returned-meeting-edit-title"
+            aria-describedby="returned-meeting-edit-description"
+            dir="rtl"
+            className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#DCE8DF] bg-white shadow-2xl"
+          >
+            <header className="flex items-start justify-between gap-3 border-b border-[#E6ECE7] bg-[#F7FAF7] p-4 sm:p-5">
+              <div className="min-w-0">
+                <h2 id="returned-meeting-edit-title" className="text-lg font-black text-[#1A3637]">اصلاح درخواست جلسه</h2>
+                <p id="returned-meeting-edit-description" className="mt-1 text-xs leading-6 text-[#68756D]">
+                  موارد موردنظر را اصلاح کنید؛ پس از ثبت، درخواست با وضعیت «اصلاح‌شده» برای بررسی مجدد ارسال می‌شود.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="بستن پنجره اصلاح"
+                disabled={busy === "meeting-" + editingMeeting.id}
+                onClick={() => setEditingMeeting(null)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DCE5DE] bg-white text-[#52645D] transition hover:bg-[#F0F5F1] disabled:opacity-50"
+              >
+                <X size={18} />
+              </button>
+            </header>
+
+            <form onSubmit={(event) => void resubmitMeeting(event)} className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+              {meetingEditLoading ? (
+                <p className="py-12 text-center text-sm text-[#68756D]">در حال دریافت اطلاعات جلسه و مهمانان…</p>
+              ) : (
+                <div className="space-y-5">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="block text-sm font-bold text-[#344C3D]">
+                      موضوع جلسه <span className="text-[#C45C3C]">*</span>
+                      <input
+                        required
+                        minLength={3}
+                        maxLength={300}
+                        value={meetingEdit.subject}
+                        onChange={(event) => setMeetingEdit((current) => ({ ...current, subject: event.target.value }))}
+                        className="mt-2 min-h-11 w-full rounded-xl border border-[#DCE5DE] bg-white px-3 py-2.5 text-sm font-normal text-[#1A3637] outline-none transition focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10"
+                      />
+                    </label>
+                    <label className="block text-sm font-bold text-[#344C3D]">
+                      مکان برگزاری
+                      <input
+                        maxLength={300}
+                        value={meetingEdit.location}
+                        onChange={(event) => setMeetingEdit((current) => ({ ...current, location: event.target.value }))}
+                        placeholder="مکان جلسه"
+                        className="mt-2 min-h-11 w-full rounded-xl border border-[#DCE5DE] bg-white px-3 py-2.5 text-sm font-normal text-[#1A3637] outline-none transition focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10"
+                      />
+                    </label>
+                    <div className="text-sm font-bold text-[#344C3D]">
+                      تاریخ جلسه <span className="text-[#C45C3C]">*</span>
+                      <div className="mt-2"><JalaliDatePicker value={meetingEdit.meeting_date} onChange={(value) => setMeetingEdit((current) => ({ ...current, meeting_date: value }))} required /></div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="block text-sm font-bold text-[#344C3D]">
+                        ساعت شروع <span className="text-[#C45C3C]">*</span>
+                        <div className="mt-2"><TimePicker value={meetingEdit.start_time || null} onChange={(value) => setMeetingEdit((current) => ({ ...current, start_time: value || "" }))} step={5} /></div>
+                      </label>
+                      <label className="block text-sm font-bold text-[#344C3D]">
+                        ساعت پایان <span className="text-[#C45C3C]">*</span>
+                        <div className="mt-2"><TimePicker value={meetingEdit.end_time || null} onChange={(value) => setMeetingEdit((current) => ({ ...current, end_time: value || "" }))} step={5} /></div>
+                      </label>
+                    </div>
+                    <label className="block text-sm font-bold text-[#344C3D] sm:col-span-2">
+                      توضیحات و دستور جلسه
+                      <textarea
+                        rows={4}
+                        value={meetingEdit.description}
+                        onChange={(event) => setMeetingEdit((current) => ({ ...current, description: event.target.value }))}
+                        placeholder="توضیحات تکمیلی جلسه"
+                        className="mt-2 min-h-24 w-full rounded-xl border border-[#DCE5DE] bg-white px-3 py-2.5 text-sm font-normal leading-7 text-[#1A3637] outline-none transition focus:border-[#187A4F] focus:ring-4 focus:ring-[#187A4F]/10"
+                      />
+                    </label>
+                  </div>
+
+                  <section className="rounded-xl border border-[#E3EBE4] bg-[#FAFCFA] p-4">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-bold text-[#344C3D]">مهمانان جلسه</h3>
+                      <button
+                        type="button"
+                        onClick={() => setMeetingEdit((current) => ({ ...current, guest_names: [...current.guest_names, ""] }))}
+                        disabled={meetingEdit.guest_names.length >= 30}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#CFE0D3] bg-white px-3 text-xs font-bold text-[#187A4F] transition hover:bg-[#F1F7F2] disabled:opacity-50"
+                      >
+                        <Plus size={14} /> افزودن مهمان
+                      </button>
+                    </div>
+                    <div className="space-y-2">
+                      {meetingEdit.guest_names.map((guest, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <input
+                            value={guest}
+                            maxLength={200}
+                            aria-label={"نام مهمان " + (index + 1)}
+                            onChange={(event) => setMeetingEdit((current) => ({ ...current, guest_names: current.guest_names.map((name, i) => i === index ? event.target.value : name) }))}
+                            placeholder={"نام مهمان " + (index + 1)}
+                            className="min-h-10 min-w-0 flex-1 rounded-lg border border-[#DCE5DE] bg-white px-3 py-2 text-sm outline-none transition focus:border-[#187A4F] focus:ring-2 focus:ring-[#187A4F]/10"
+                          />
+                          {meetingEdit.guest_names.length > 1 && (
+                            <button
+                              type="button"
+                              aria-label={"حذف مهمان " + (index + 1)}
+                              onClick={() => setMeetingEdit((current) => ({ ...current, guest_names: current.guest_names.filter((_, i) => i !== index) }))}
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#F2D2C8] text-[#C34D32] transition hover:bg-[#FFF1EB]"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
+                  <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border border-[#DCE5DE] bg-[#F7FAF7] px-4 py-3 text-sm font-bold text-[#344C3D]">
+                    <span>انتشار عمومی در تقویم صفحه اصلی</span>
+                    <input
+                      type="checkbox"
+                      checked={meetingEdit.is_public}
+                      onChange={(event) => setMeetingEdit((current) => ({ ...current, is_public: event.target.checked }))}
+                      className="h-5 w-5 accent-[#187A4F]"
+                    />
+                  </label>
+                </div>
+              )}
+
+              <footer className="mt-6 flex flex-wrap justify-end gap-2 border-t border-[#E6ECE7] pt-4">
+                <button
+                  type="button"
+                  disabled={busy === "meeting-" + editingMeeting.id}
+                  onClick={() => setEditingMeeting(null)}
+                  className="min-h-11 rounded-xl border border-[#DCE5DE] bg-white px-5 text-sm font-bold text-[#52675A] transition hover:bg-[#F6F8F6] disabled:opacity-50"
+                >
+                  انصراف
+                </button>
+                <button
+                  type="submit"
+                  disabled={meetingEditLoading || busy === "meeting-" + editingMeeting.id}
+                  className="min-h-11 rounded-xl bg-[#187A4F] px-5 text-sm font-bold text-white transition hover:bg-[#126641] disabled:cursor-wait disabled:opacity-60"
+                >
+                  {busy === "meeting-" + editingMeeting.id ? "در حال ثبت اصلاحات…" : "ذخیره اصلاحات و ارسال برای بررسی"}
+                </button>
+              </footer>
+            </form>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
