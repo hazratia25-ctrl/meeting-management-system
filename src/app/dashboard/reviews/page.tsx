@@ -388,7 +388,7 @@ export default function MeetingReviewsPage() {
           )}
         </header>
 
- aria-label="خلاصه درخواست‌ها" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section aria-label="خلاصه درخواست‌ها" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
               { label: "کل درخواست‌ها", value: meetings.length, tone: "ink", icon: <FileText size={18} aria-hidden="true" /> },
               { label: "در انتظار تأیید", value: pendingCount, tone: "amber", icon: <Clock3 size={18} aria-hidden="true" /> },
@@ -410,7 +410,9 @@ export default function MeetingReviewsPage() {
                 </span>
               </article>
             ))}
- (
+          </section>
+
+        {loading ? (
           <div className="rounded-2xl border border-[#E3EBE4] bg-white px-5 py-14 text-center text-sm text-[#818169]">
             در حال دریافت درخواست‌ها و سوابق گردش‌کار…
           </div>
@@ -424,8 +426,8 @@ export default function MeetingReviewsPage() {
           <section aria-label="درخواست‌های قابل بررسی" className="space-y-4">
             {meetings.map((meeting) => {
               const meetingGuests = guests.filter((guest) => guest.meeting_id === meeting.id);
-              const timelineItems = buildMeetingRevisionTimeline(meeting, statusHistory[meeting.id] || [], changes);
               const changes = revisionChanges[meeting.id] || [];
+              const timelineItems = buildMeetingRevisionTimeline(meeting, statusHistory[meeting.id] || [], changes);
               const isCorrected = meeting.status === "revision_submitted";
 
               return (
