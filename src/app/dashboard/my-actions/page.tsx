@@ -29,6 +29,7 @@ export default function MyActionsPage() {
   const [meetingReturnNotes, setMeetingReturnNotes] = useState<Record<string, string>>({});
   const [editingMeeting, setEditingMeeting] = useState<ReturnedMeeting | null>(null);
   const [meetingEditLoading, setMeetingEditLoading] = useState(false);
+  const [meetingEditError, setMeetingEditError] = useState("");
   const [meetingEdit, setMeetingEdit] = useState<MeetingEditDraft>({ subject: "", meeting_date: "", start_time: "", end_time: "", location: "", description: "", is_public: true, guest_names: [""] });
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [files, setFiles] = useState<Record<string, File | null>>({});
@@ -127,6 +128,7 @@ export default function MyActionsPage() {
   async function openMeetingEditor(meeting: ReturnedMeeting) {
     setEditingMeeting(meeting);
     setMeetingEditLoading(true);
+    setMeetingEditError("");
     setMeetingEdit({
       subject: meeting.subject,
       meeting_date: meeting.meeting_date,
@@ -143,6 +145,7 @@ export default function MyActionsPage() {
       .eq("meeting_id", meeting.id)
       .order("created_at", { ascending: true });
     if (error) {
+      setMeetingEditError("دریافت فهرست مهمانان جلسه ممکن نشد. برای جلوگیری از حذف ناخواسته اطلاعات، ابتدا دوباره تلاش کنید.");
       setError("دریافت فهرست مهمانان جلسه ممکن نشد: " + error.message);
     } else {
       const names = (data || []).map((item) => item.guest_name);
@@ -392,6 +395,13 @@ export default function MyActionsPage() {
               {meetingEditLoading ? (
                 <p className="py-12 text-center text-sm text-[#68756D]">در حال دریافت اطلاعات جلسه و مهمانان…</p>
               ) : (
+                <>
+                {meetingEditError && (
+                  <div className="mb-4 rounded-xl border border-[#F2D2C8] bg-[#FFF6F2] p-3 text-xs leading-6 text-[#A34C35]">
+                    {meetingEditError}
+                    <button type="button" onClick={() => void openMeetingEditor(editingMeeting)} className="mr-2 font-bold underline underline-offset-2">تلاش دوباره</button>
+                  </div>
+                )}
                 <div className="space-y-5">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="block text-sm font-bold text-[#344C3D]">
@@ -489,6 +499,7 @@ export default function MyActionsPage() {
                     />
                   </label>
                 </div>
+                </>
               )}
 
               <footer className="mt-6 flex flex-wrap justify-end gap-2 border-t border-[#E6ECE7] pt-4">
@@ -502,7 +513,7 @@ export default function MyActionsPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={meetingEditLoading || busy === "meeting-" + editingMeeting.id}
+                  disabled={meetingEditLoading || Boolean(meetingEditError) || busy === "meeting-" + editingMeeting.id}
                   className="min-h-11 rounded-xl bg-[#187A4F] px-5 text-sm font-bold text-white transition hover:bg-[#126641] disabled:cursor-wait disabled:opacity-60"
                 >
                   {busy === "meeting-" + editingMeeting.id ? "در حال ثبت اصلاحات…" : "ذخیره اصلاحات و ارسال برای بررسی"}
