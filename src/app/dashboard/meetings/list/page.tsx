@@ -115,7 +115,7 @@ export default function MeetingListPage() {
       end,
       timeLabel: meeting.end_time ? `${formatTime(start, "Asia/Tehran")} تا ${formatTime(end, "Asia/Tehran")}` : `${formatTime(start, "Asia/Tehran")} · پایان نامشخص`,
       location: meeting.location || undefined,
-      color: meeting.status === "cancelled" || meeting.status === "rejected" ? "#9CA3AF" : meeting.status === "pending_approval" ? "#F59E0B" : "#17794F",
+      color: meeting.status === "cancelled" || meeting.status === "rejected" ? "#9CA3AF" : ["pending_approval", "revision_submitted"].includes(meeting.status) ? "#F59E0B" : "#17794F",
     };
   }), [visible]);
 
@@ -200,7 +200,7 @@ export default function MeetingListPage() {
           {statsOpen && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               { label: "کل جلسات", value: rows.length, tone: "green", icon: <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="1.8"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17" strokeLinecap="round"/></svg> },
-              { label: "در انتظار تأیید", value: countByStatus("pending_approval"), tone: "amber", icon: <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2" strokeLinecap="round"/></svg> },
+              { label: "در انتظار تأیید", value: countByStatus("pending_approval") + countByStatus("revision_submitted"), tone: "amber", icon: <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2" strokeLinecap="round"/></svg> },
               { label: "در حال برگزاری", value: countByStatus("in_progress"), tone: "coral", icon: <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="1.8"><path d="M8 5.5v13l10-6.5-10-6.5Z" strokeLinejoin="round"/></svg> },
               { label: "برگزارشده", value: countByStatus("completed"), tone: "slate", icon: <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="1.8"><path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round"/><circle cx="12" cy="12" r="9"/></svg> },
             ].map((item) => (
