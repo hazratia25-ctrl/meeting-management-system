@@ -18,6 +18,8 @@ export type CalendarEvent = {
   title: string;
   /** Optional status text displayed separately in agenda rows. */
   statusLabel?: string;
+  /** Other meeting titles with overlapping time intervals. */
+  conflictWith?: string[];
   start: Date;
   end: Date;
   allDay?: boolean;
