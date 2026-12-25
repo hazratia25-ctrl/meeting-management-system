@@ -67,7 +67,7 @@ type Draft = {
   guest_names: string[];
 };
 
-const MAIN_KEYBOARD = {
+const BASE_MAIN_KEYBOARD = {
   keyboard: [
     [{ text: "جلسات امروز" }, { text: "جلسات این هفته" }],
     [{ text: "مشاهده جزئیات جلسه" }, { text: "ویرایش جلسه" }],
@@ -301,13 +301,15 @@ function formatDraft(draft: Draft): string {
 
 type ReplyMarkup =
   | { keyboard: { text: string }[][]; resize_keyboard?: boolean }
+  | { inline_keyboard: { text: string; callback_data?: string; url?: string }[][] }
   | { remove_keyboard: true };
 
-async function send(chatId: string, text: string, keyboard: ReplyMarkup = MAIN_KEYBOARD) {
+async function send(chatId: string, text: string, keyboard?: ReplyMarkup) {
+  const replyMarkup = keyboard ?? await mainKeyboardForChat(chatId);
   const response = await fetch("https://tapi.bale.ai/bot" + botToken + "/sendMessage", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text, reply_markup: keyboard }),
+    body: JSON.stringify({ chat_id: chatId, text, reply_markup: replyMarkup }),
     signal: AbortSignal.timeout(10000),
   });
   const result = await response.json().catch(() => ({}));
@@ -957,7 +959,7 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
         return;
       }
       await clearFlow(chat);
-      await send(chat, formatActionDetails(action), MAIN_KEYBOARD);
+      await send(chat, formatActionDetails(action), await mainKeyboardForChat(chat));
       return;
     }
     const meetingIndex = meetingLabels.indexOf(text);
@@ -973,7 +975,7 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
         "جلسه برگشت‌خورده برای اصلاح\n\n" + formatMeetingLine(meeting)
           + "\nوضعیت: " + (statusLabels[meeting.status] || meeting.status)
           + "\n\nبرای مشاهده دلیل و ثبت اصلاحات، از گزینه «ویرایش جلسه» استفاده کنید.",
-        MAIN_KEYBOARD);
+        await mainKeyboardForChat(chat));
       return;
     }
     await listActionChoices(chat, userId, Number(payload.offset ?? 0));
@@ -1159,7 +1161,7 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
           + "\nتوضیحات: " + (meeting.description || "ثبت نشده")
           + "\nنمایش در تقویم عمومی: " + (meeting.is_public ? "بله" : "خیر")
           + "\n\nبرای تغییر اطلاعات، از منوی اصلی «ویرایش جلسه» را انتخاب کنید."
-      , MAIN_KEYBOARD);
+      , await mainKeyboardForChat(chat));
     } else {
       await beginEdit(chat, userId, meeting);
     }
@@ -1360,6 +1362,11 @@ Deno.serve(async (req: Request) => {
     if (authError || authorized !== true) return new Response("unauthorized", { status: 401 });
 
     const update = await req.json().catch(() => null);
+    const callback = update?.callback_query;
+    if (callback) {
+      await handleMeetingReviewCallback(callback as Record<string, unknown>);
+      return new Response("ok", { status: 200, headers });
+    }
     const message = update?.message;
     const chatId = message?.chat?.id;
     const incoming = typeof message?.text === "string" ? message.text.trim() : "";
@@ -1400,7 +1407,7 @@ Deno.serve(async (req: Request) => {
     if (incoming === "/start" || incoming.startsWith("/start ")) {
       await clearFlow(chat);
       if (connection) {
-        await send(chat, "سلام! به دستیار مدیریت جلسات خوش آمدید. لطفاً عملیات موردنظر را انتخاب کنید.", MAIN_KEYBOARD);
+        await send(chat, "سلام! به دستیار مدیریت جلسات خوش آمدید. لطفاً عملیات موردنظر را انتخاب کنید.", await mainKeyboardForChat(chat));
       } else {
         await send(chat, "به ربات سامانه مدیریت جلسات خوش آمدید. برای آغاز اتصال، دکمه «شروع» را انتخاب کنید.", START_ONLY_KEYBOARD);
       }
@@ -1410,7 +1417,7 @@ Deno.serve(async (req: Request) => {
     if (incoming === "شروع") {
       await clearFlow(chat);
       if (connection) {
-        await send(chat, "سلام! به دستیار مدیریت جلسات خوش آمدید. لطفاً عملیات موردنظر را انتخاب کنید.", MAIN_KEYBOARD);
+        await send(chat, "سلام! به دستیار مدیریت جلسات خوش آمدید. لطفاً عملیات موردنظر را انتخاب کنید.", await mainKeyboardForChat(chat));
       } else {
         await send(chat, "برای اتصال حساب، ابتدا در پروفایل سامانه درخواست اتصال بله را ثبت کنید و سپس کد شش‌رقمی را در همین گفت‌وگو ارسال کنید.", REMOVE_KEYBOARD);
       }
@@ -1433,7 +1440,7 @@ Deno.serve(async (req: Request) => {
       const { data: linked, error } = await admin.rpc("complete_bale_link", { p_code_hash: hash, p_chat_id: chat });
       if (!error && linked === true) {
         await admin.rpc("reset_bale_webhook_attempts", { p_chat_hash: chatHash });
-        await send(chat, "اتصال حساب شما به ربات بله با موفقیت انجام شد.\n\nسلام! به دستیار مدیریت جلسات خوش آمدید. لطفاً عملیات موردنظر را انتخاب کنید.", MAIN_KEYBOARD);
+        await send(chat, "اتصال حساب شما به ربات بله با موفقیت انجام شد.\n\nسلام! به دستیار مدیریت جلسات خوش آمدید. لطفاً عملیات موردنظر را انتخاب کنید.", await mainKeyboardForChat(chat));
       } else {
         await send(chat, "کد معتبر نیست، منقضی شده یا قبلاً استفاده شده است. از داخل پروفایل سامانه کد تازه دریافت کنید.", REMOVE_KEYBOARD);
       }
@@ -1447,7 +1454,7 @@ Deno.serve(async (req: Request) => {
 
     if (["منوی اصلی", "بازگشت", "لغو عملیات", "انصراف"].includes(incoming)) {
       await clearFlow(chat);
-      await send(chat, "به منوی اصلی بازگشتید.", MAIN_KEYBOARD);
+      await send(chat, "به منوی اصلی بازگشتید.", await mainKeyboardForChat(chat));
       return new Response("ok", { status: 200, headers });
     }
 
@@ -1476,6 +1483,15 @@ Deno.serve(async (req: Request) => {
       return new Response("ok", { status: 200, headers });
     }
 
+    if (incoming === "بررسی درخواست‌ها" || incoming === "بررسی درخواست ها") {
+      await clearFlow(chat);
+      if (!await canReviewMeetings(connection.user_id)) {
+        await send(chat, "این بخش فقط برای مدیرکل و کارشناس مسئول فعال است.");
+      } else {
+        await listReviewRequests(chat, connection.user_id, 0);
+      }
+      return new Response("ok", { status: 200, headers });
+    }
     if (incoming === "اقدامات") {
       await clearFlow(chat);
       await listActionChoices(chat, connection.user_id, 0);
