@@ -27,6 +27,34 @@ type Meeting = {
   is_public: boolean;
   meeting_guests?: Guest[];
 };
+type ActionReport = {
+  report_text: string;
+  progress_percent: number | null;
+  review_status: string;
+  review_reason: string | null;
+  submitted_at: string;
+  reviewed_at: string | null;
+  submitted_by_name?: string | null;
+  reviewed_by_name?: string | null;
+};
+type Action = {
+  id: string;
+  meeting_id: string;
+  title: string;
+  description: string;
+  due_at: string | null;
+  priority: string;
+  status: string;
+  meeting_subject?: string | null;
+  meeting_date?: string | null;
+  meeting_status?: string | null;
+  assignee_name?: string | null;
+  latest_report_text?: string | null;
+  latest_progress_percent?: number | null;
+  latest_review_status?: string | null;
+  latest_report_submitted_at?: string | null;
+  reports?: ActionReport[];
+};
 type Draft = {
   meeting_id?: string;
   meeting_date: string;
@@ -42,8 +70,8 @@ type Draft = {
 const MAIN_KEYBOARD = {
   keyboard: [
     [{ text: "جلسات امروز" }, { text: "جلسات این هفته" }],
-    [{ text: "مشاهده جلسات" }, { text: "ویرایش جلسه" }],
-    [{ text: "ثبت جلسه جدید" }],
+    [{ text: "مشاهده جزئیات جلسه" }, { text: "ویرایش جلسه" }],
+    [{ text: "اقدامات" }, { text: "ثبت جلسه جدید" }],
     [{ text: "بررسی اتصال" }, { text: "قطع اتصال" }],
   ],
   resize_keyboard: true,
@@ -393,19 +421,45 @@ async function showMeetings(chat: string, mode: "today" | "week") {
   await send(chat, title + "\n\n" + body + more);
 }
 
-function meetingSelectionKeyboard(count: number, hasMore: boolean, offset: number) {
-  const labels = Array.from({ length: count }, (_, index) => persianDigits(String(index + 1)));
+function truncateKeyboardLabel(value: string, maxLength = 64): string {
+  const chars = Array.from(value.trim());
+  return chars.length <= maxLength ? chars.join("") : chars.slice(0, maxLength - 1).join("") + "…";
+}
+
+function buildMeetingChoiceLabels(items: Meeting[]): string[] {
+  const counts = new Map<string, number>();
+  for (const meeting of items) {
+    const subject = meeting.subject.trim() || "جلسه بدون عنوان";
+    counts.set(subject, (counts.get(subject) ?? 0) + 1);
+  }
+  const used = new Set<string>();
+  return items.map((meeting, index) => {
+    const subject = meeting.subject.trim() || "جلسه بدون عنوان";
+    let label = counts.get(subject)! > 1
+      ? subject + " | " + formatJalaliDate(meeting.meeting_date) + " " + String(meeting.start_time).slice(0, 5)
+      : subject;
+    label = truncateKeyboardLabel(label);
+    if (used.has(label)) {
+      const suffix = " · " + persianDigits(String(index + 1));
+      label = truncateKeyboardLabel(label, 64 - Array.from(suffix).length) + suffix;
+    }
+    used.add(label);
+    return label;
+  });
+}
+
+function meetingSelectionKeyboard(labels: string[], hasMore: boolean, offset: number) {
   const footer: string[] = [];
   if (offset > 0) footer.push("صفحه قبل");
   if (hasMore) footer.push("صفحه بعد");
   footer.push("لغو عملیات", "منوی اصلی");
-  return makeKeyboard(labels, 3, footer);
+  return makeKeyboard(labels, 1, footer);
 }
 
 async function listMeetingChoices(
   chat: string,
   userId: string,
-  mode: "all" | "scheduled",
+  mode: "all" | "upcoming",
   offset = 0,
 ) {
   const { data, error } = await admin.rpc("bale_bot_list_meetings", {
@@ -425,24 +479,27 @@ async function listMeetingChoices(
   const items = result?.items ?? [];
   if (!items.length) {
     await clearFlow(chat);
-    await send(chat, mode === "scheduled"
-      ? "در حال حاضر جلسه‌ای با وضعیت «برنامه‌ریزی‌شده» برای ویرایش وجود ندارد."
+    await send(chat, mode === "upcoming"
+      ? "برای امروز یا روزهای آینده جلسه‌ای برای ویرایش وجود ندارد."
       : "هنوز جلسه‌ای برای مشاهده در سامانه ثبت نشده است.");
     return;
   }
-  const state = mode === "scheduled" ? "choose_edit" : "choose_view";
+  const state = mode === "upcoming" ? "choose_edit" : "choose_view";
+  const labels = buildMeetingChoiceLabels(items);
   await saveFlow(chat, userId, state, {
     meeting_ids: items.map((meeting) => meeting.id),
+    meeting_labels: labels,
     mode,
     offset,
     has_more: Boolean(result.has_more),
   });
-  const title = mode === "scheduled" ? "انتخاب جلسه برای ویرایش" : "انتخاب جلسه برای مشاهده";
-  const body = items.map((meeting, index) => formatMeetingLine(meeting, index)).join("\n\n");
-  const footer = "\n\nشماره جلسه موردنظر را از دکمه‌های پایین انتخاب کنید."
-    + (mode === "scheduled" ? "\nفقط جلسات با وضعیت «برنامه‌ریزی‌شده» در این فهرست هستند." : "");
-  await send(chat, title + "\n\n" + body + footer,
-    meetingSelectionKeyboard(items.length, Boolean(result.has_more), offset));
+  const title = mode === "upcoming" ? "انتخاب جلسه برای ویرایش" : "مشاهده جزئیات جلسه";
+  const instruction = mode === "upcoming"
+    ? "همه جلساتی که تاریخ آن‌ها امروز یا بعد از امروز است در این فهرست قرار دارند."
+    : "برای مشاهده جزئیات، عنوان جلسه موردنظر را انتخاب کنید.";
+  const body = labels.map((label) => "• " + label).join("\n");
+  await send(chat, title + "\n\n" + instruction + "\n\n" + body,
+    meetingSelectionKeyboard(labels, Boolean(result.has_more), offset));
 }
 
 async function getMeeting(chat: string, meetingId: string): Promise<Meeting | null> {
@@ -455,6 +512,136 @@ async function getMeeting(chat: string, meetingId: string): Promise<Meeting | nu
     throw new Error("دریافت جزئیات جلسه انجام نشد.");
   }
   return data ? data as Meeting : null;
+}
+
+async function getAction(chat: string, actionId: string): Promise<Action | null> {
+  const { data, error } = await admin.rpc("bale_bot_get_action", {
+    p_chat_id: chat,
+    p_action_id: actionId,
+  });
+  if (error) {
+    console.error("Bale action detail RPC failed", error.message, error.code, error.details);
+    throw new Error("دریافت جزئیات اقدام انجام نشد.");
+  }
+  return data ? data as Action : null;
+}
+
+function buildActionChoiceLabels(items: Action[]): string[] {
+  const counts = new Map<string, number>();
+  for (const action of items) {
+    const title = action.title.trim() || "اقدام بدون عنوان";
+    counts.set(title, (counts.get(title) ?? 0) + 1);
+  }
+  const used = new Set<string>();
+  return items.map((action, index) => {
+    const title = action.title.trim() || "اقدام بدون عنوان";
+    let label = counts.get(title)! > 1
+      ? title + " | " + (action.meeting_subject || "جلسه مرتبط")
+      : title;
+    if (used.has(truncateKeyboardLabel(label))) {
+      label = title + " | " + (action.meeting_subject || "جلسه مرتبط")
+        + (action.meeting_date ? " | " + formatJalaliDate(action.meeting_date) : "");
+    }
+    label = truncateKeyboardLabel(label);
+    if (used.has(label)) {
+      const suffix = " · " + persianDigits(String(index + 1));
+      label = truncateKeyboardLabel(label, 64 - Array.from(suffix).length) + suffix;
+    }
+    used.add(label);
+    return label;
+  });
+}
+
+async function listActionChoices(chat: string, userId: string, offset = 0) {
+  const { data, error } = await admin.rpc("bale_bot_list_actions", {
+    p_chat_id: chat,
+    p_offset: offset,
+    p_limit: 10,
+  });
+  if (error) {
+    console.error("Bale action selection RPC failed", error.message, error.code, error.details);
+    await send(chat, "فهرست اقدامات دریافت نشد. لطفاً کمی بعد دوباره تلاش کنید.");
+    return;
+  }
+  const result = data as { items?: Action[]; total?: number; has_more?: boolean };
+  const items = result?.items ?? [];
+  if (!items.length) {
+    await clearFlow(chat);
+    await send(chat, "در حال حاضر اقدامی برای نمایش در دسترس شما نیست.");
+    return;
+  }
+  const labels = buildActionChoiceLabels(items);
+  await saveFlow(chat, userId, "choose_action", {
+    action_ids: items.map((action) => action.id),
+    action_labels: labels,
+    offset,
+    has_more: Boolean(result.has_more),
+  });
+  const footer: string[] = [];
+  if (offset > 0) footer.push("صفحه قبل");
+  if (result.has_more) footer.push("صفحه بعد");
+  footer.push("لغو عملیات", "منوی اصلی");
+  await send(
+    chat,
+    "فهرست اقدامات\n\nبرای مشاهده جزئیات، عنوان اقدام موردنظر را انتخاب کنید.\n\n"
+      + labels.map((label) => "• " + label).join("\n"),
+    makeKeyboard(labels, 1, footer),
+  );
+}
+
+const actionPriorityLabels: Record<string, string> = {
+  urgent: "فوری",
+  high: "بالا",
+  normal: "عادی",
+  low: "پایین",
+};
+const actionStatusLabels: Record<string, string> = {
+  assigned: "ارجاع‌شده",
+  in_progress: "در حال انجام",
+  submitted_for_review: "در انتظار تأیید نهایی",
+  returned: "برگشت برای اصلاح",
+  completed: "تکمیل‌شده",
+};
+const reportReviewLabels: Record<string, string> = {
+  pending: "در انتظار بررسی",
+  approved: "تأییدشده",
+  returned: "برگشت برای اصلاح",
+};
+
+function formatActionDateTime(value: string | null | undefined): string {
+  if (!value) return "تعیین نشده";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Asia/Tehran",
+  }).format(date);
+}
+
+function formatActionDetails(action: Action): string {
+  const reports = action.reports ?? [];
+  const reportText = reports.length
+    ? reports.map((report, index) =>
+      (index === 0 ? "آخرین گزارش پیشرفت" : "گزارش پیشین " + persianDigits(String(index + 1)))
+        + "\nپیشرفت: " + (report.progress_percent === null ? "اعلام نشده" : persianDigits(String(report.progress_percent)) + "٪")
+        + "\nوضعیت بررسی: " + (reportReviewLabels[report.review_status] || report.review_status)
+        + "\nثبت‌کننده: " + (report.submitted_by_name || "ثبت نشده")
+        + "\nتاریخ ثبت: " + formatActionDateTime(report.submitted_at)
+        + "\nشرح گزارش: " + report.report_text
+        + (report.review_reason ? "\nدلیل بازگشت: " + report.review_reason : "")
+      ).join("\n\n")
+    : "هنوز گزارشی برای این اقدام ثبت نشده است.";
+  return "جزئیات اقدام\n\n"
+    + "عنوان: " + action.title
+    + "\nجلسه مرتبط: " + (action.meeting_subject || "ثبت نشده")
+    + "\nتاریخ جلسه: " + (action.meeting_date ? formatJalaliDate(action.meeting_date) : "ثبت نشده")
+    + "\nشرح اقدام: " + action.description
+    + "\nمسئول پیگیری: " + (action.assignee_name || "تعیین نشده")
+    + "\nمهلت انجام: " + formatActionDateTime(action.due_at)
+    + "\nاولویت: " + (actionPriorityLabels[action.priority] || action.priority)
+    + "\nوضعیت: " + (actionStatusLabels[action.status] || action.status)
+    + "\n\n" + reportText;
 }
 
 function parseGuestNames(value: string): string[] {
@@ -587,17 +774,43 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
   const isClear = text === "پاک کردن" || text === "حذف";
   const draft = (payload.draft ?? {}) as Partial<Draft>;
 
+  if (state === "choose_action") {
+    if (text === "صفحه بعد" || text === "صفحه قبل") {
+      const offset = Number(payload.offset ?? 0);
+      const nextOffset = Math.max(0, offset + (text === "صفحه بعد" ? 10 : -10));
+      await listActionChoices(chat, userId, nextOffset);
+      return;
+    }
+    const ids = Array.isArray(payload.action_ids) ? payload.action_ids as string[] : [];
+    const labels = Array.isArray(payload.action_labels) ? payload.action_labels as string[] : [];
+    const index = labels.indexOf(text);
+    if (index < 0 || index >= ids.length) {
+      await listActionChoices(chat, userId, Number(payload.offset ?? 0));
+      return;
+    }
+    const action = await getAction(chat, ids[index]);
+    if (!action) {
+      await clearFlow(chat);
+      await send(chat, "اقدام موردنظر دیگر برای این حساب قابل مشاهده نیست.");
+      return;
+    }
+    await clearFlow(chat);
+    await send(chat, formatActionDetails(action), MAIN_KEYBOARD);
+    return;
+  }
+
   if (state === "choose_edit" || state === "choose_view") {
     if (text === "صفحه بعد" || text === "صفحه قبل") {
       const offset = Number(payload.offset ?? 0);
       const nextOffset = Math.max(0, offset + (text === "صفحه بعد" ? 10 : -10));
-      await listMeetingChoices(chat, userId, payload.mode === "scheduled" ? "scheduled" : "all", nextOffset);
+      await listMeetingChoices(chat, userId, payload.mode === "upcoming" ? "upcoming" : "all", nextOffset);
       return;
     }
     const ids = Array.isArray(payload.meeting_ids) ? payload.meeting_ids as string[] : [];
-    const index = Number(normalized) - 1;
+    const labels = Array.isArray(payload.meeting_labels) ? payload.meeting_labels as string[] : [];
+    const index = labels.length ? labels.indexOf(text) : Number(normalized) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= ids.length) {
-      await send(chat, "شماره معتبر نیست. یکی از شماره‌های فهرست یا دکمه صفحه بعد را انتخاب کنید.", CANCEL_KEYBOARD);
+      await listMeetingChoices(chat, userId, payload.mode === "upcoming" ? "upcoming" : "all", Number(payload.offset ?? 0));
       return;
     }
     const meeting = await getMeeting(chat, ids[index]);
@@ -615,7 +828,7 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
           + "\nتوضیحات: " + (meeting.description || "ثبت نشده")
           + "\nنمایش در تقویم عمومی: " + (meeting.is_public ? "بله" : "خیر")
           + "\n\nبرای تغییر اطلاعات، از منوی اصلی «ویرایش جلسه» را انتخاب کنید."
-      );
+      , MAIN_KEYBOARD);
     } else {
       await beginEdit(chat, userId, meeting);
     }
@@ -856,7 +1069,7 @@ Deno.serve(async (req: Request) => {
     if (incoming === "/start" || incoming.startsWith("/start ")) {
       await clearFlow(chat);
       if (connection) {
-        await send(chat, "به دستیار مدیریت جلسات خوش آمدید.", MAIN_KEYBOARD);
+        await send(chat, "سلام! به دستیار مدیریت جلسات خوش آمدید. لطفاً عملیات موردنظر را انتخاب کنید.", MAIN_KEYBOARD);
       } else {
         await send(chat, "به ربات سامانه مدیریت جلسات خوش آمدید. برای آغاز اتصال، دکمه «شروع» را انتخاب کنید.", START_ONLY_KEYBOARD);
       }
@@ -866,7 +1079,7 @@ Deno.serve(async (req: Request) => {
     if (incoming === "شروع") {
       await clearFlow(chat);
       if (connection) {
-        await send(chat, "حساب شما به ربات متصل است. از منوی زیر استفاده کنید.", MAIN_KEYBOARD);
+        await send(chat, "سلام! به دستیار مدیریت جلسات خوش آمدید. لطفاً عملیات موردنظر را انتخاب کنید.", MAIN_KEYBOARD);
       } else {
         await send(chat, "برای اتصال حساب، ابتدا در پروفایل سامانه درخواست اتصال بله را ثبت کنید و سپس کد شش‌رقمی را در همین گفت‌وگو ارسال کنید.", REMOVE_KEYBOARD);
       }
@@ -889,7 +1102,7 @@ Deno.serve(async (req: Request) => {
       const { data: linked, error } = await admin.rpc("complete_bale_link", { p_code_hash: hash, p_chat_id: chat });
       if (!error && linked === true) {
         await admin.rpc("reset_bale_webhook_attempts", { p_chat_hash: chatHash });
-        await send(chat, "اتصال حساب شما به ربات بله با موفقیت انجام شد. اکنون منوی مدیریت جلسات در دسترس شماست.", MAIN_KEYBOARD);
+        await send(chat, "اتصال حساب شما به ربات بله با موفقیت انجام شد.\n\nسلام! به دستیار مدیریت جلسات خوش آمدید. لطفاً عملیات موردنظر را انتخاب کنید.", MAIN_KEYBOARD);
       } else {
         await send(chat, "کد معتبر نیست، منقضی شده یا قبلاً استفاده شده است. از داخل پروفایل سامانه کد تازه دریافت کنید.", REMOVE_KEYBOARD);
       }
@@ -921,14 +1134,20 @@ Deno.serve(async (req: Request) => {
       await beginCreate(chat, connection.user_id);
       return new Response("ok", { status: 200, headers });
     }
-    if (["مشاهده جلسه", "مشاهده جلسات", "جست‌وجوی جلسه", "جستجوی جلسه"].includes(incoming)) {
+    if (["مشاهده جزئیات جلسه", "مشاهده جلسه", "مشاهده جلسات", "جست‌وجوی جلسه", "جستجوی جلسه"].includes(incoming)) {
       await clearFlow(chat);
       await listMeetingChoices(chat, connection.user_id, "all", 0);
       return new Response("ok", { status: 200, headers });
     }
     if (incoming === "ویرایش جلسه") {
       await clearFlow(chat);
-      await listMeetingChoices(chat, connection.user_id, "scheduled", 0);
+      await listMeetingChoices(chat, connection.user_id, "upcoming", 0);
+      return new Response("ok", { status: 200, headers });
+    }
+
+    if (incoming === "اقدامات") {
+      await clearFlow(chat);
+      await listActionChoices(chat, connection.user_id, 0);
       return new Response("ok", { status: 200, headers });
     }
 
