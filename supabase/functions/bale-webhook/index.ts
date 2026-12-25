@@ -133,9 +133,8 @@ function jalaliToGregorian(jy: number, jm: number, jd: number): string | null {
 
 function parseDate(value: string): string | null {
   const text = englishDigits(value.trim()).replace(/[.]/g, "/");
-  if (isValidIsoDate(text)) return text;
   const match = text.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
-  if (!match) return null;
+  if (!match) return isValidIsoDate(text) ? text : null;
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
@@ -373,7 +372,7 @@ async function getMeeting(meetingId: string): Promise<Meeting | null> {
 
 function parseGuestNames(value: string): string[] {
   const normalized = value.replace(/[؛،;]/g, ",");
-  return Array.from(new Set(normalized.split(/[,\\n]+/).map((name) => name.trim()).filter(Boolean)));
+  return Array.from(new Set(normalized.split(/[,\n]+/).map((name) => name.trim()).filter(Boolean)));
 }
 
 function draftFromMeeting(meeting: Meeting): Draft {
@@ -420,7 +419,7 @@ async function showEditConfirmation(chat: string, userId: string, draft: Draft) 
     + "\n\nبرای ذخیره تغییرات، «تأیید و ثبت» را انتخاب کنید.", CONFIRM_KEYBOARD);
 }
 
-async function createMeeting(chat: string, draft: Draft, allowOverlap = false) {
+async function createMeeting(chat: string, userId: string, draft: Draft, allowOverlap = false) {
   const { data, error } = await admin.rpc("bale_bot_create_meeting", {
     p_chat_id: chat,
     p_meeting_date: draft.meeting_date,
@@ -447,7 +446,7 @@ async function createMeeting(chat: string, draft: Draft, allowOverlap = false) {
     const conflicts = (result.conflicts ?? []).map((item) =>
       "• " + item.subject + " (" + String(item.start_time).slice(0, 5) + " تا " + String(item.end_time).slice(0, 5) + ")"
     ).join("\n");
-    await saveFlow(chat, (await getConnection(chat))?.user_id ?? "", "create_overlap_confirm", { draft });
+    await saveFlow(chat, userId, "create_overlap_confirm", { draft });
     await send(chat, "در این بازه زمانی جلسه دیگری ثبت شده است:\n" + conflicts
       + "\n\nآیا با وجود تداخل ثبت شود؟", OVERLAP_KEYBOARD);
     return;
@@ -473,6 +472,7 @@ async function updateMeeting(chat: string, userId: string, draft: Draft) {
     p_description: draft.description,
     p_location: draft.location,
     p_guest_names: draft.guest_names,
+    p_is_public: draft.is_public,
   });
   if (error) {
     console.error("Bale meeting update RPC failed", error.message);
@@ -592,7 +592,7 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
   }
   if (state === "create_confirm") {
     if (text === "تأیید و ثبت" || text === "تایید و ثبت") {
-      await createMeeting(chat, draft as Draft, false);
+      await createMeeting(chat, userId, draft as Draft, false);
     } else {
       await send(chat, "برای ثبت جلسه «تأیید و ثبت» یا برای بازگشت «انصراف» را انتخاب کنید.", CONFIRM_KEYBOARD);
     }
@@ -600,7 +600,7 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
   }
   if (state === "create_overlap_confirm") {
     if (text === "ثبت با وجود تداخل") {
-      await createMeeting(chat, draft as Draft, true);
+      await createMeeting(chat, userId, draft as Draft, true);
     } else {
       await clearFlow(chat);
       await send(chat, "ثبت جلسه لغو شد.");
@@ -742,7 +742,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const normalizedIncoming = englishDigits(incoming);
-    const codeMatch = normalizedIncoming.match(/(?:^|\\s)(\\d{6})(?:$|\\s)/);
+    const codeMatch = normalizedIncoming.match(/(?:^|\s)(\d{6})(?:$|\s)/);
     if (codeMatch && !connection) {
       const chatHash = await sha256(chat);
       const { data: allowed, error: rateError } = await admin.rpc("allow_bale_webhook_attempt", { p_chat_hash: chatHash });
