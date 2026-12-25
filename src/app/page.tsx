@@ -5,6 +5,7 @@ import BlurText from "@/components/BlurText";
 import { DotsBackground } from "@/components/backgrounds/dots";
 import PublicHeroDashboard from "@/components/public-hero-dashboard";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft, LogIn, Sparkles, CalendarDays, ListChecks, ShieldCheck } from "lucide-react";
 const features = [
   {
@@ -41,7 +42,7 @@ export default function HomePage() {
         <header className="mx-auto flex w-full min-w-0 max-w-7xl items-center justify-between gap-2 px-3 py-4 sm:px-6 sm:py-6 lg:px-10">
           <Link href="https://myrezerv.ir/" target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-2 sm:gap-3" aria-label="سامانه سامان‌دهی و مدیریت جلسات">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#187A4F] sm:h-11 sm:w-11">
-              <img src="/icon.svg" alt="" width="32" height="32" className="h-8 w-8 object-contain" />
+              <Image src="/icon.svg" alt="" width={32} height={32} priority className="h-8 w-8 object-contain" />
             </span>
             <span className="min-w-0 text-[11px] font-bold leading-5 sm:text-base">سامانه سامان‌دهی و مدیریت جلسات</span>
           </Link>
