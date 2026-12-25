@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "meeting-management-shell-v4";
+const CACHE_NAME = "meeting-management-shell-v5";
 const APP_SHELL = ["/"];
 
 self.addEventListener("install", (event) => {
