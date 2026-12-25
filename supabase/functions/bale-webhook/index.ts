@@ -1061,6 +1061,36 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
   const isClear = text === "پاک کردن" || text === "حذف";
   const draft = (payload.draft ?? {}) as Partial<Draft>;
 
+  if (state === "review_return_reason") {
+    if (text.length < 5 || text.length > 1000) {
+      await send(chat, "دلیل برگشت باید دست‌کم ۵ و حداکثر ۱۰۰۰ نویسه باشد. لطفاً دلیل را روشن و مشخص بنویسید.", CANCEL_KEYBOARD);
+      return;
+    }
+    const meetingId = String(payload.meeting_id ?? "");
+    const { data, error } = await admin.rpc("bale_bot_review_meeting_request", {
+      p_chat_id: chat,
+      p_meeting_id: meetingId,
+      p_decision: "returned",
+      p_reason: text,
+    });
+    if (error || !data) {
+      console.error("Bale returned meeting review failed", error?.message, error?.code);
+      await clearFlow(chat);
+      await send(chat, "ثبت برگشت به اصلاح انجام نشد؛ ممکن است درخواست قبلاً بررسی شده باشد. از بخش «بررسی درخواست‌ها» وضعیت آن را بررسی کنید.");
+      return;
+    }
+    await clearFlow(chat);
+    let subject = "درخواست جلسه";
+    try {
+      const meeting = await getMeeting(chat, meetingId);
+      if (meeting?.subject) subject = meeting.subject;
+    } catch {
+      // The review decision has already been committed.
+    }
+    await send(chat, "درخواست جلسه «" + subject + "» برای اصلاح برگشت داده شد.\nدلیل ثبت‌شده: " + text);
+    return;
+  }
+
   if (state === "choose_review_request") {
     if (text === "صفحه بعد" || text === "صفحه قبل") {
       const offset = Number(payload.offset ?? 0);
@@ -1544,10 +1574,21 @@ async function handleMeetingReviewCallback(callback: Record<string, unknown>) {
 
   const decision = parsed[1];
   const meetingId = parsed[2];
+  const messageId = callbackMessage?.message_id as string | number | undefined;
+
+  if (decision === "returned") {
+    await saveFlow(chat, connection.user_id, "review_return_reason", { meeting_id: meetingId });
+    await answerBaleCallback(callbackId, "لطفاً دلیل برگشت به اصلاح را ارسال کنید.");
+    if (messageId !== undefined) await removeBaleInlineKeyboard(chat, messageId);
+    await send(chat, "درخواست برگشت به اصلاح انتخاب شد. لطفاً دلیل اصلاح را در پیام بعدی بنویسید تا همراه تصمیم شما برای ثبت‌کننده جلسه ارسال شود.", CANCEL_KEYBOARD);
+    return;
+  }
+
   const { data, error } = await admin.rpc("bale_bot_review_meeting_request", {
     p_chat_id: chat,
     p_meeting_id: meetingId,
     p_decision: decision,
+    p_reason: null,
   });
 
   if (error || !data) {
@@ -1563,7 +1604,6 @@ async function handleMeetingReviewCallback(callback: Record<string, unknown>) {
     returned: "برگشت به اصلاح",
   };
   await answerBaleCallback(callbackId, "تصمیم «" + decisionLabels[decision] + "» ثبت شد.");
-  const messageId = callbackMessage?.message_id as string | number | undefined;
   if (messageId !== undefined) await removeBaleInlineKeyboard(chat, messageId);
   await clearFlow(chat);
 
