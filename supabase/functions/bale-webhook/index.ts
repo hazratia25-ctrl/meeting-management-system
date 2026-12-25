@@ -399,7 +399,7 @@ function draftFromMeeting(meeting: Meeting): Draft {
 async function beginCreate(chat: string, userId: string) {
   const draft: Partial<Draft> = { is_public: true, guest_names: [], location: null, description: null };
   await saveFlow(chat, userId, "create_subject", { draft });
-  await send(chat, "ثبت جلسه جدید\n\n۱) موضوع جلسه را وارد کنید. (حداقل ۳ و حداکثر ۳۰۰ نویسه)", CANCEL_KEYBOARD);
+  await send(chat, "ثبت جلسه جدید\n\n۱) موضوع جلسه را وارد کنید. (حداکثر ۳۰۰ نویسه)", CANCEL_KEYBOARD);
 }
 
 async function beginSearch(chat: string, userId: string, mode: "view" | "edit") {
@@ -547,8 +547,8 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
   }
 
   if (state === "create_subject") {
-    if (text.length < 3 || text.length > 300) {
-      await send(chat, "موضوع باید حداقل ۳ و حداکثر ۳۰۰ نویسه باشد. دوباره وارد کنید.", CANCEL_KEYBOARD);
+    if (!text || text.length > 300) {
+      await send(chat, "موضوع نمی‌تواند خالی باشد و حداکثر ۳۰۰ نویسه است. دوباره وارد کنید.", CANCEL_KEYBOARD);
       return;
     }
     const next = { ...payload, draft: { ...draft, subject: text } };
@@ -627,7 +627,7 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
 
   if (state === "edit_subject") {
     const value = isSkip ? (draft.subject ?? "") : text;
-    if (value.length < 3 || value.length > 300) { await send(chat, "موضوع باید حداقل ۳ و حداکثر ۳۰۰ نویسه باشد.", WIZARD_KEYBOARD); return; }
+    if (!value || value.length > 300) { await send(chat, "موضوع نمی‌تواند خالی باشد و حداکثر ۳۰۰ نویسه است.", WIZARD_KEYBOARD); return; }
     await askFlow(chat, userId, "edit_location", { ...payload, draft: { ...draft, subject: value } },
       "مکان فعلی: " + (draft.location || "ثبت نشده") + "\nمکان جدید را وارد کنید؛ «بدون تغییر» برای حفظ و «پاک کردن» برای حذف.", OPTIONAL_KEYBOARD);
     return;
