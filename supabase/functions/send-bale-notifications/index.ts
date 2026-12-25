@@ -88,11 +88,13 @@ Deno.serve(async (req: Request) => {
       }
 
       let replyMarkup: Record<string, unknown> | undefined;
-      // Meeting-created notifications are generated only for the director and responsible expert.
-      // Always attach the review controls here; the review RPC re-validates the actor and meeting
-      // status when a button is pressed. Avoid silently sending a text-only message if a secondary
-      // role/status lookup temporarily fails.
-      if (notification?.category === "meeting_created" && notification.related_meeting_id) {
+      // Initial meeting requests and resubmitted corrections are routed by the database
+      // to the responsible reviewer roles. Attach the same review controls to both categories;
+      // the review RPC re-validates the actor and meeting status when a button is pressed.
+      const hasReviewableMeeting =
+        Boolean(notification?.related_meeting_id) &&
+        ["meeting_created", "meeting_resubmitted"].includes(notification?.category ?? "");
+      if (hasReviewableMeeting && notification?.related_meeting_id) {
         const meetingId = String(notification.related_meeting_id);
         replyMarkup = { inline_keyboard: [
           [
