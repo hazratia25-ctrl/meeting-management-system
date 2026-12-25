@@ -52,7 +52,7 @@ const START_ONLY_KEYBOARD = {
   keyboard: [[{ text: "شروع" }]],
   resize_keyboard: true,
 };
-const REMOVE_KEYBOARD = { remove_keyboard: true };
+const REMOVE_KEYBOARD = { remove_keyboard: true as const };
 const CANCEL_KEYBOARD = {
   keyboard: [[{ text: "لغو عملیات" }], [{ text: "منوی اصلی" }]],
   resize_keyboard: true,
@@ -91,61 +91,6 @@ function englishDigits(value: string): string {
     .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
 }
 
-function isValidIsoDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(value + "T12:00:00.000Z");
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
-function jalaliToGregorian(jy: number, jm: number, jd: number): string | null {
-  if (jy < 1200 || jy > 1600 || jm < 1 || jm > 12 || jd < 1 || jd > 31) return null;
-  const adjustedYear = jy + 1595;
-  let days = -355668 + (365 * adjustedYear) + Math.floor(adjustedYear / 33) * 8
-    + Math.floor(((adjustedYear % 33) + 3) / 4) + jd;
-  days += jm < 7 ? (jm - 1) * 31 : ((jm - 7) * 30) + 186;
-
-  let gy = 400 * Math.floor(days / 146097);
-  days %= 146097;
-  if (days > 36524) {
-    gy += 100 * Math.floor(--days / 36524);
-    days %= 36524;
-    if (days >= 365) days++;
-  }
-  gy += 4 * Math.floor(days / 1461);
-  days %= 1461;
-  if (days > 365) {
-    gy += Math.floor((days - 1) / 365);
-    days = (days - 1) % 365;
-  }
-  let gd = days + 1;
-  const leap = (gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0;
-  const monthDays = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  let gm = 0;
-  while (gm < 12 && gd > monthDays[gm]) {
-    gd -= monthDays[gm];
-    gm++;
-  }
-  const result = new Date(Date.UTC(gy, gm, gd)).toISOString().slice(0, 10);
-  const check = new Intl.DateTimeFormat("en-US-u-ca-persian", {
-    year: "numeric", month: "numeric", day: "numeric", timeZone: "UTC",
-  }).formatToParts(new Date(result + "T12:00:00.000Z"));
-  const values = Object.fromEntries(check.filter((part) => part.type !== "literal").map((part) => [part.type, Number(part.value)]));
-  if (values.year !== jy || values.month !== jm || values.day !== jd) return null;
-  return result;
-}
-
-function parseDate(value: string): string | null {
-  const text = englishDigits(value.trim()).replace(/[.]/g, "/");
-  const match = text.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
-  if (!match) return isValidIsoDate(text) ? text : null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  if (year >= 1200 && year <= 1600) return jalaliToGregorian(year, month, day);
-  const iso = String(year).padStart(4, "0") + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
-  return isValidIsoDate(iso) ? iso : null;
-}
-
 function parseTime(value: string): string | null {
   const normalized = englishDigits(value.trim()).replace(/[٫.]/g, ":");
   const match = normalized.match(/^(\d{1,2}):(\d{2})$/);
@@ -175,12 +120,6 @@ function addDays(value: string, amount: number): string {
   const date = new Date(value + "T12:00:00.000Z");
   date.setUTCDate(date.getUTCDate() + amount);
   return date.toISOString().slice(0, 10);
-}
-
-function weekStart(value: string): string {
-  const date = new Date(value + "T12:00:00.000Z");
-  const offset = (date.getUTCDay() + 1) % 7;
-  return addDays(value, -offset);
 }
 
 function persianDigits(value: string): string {
@@ -383,7 +322,7 @@ async function sendConnectionStatus(chat: string) {
   };
   const roles = (roleRows ?? []).map((item) => roleLabels[item.role] ?? item.role);
   if (!profile?.is_active || !roles.length) {
-    await send(chat, "اتصال بله شناسایی شد، اما حساب کاربری در سامانه فعال یا دارای نقش معتبر نیست. با مدیر سامانه تماس بگیرید.");
+    await send(chat, "اتصال بله شناسایی شد، اما حساب کاربری در سامانه فعال یا دارای نقش معتبر نیست. با مدیر سامانه تماس بگیرید.", START_ONLY_KEYBOARD);
     return;
   }
   await send(chat,
@@ -938,7 +877,7 @@ Deno.serve(async (req: Request) => {
       const chatHash = await sha256(chat);
       const { data: allowed, error: rateError } = await admin.rpc("allow_bale_webhook_attempt", { p_chat_hash: chatHash });
       if (rateError || allowed !== true) {
-        await send(chat, "تعداد تلاش‌ها بیش از حد مجاز است. لطفاً ده دقیقه دیگر دوباره اقدام کنید.");
+        await send(chat, "تعداد تلاش‌ها بیش از حد مجاز است. لطفاً ده دقیقه دیگر دوباره اقدام کنید.", REMOVE_KEYBOARD);
         return new Response("ok", { status: 200, headers });
       }
       const code = codeMatch[1];
