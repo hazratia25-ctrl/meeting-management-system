@@ -156,7 +156,7 @@ function makeKeyboard(labels: string[], columns = 3, footer: string[] = []): { k
 
 function buildStartTimeChoices(): string[] {
   const result: string[] = [];
-  for (let minutes = 0; minutes <= 23 * 60 + 30; minutes += 30) {
+  for (let minutes = 0; minutes <= 23 * 60; minutes += 30) {
     result.push(String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0"));
   }
   return result;
