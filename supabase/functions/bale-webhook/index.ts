@@ -85,10 +85,6 @@ const OVERLAP_KEYBOARD = {
   is_persistent: true,
 };
 
-function json(body: Record<string, unknown>, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers });
-}
-
 async function sha256(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -97,10 +93,6 @@ async function sha256(value: string): Promise<string> {
 function englishDigits(value: string): string {
   return value.replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
     .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
-}
-
-function persianDigits(value: string): string {
-  return value.replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
 }
 
 function isValidIsoDate(value: string): boolean {
@@ -634,7 +626,7 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
   }
 
   if (state === "edit_subject") {
-    const value = isSkip ? draft.subject : text;
+    const value = isSkip ? (draft.subject ?? "") : text;
     if (value.length < 3 || value.length > 300) { await send(chat, "موضوع باید حداقل ۳ و حداکثر ۳۰۰ نویسه باشد.", WIZARD_KEYBOARD); return; }
     await askFlow(chat, userId, "edit_location", { ...payload, draft: { ...draft, subject: value } },
       "مکان فعلی: " + (draft.location || "ثبت نشده") + "\nمکان جدید را وارد کنید؛ «بدون تغییر» برای حفظ و «پاک کردن» برای حذف.", OPTIONAL_KEYBOARD);
