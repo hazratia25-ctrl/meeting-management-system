@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "meeting-management-shell-v2";
+const CACHE_NAME = "meeting-management-shell-v3";
 const APP_SHELL = ["/"];
 
 self.addEventListener("install", (event) => {
@@ -24,7 +24,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  if (url.pathname === "/icon.svg" || url.pathname === "/manifest.webmanifest" || url.pathname === "/favicon.ico") return;
+  if (url.pathname === "/icon.svg" || url.pathname === "/install-icon.svg" || url.pathname === "/manifest.webmanifest" || url.pathname === "/favicon.ico") return;
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/dashboard")) return;
 
   if (request.mode === "navigate") {
