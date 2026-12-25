@@ -123,7 +123,7 @@ export default function PublicHeroDashboard() {
 
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button type="button" onClick={() => document.getElementById("public-calendar")?.scrollIntoView({ behavior: "smooth" })} className="rounded-2xl border border-[#DCE8DF] bg-[#F2F7F3] p-4 text-start transition hover:border-[#17794F]/50 hover:bg-[#EAF3EC]">
-            <span className="block text-xs text-[#68756D]">جلسات اعلام‌شده</span>
+            <span className="block text-xs text-[#68756D]">کل جلسات</span>
             <strong className="mt-2 block text-3xl font-black tabular-nums text-[#1A3537]">{loading ? "…" : failed ? "—" : fa.format(meetings.length)}</strong>
             <span className="mt-1 block text-[10px] text-[#17794F]">مشاهده در تقویم ←</span>
           </button>
