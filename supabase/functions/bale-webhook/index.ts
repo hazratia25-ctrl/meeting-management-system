@@ -322,7 +322,11 @@ function formatDraft(draft: Draft): string {
     + "\nنمایش در تقویم عمومی: " + (draft.is_public ? "بله" : "خیر");
 }
 
-async function send(chatId: string, text: string, keyboard = MAIN_KEYBOARD) {
+type ReplyMarkup =
+  | { keyboard: { text: string }[][]; resize_keyboard?: boolean }
+  | { remove_keyboard: true };
+
+async function send(chatId: string, text: string, keyboard: ReplyMarkup = MAIN_KEYBOARD) {
   const response = await fetch("https://tapi.bale.ai/bot" + botToken + "/sendMessage", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
