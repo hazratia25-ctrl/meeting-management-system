@@ -42,12 +42,17 @@ type Draft = {
 const MAIN_KEYBOARD = {
   keyboard: [
     [{ text: "جلسات امروز" }, { text: "جلسات این هفته" }],
-    [{ text: "جلسات آینده" }, { text: "مشاهده جلسه" }],
-    [{ text: "ثبت جلسه جدید" }, { text: "ویرایش جلسه" }],
+    [{ text: "مشاهده جلسات" }, { text: "ویرایش جلسه" }],
+    [{ text: "ثبت جلسه جدید" }],
     [{ text: "بررسی اتصال" }, { text: "قطع اتصال" }],
   ],
   resize_keyboard: true,
 };
+const START_ONLY_KEYBOARD = {
+  keyboard: [[{ text: "شروع" }]],
+  resize_keyboard: true,
+};
+const REMOVE_KEYBOARD = { remove_keyboard: true };
 const CANCEL_KEYBOARD = {
   keyboard: [[{ text: "لغو عملیات" }], [{ text: "منوی اصلی" }]],
   resize_keyboard: true,
@@ -76,7 +81,6 @@ const OVERLAP_KEYBOARD = {
   keyboard: [[{ text: "ثبت با وجود تداخل" }, { text: "لغو ثبت" }], [{ text: "منوی اصلی" }]],
   resize_keyboard: true,
 };
-
 async function sha256(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -179,6 +183,112 @@ function weekStart(value: string): string {
   return addDays(value, -offset);
 }
 
+function persianDigits(value: string): string {
+  return value.replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
+}
+
+type DateChoice = { label: string; value: string };
+
+function buildWeekDateChoices(weekOffset = 0): DateChoice[] {
+  const start = addDays(tehranToday(), weekOffset * 7);
+  return Array.from({ length: 7 }, (_, index) => {
+    const value = addDays(start, index);
+    const label = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(value + "T12:00:00.000Z"));
+    return { label, value };
+  });
+}
+
+function makeKeyboard(labels: string[], columns = 3, footer: string[] = []): { keyboard: { text: string }[][]; resize_keyboard: boolean } {
+  const rows: { text: string }[][] = [];
+  for (let i = 0; i < labels.length; i += columns) {
+    rows.push(labels.slice(i, i + columns).map((text) => ({ text })));
+  }
+  for (let i = 0; i < footer.length; i += columns) {
+    rows.push(footer.slice(i, i + columns).map((text) => ({ text })));
+  }
+  return { keyboard: rows, resize_keyboard: true };
+}
+
+function buildStartTimeChoices(): string[] {
+  const result: string[] = [];
+  for (let minutes = 8 * 60; minutes <= 21 * 60; minutes += 30) {
+    result.push(String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0"));
+  }
+  return result;
+}
+
+function buildEndTimeChoices(startTime: string): string[] {
+  const start = parseTime(startTime);
+  if (!start) return [];
+  const [hour, minute] = start.split(":").map(Number);
+  const first = hour * 60 + minute + 30;
+  const result: string[] = [];
+  for (let minutes = first; minutes <= 23 * 60 + 30; minutes += 30) {
+    result.push(String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0"));
+  }
+  return result;
+}
+
+function buildTimeKeyboard(values: string[], allowUnchanged = false) {
+  const labels = values.map(persianDigits);
+  if (allowUnchanged) labels.push("بدون تغییر");
+  return makeKeyboard(labels, 3, ["لغو عملیات", "منوی اصلی"]);
+}
+
+async function showDatePicker(
+  chat: string,
+  userId: string,
+  state: "create_date" | "edit_date",
+  draft: Record<string, unknown>,
+  weekOffset = 0,
+) {
+  const choices = buildWeekDateChoices(weekOffset);
+  const labels = choices.map((choice) => choice.label);
+  const footer = [];
+  if (weekOffset > 0) footer.push("هفته قبل");
+  footer.push("هفته بعد");
+  if (state === "edit_date") footer.unshift("بدون تغییر");
+  footer.push("لغو عملیات", "منوی اصلی");
+  await saveFlow(chat, userId, state, {
+    draft,
+    date_options: choices,
+    week_offset: weekOffset,
+  });
+  const prompt = state === "create_date"
+    ? "تاریخ جلسه را از فهرست هفت‌روزه زیر انتخاب کنید."
+    : "تاریخ جدید جلسه را از فهرست زیر انتخاب کنید؛ برای حفظ تاریخ فعلی «بدون تغییر» را بزنید.";
+  await send(chat, prompt, makeKeyboard(labels, 2, footer));
+}
+
+async function showTimePicker(
+  chat: string,
+  userId: string,
+  state: "create_start" | "create_end" | "edit_start" | "edit_end",
+  draft: Record<string, unknown>,
+) {
+  const isEnd = state === "create_end" || state === "edit_end";
+  const values = isEnd
+    ? buildEndTimeChoices(String(draft.start_time ?? ""))
+    : buildStartTimeChoices();
+  const isEdit = state.startsWith("edit_");
+  const existing = isEnd ? draft.end_time : draft.start_time;
+  const title = isEnd
+    ? "ساعت پایان را انتخاب کنید. فقط ساعت‌های بعد از ساعت شروع نمایش داده شده‌اند."
+    : "ساعت شروع جلسه را از فهرست زیر انتخاب کنید.";
+  await saveFlow(chat, userId, state, { draft });
+  const keyboard = buildTimeKeyboard(values, isEdit);
+  const currentLine = isEdit && existing
+    ? "\nساعت فعلی: " + persianDigits(String(existing).slice(0, 5)) + "؛ برای حفظ آن «بدون تغییر» را بزنید."
+    : "";
+  await send(chat, title + currentLine, keyboard);
+}
+
 const statusLabels: Record<string, string> = {
   pending_approval: "در انتظار تأیید",
   revision_submitted: "ارسال اصلاحات",
@@ -255,7 +365,7 @@ async function getAuthorizedConnection(chat: string): Promise<Connection | null>
 async function sendConnectionStatus(chat: string) {
   const connection = await getConnection(chat);
   if (!connection) {
-    await send(chat, "وضعیت اتصال: این گفت‌وگوی بله به حسابی در سامانه متصل نیست. از بخش پروفایل سامانه، اتصال بله را انتخاب کنید و کد شش‌رقمی را همین‌جا ارسال کنید.");
+    await send(chat, "این گفت‌وگو هنوز به حساب سامانه متصل نیست. برای آغاز اتصال، دکمه «شروع» را انتخاب کنید.", START_ONLY_KEYBOARD);
     return;
   }
   const { data: profile } = await admin.from("profiles")
@@ -311,62 +421,95 @@ async function clearFlow(chat: string) {
   if (error) console.error("Bale flow clear failed", error.message);
 }
 
-async function showMeetings(chat: string, mode: "today" | "week" | "future") {
-  const today = tehranToday();
-  let query = admin.from("meetings")
-    .select("id,meeting_date,start_time,end_time,subject,location,description,status,is_public")
-    .order("meeting_date", { ascending: true })
-    .order("start_time", { ascending: true })
-    .limit(15);
-  if (mode === "today") query = query.eq("meeting_date", today);
-  if (mode === "week") {
-    const start = weekStart(today);
-    query = query.gte("meeting_date", start).lt("meeting_date", addDays(start, 7));
-  }
-  if (mode === "future") query = query.gte("meeting_date", today);
-  const { data, error } = await query;
-  if (error) throw new Error("دریافت جلسات انجام نشد.");
-  if (!data?.length) {
-    await send(chat, "برای این بازه جلسه‌ای ثبت نشده است.");
+
+async function showMeetings(chat: string, mode: "today" | "week") {
+  const { data, error } = await admin.rpc("bale_bot_list_meetings", {
+    p_chat_id: chat,
+    p_mode: mode,
+    p_search: null,
+    p_date: null,
+    p_offset: 0,
+    p_limit: 15,
+  });
+  if (error) {
+    console.error("Bale meeting list RPC failed", error.message, error.code, error.details);
+    await send(chat, "دریافت فهرست جلسات انجام نشد. لطفاً کمی بعد دوباره تلاش کنید.");
     return;
   }
-  const title = mode === "today" ? "جلسات امروز" : mode === "week" ? "جلسات هفته جاری" : "جلسات پیش‌رو";
-  const body = data.map((meeting, index) => formatMeetingLine(meeting as Meeting, index)).join("\n\n");
-  await send(chat, title + "\n\n" + body + "\n\nبرای ویرایش، گزینه «ویرایش جلسه» را انتخاب کنید.");
+  const result = data as { items?: Meeting[]; total?: number };
+  const items = result?.items ?? [];
+  const title = mode === "today" ? "جلسات امروز" : "جلسات این هفته";
+  if (!items.length) {
+    await send(chat, title + ": در این بازه جلسه‌ای ثبت نشده است.");
+    return;
+  }
+  const body = items.map((meeting, index) => formatMeetingLine(meeting, index)).join("\n\n");
+  const more = Number(result.total ?? 0) > items.length ? "\n\nبرای مشاهده همه موارد، «مشاهده جلسات» را انتخاب کنید." : "";
+  await send(chat, title + "\n\n" + body + more);
 }
 
-async function searchMeetings(chat: string, userId: string, searchText: string, mode: "view" | "edit") {
-  const date = parseDate(searchText);
-  let query = admin.from("meetings")
-    .select("id,meeting_date,start_time,end_time,subject,location,description,status,is_public")
-    .order("meeting_date", { ascending: false })
-    .order("start_time", { ascending: true })
-    .limit(10);
-  if (date) query = query.eq("meeting_date", date);
-  else query = query.ilike("subject", "%" + searchText.trim() + "%");
-  const { data, error } = await query;
-  if (error) throw new Error("جست‌وجوی جلسات انجام نشد.");
-  if (!data?.length) {
+function meetingSelectionKeyboard(count: number, hasMore: boolean, offset: number) {
+  const labels = Array.from({ length: count }, (_, index) => persianDigits(String(index + 1)));
+  const footer: string[] = [];
+  if (offset > 0) footer.push("صفحه قبل");
+  if (hasMore) footer.push("صفحه بعد");
+  footer.push("لغو عملیات", "منوی اصلی");
+  return makeKeyboard(labels, 3, footer);
+}
+
+async function listMeetingChoices(
+  chat: string,
+  userId: string,
+  mode: "all" | "scheduled",
+  offset = 0,
+) {
+  const { data, error } = await admin.rpc("bale_bot_list_meetings", {
+    p_chat_id: chat,
+    p_mode: mode,
+    p_search: null,
+    p_date: null,
+    p_offset: offset,
+    p_limit: 10,
+  });
+  if (error) {
+    console.error("Bale meeting selection RPC failed", error.message, error.code, error.details);
+    await send(chat, "فهرست جلسات دریافت نشد. لطفاً کمی بعد دوباره تلاش کنید.");
+    return;
+  }
+  const result = data as { items?: Meeting[]; total?: number; has_more?: boolean };
+  const items = result?.items ?? [];
+  if (!items.length) {
     await clearFlow(chat);
-    await send(chat, "جلسه‌ای با این مشخصات پیدا نشد. عبارت دیگری وارد کنید یا از منوی اصلی استفاده کنید.");
+    await send(chat, mode === "scheduled"
+      ? "در حال حاضر جلسه‌ای با وضعیت «برنامه‌ریزی‌شده» برای ویرایش وجود ندارد."
+      : "هنوز جلسه‌ای برای مشاهده در سامانه ثبت نشده است.");
     return;
   }
-  const ids = data.map((meeting) => meeting.id);
-  await saveFlow(chat, userId, mode === "view" ? "choose_view" : "choose_edit", { meeting_ids: ids });
-  const rows = data.map((meeting, index) => formatMeetingLine(meeting as Meeting, index)).join("\n\n");
-  await send(chat, "نتایج جست‌وجو:\n\n" + rows + "\n\nشماره جلسه موردنظر را ارسال کنید.", CANCEL_KEYBOARD);
+  const state = mode === "scheduled" ? "choose_edit" : "choose_view";
+  await saveFlow(chat, userId, state, {
+    meeting_ids: items.map((meeting) => meeting.id),
+    mode,
+    offset,
+    has_more: Boolean(result.has_more),
+  });
+  const title = mode === "scheduled" ? "انتخاب جلسه برای ویرایش" : "انتخاب جلسه برای مشاهده";
+  const body = items.map((meeting, index) => formatMeetingLine(meeting, index)).join("\n\n");
+  const footer = "\n\nشماره جلسه موردنظر را از دکمه‌های پایین انتخاب کنید."
+    + (mode === "scheduled" ? "\nفقط جلسات با وضعیت «برنامه‌ریزی‌شده» در این فهرست هستند." : "");
+  await send(chat, title + "\n\n" + body + footer,
+    meetingSelectionKeyboard(items.length, Boolean(result.has_more), offset));
 }
 
-async function getMeeting(meetingId: string): Promise<Meeting | null> {
-  const { data, error } = await admin.from("meetings")
-    .select("id,meeting_date,start_time,end_time,subject,location,description,status,is_public")
-    .eq("id", meetingId).maybeSingle();
-  if (error) throw new Error("دریافت جزئیات جلسه انجام نشد.");
-  if (!data) return null;
-  const { data: guests, error: guestsError } = await admin.from("meeting_guests")
-    .select("guest_name").eq("meeting_id", meetingId).order("created_at", { ascending: true });
-  if (guestsError) throw new Error("دریافت مهمانان جلسه انجام نشد.");
-  return { ...(data as Meeting), meeting_guests: (guests ?? []) as Guest[] };
+async function getMeeting(chat: string, meetingId: string): Promise<Meeting | null> {
+  const { data, error } = await admin.rpc("bale_bot_get_meeting", {
+    p_chat_id: chat,
+    p_meeting_id: meetingId,
+  });
+  if (error) {
+    console.error("Bale meeting detail RPC failed", error.message, error.code, error.details);
+    throw new Error("دریافت جزئیات جلسه انجام نشد.");
+  }
+  return data ? data as Meeting : null;
 }
 
 function parseGuestNames(value: string): string[] {
@@ -392,12 +535,6 @@ async function beginCreate(chat: string, userId: string) {
   const draft: Partial<Draft> = { is_public: true, guest_names: [], location: null, description: null };
   await saveFlow(chat, userId, "create_subject", { draft });
   await send(chat, "ثبت جلسه جدید\n\n۱) موضوع جلسه را وارد کنید. (حداکثر ۳۰۰ نویسه)", CANCEL_KEYBOARD);
-}
-
-async function beginSearch(chat: string, userId: string, mode: "view" | "edit") {
-  await saveFlow(chat, userId, mode === "view" ? "search_view" : "search_edit", {});
-  await send(chat, (mode === "view" ? "برای مشاهده جزئیات، " : "برای ویرایش، ")
-    + "موضوع جلسه یا تاریخ شمسی را ارسال کنید.\nنمونه تاریخ: ۱۴۰۵/۱۰/۰۵", CANCEL_KEYBOARD);
 }
 
 async function beginEdit(chat: string, userId: string, meeting: Meeting) {
@@ -505,21 +642,23 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
   const isClear = text === "پاک کردن" || text === "حذف";
   const draft = (payload.draft ?? {}) as Partial<Draft>;
 
-  if (state === "search_edit" || state === "search_view") {
-    await searchMeetings(chat, userId, text, state === "search_view" ? "view" : "edit");
-    return;
-  }
   if (state === "choose_edit" || state === "choose_view") {
+    if (text === "صفحه بعد" || text === "صفحه قبل") {
+      const offset = Number(payload.offset ?? 0);
+      const nextOffset = Math.max(0, offset + (text === "صفحه بعد" ? 10 : -10));
+      await listMeetingChoices(chat, userId, payload.mode === "scheduled" ? "scheduled" : "all", nextOffset);
+      return;
+    }
     const ids = Array.isArray(payload.meeting_ids) ? payload.meeting_ids as string[] : [];
     const index = Number(normalized) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= ids.length) {
-      await send(chat, "شماره معتبر نیست. یکی از شماره‌های فهرست را ارسال کنید یا عملیات را لغو کنید.", CANCEL_KEYBOARD);
+      await send(chat, "شماره معتبر نیست. یکی از شماره‌های فهرست یا دکمه صفحه بعد را انتخاب کنید.", CANCEL_KEYBOARD);
       return;
     }
-    const meeting = await getMeeting(ids[index]);
+    const meeting = await getMeeting(chat, ids[index]);
     if (!meeting) {
       await clearFlow(chat);
-      await send(chat, "جلسه موردنظر دیگر در سامانه وجود ندارد.");
+      await send(chat, "جلسه موردنظر دیگر در سامانه قابل مشاهده نیست.");
       return;
     }
     if (state === "choose_view") {
@@ -550,25 +689,39 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
   if (state === "create_location") {
     if (text.length > 300) { await send(chat, "مکان حداکثر ۳۰۰ نویسه است.", OPTIONAL_KEYBOARD); return; }
     const next = { ...payload, draft: { ...draft, location: isSkip || isClear ? null : (text || null) } };
-    await askFlow(chat, userId, "create_date", next, "تاریخ جلسه را به شمسی وارد کنید. نمونه: ۱۴۰۵/۱۰/۰۵", CANCEL_KEYBOARD);
+    await showDatePicker(chat, userId, "create_date", next.draft as Record<string, unknown>, 0);
     return;
   }
   if (state === "create_date") {
-    const date = parseDate(text);
-    if (!date) { await send(chat, "تاریخ معتبر نیست. تاریخ شمسی را با قالب سال/ماه/روز وارد کنید؛ نمونه: ۱۴۰۵/۱۰/۰۵", CANCEL_KEYBOARD); return; }
-    await askFlow(chat, userId, "create_start", { ...payload, draft: { ...draft, meeting_date: date } }, "ساعت شروع جلسه را وارد کنید. نمونه: ۱۰:۳۰", CANCEL_KEYBOARD);
+    if (text === "هفته بعد" || text === "هفته قبل") {
+      const weekOffset = Number(payload.week_offset ?? 0) + (text === "هفته بعد" ? 1 : -1);
+      await showDatePicker(chat, userId, "create_date", draft as Record<string, unknown>, Math.max(0, weekOffset));
+      return;
+    }
+    const choices = Array.isArray(payload.date_options) ? payload.date_options as DateChoice[] : [];
+    const selected = choices.find((choice) => choice.label === text);
+    if (!selected) {
+      await showDatePicker(chat, userId, "create_date", draft as Record<string, unknown>, Number(payload.week_offset ?? 0));
+      return;
+    }
+    const nextDraft = { ...draft, meeting_date: selected.value };
+    await showTimePicker(chat, userId, "create_start", nextDraft);
     return;
   }
   if (state === "create_start") {
     const time = parseTime(text);
-    if (!time) { await send(chat, "ساعت معتبر نیست. از قالب ۲۴ ساعته ساعت:دقیقه استفاده کنید؛ نمونه: ۱۰:۳۰", CANCEL_KEYBOARD); return; }
-    await askFlow(chat, userId, "create_end", { ...payload, draft: { ...draft, start_time: time } }, "ساعت پایان جلسه را وارد کنید. نمونه: ۱۲:۰۰", CANCEL_KEYBOARD);
+    if (!time || !buildStartTimeChoices().includes(time)) {
+      await showTimePicker(chat, userId, "create_start", draft as Record<string, unknown>);
+      return;
+    }
+    const nextDraft = { ...draft, start_time: time };
+    await showTimePicker(chat, userId, "create_end", nextDraft);
     return;
   }
   if (state === "create_end") {
     const time = parseTime(text);
-    if (!time || time <= String(draft.start_time ?? "")) {
-      await send(chat, "ساعت پایان باید معتبر و بعد از ساعت شروع باشد.", CANCEL_KEYBOARD);
+    if (!time || !buildEndTimeChoices(String(draft.start_time ?? "")).includes(time)) {
+      await showTimePicker(chat, userId, "create_end", draft as Record<string, unknown>);
       return;
     }
     await askFlow(chat, userId, "create_guests", { ...payload, draft: { ...draft, end_time: time } },
@@ -627,27 +780,45 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
   if (state === "edit_location") {
     const location = isSkip ? (draft.location ?? null) : isClear ? null : text;
     if ((location ?? "").length > 300) { await send(chat, "مکان حداکثر ۳۰۰ نویسه است.", OPTIONAL_KEYBOARD); return; }
-    await askFlow(chat, userId, "edit_date", { ...payload, draft: { ...draft, location } },
-      "تاریخ فعلی: " + formatJalaliDate(String(draft.meeting_date)) + "\nتاریخ جدید شمسی را وارد کنید یا «بدون تغییر» را بزنید.", WIZARD_KEYBOARD);
+    await showDatePicker(chat, userId, "edit_date", { ...draft, location }, 0);
     return;
   }
   if (state === "edit_date") {
-    const date = isSkip ? String(draft.meeting_date) : parseDate(text);
-    if (!date) { await send(chat, "تاریخ معتبر نیست. نمونه: ۱۴۰۵/۱۰/۰۵", WIZARD_KEYBOARD); return; }
-    await askFlow(chat, userId, "edit_start", { ...payload, draft: { ...draft, meeting_date: date } },
-      "ساعت شروع فعلی: " + String(draft.start_time) + "\nساعت شروع جدید را وارد کنید یا «بدون تغییر» را بزنید.", WIZARD_KEYBOARD);
+    let date = String(draft.meeting_date ?? "");
+    if (text === "بدون تغییر") {
+      // Keep the saved date.
+    } else if (text === "هفته بعد" || text === "هفته قبل") {
+      const weekOffset = Math.max(0, Number(payload.week_offset ?? 0) + (text === "هفته بعد" ? 1 : -1));
+      await showDatePicker(chat, userId, "edit_date", draft as Record<string, unknown>, weekOffset);
+      return;
+    } else {
+      const choices = Array.isArray(payload.date_options) ? payload.date_options as DateChoice[] : [];
+      const selected = choices.find((choice) => choice.label === text);
+      if (!selected) {
+        await showDatePicker(chat, userId, "edit_date", draft as Record<string, unknown>, Number(payload.week_offset ?? 0));
+        return;
+      }
+      date = selected.value;
+    }
+    await showTimePicker(chat, userId, "edit_start", { ...draft, meeting_date: date });
     return;
   }
   if (state === "edit_start") {
-    const time = isSkip ? String(draft.start_time) : parseTime(text);
-    if (!time) { await send(chat, "ساعت معتبر نیست؛ نمونه: ۱۰:۳۰", WIZARD_KEYBOARD); return; }
-    await askFlow(chat, userId, "edit_end", { ...payload, draft: { ...draft, start_time: time } },
-      "ساعت پایان فعلی: " + String(draft.end_time) + "\nساعت پایان جدید را وارد کنید یا «بدون تغییر» را بزنید.", WIZARD_KEYBOARD);
+    const time = text === "بدون تغییر" ? String(draft.start_time ?? "") : parseTime(text);
+    if (!time || (text !== "بدون تغییر" && !buildStartTimeChoices().includes(time))) {
+      await showTimePicker(chat, userId, "edit_start", draft as Record<string, unknown>);
+      return;
+    }
+    await showTimePicker(chat, userId, "edit_end", { ...draft, start_time: time });
     return;
   }
   if (state === "edit_end") {
-    const time = isSkip ? String(draft.end_time) : parseTime(text);
-    if (!time || time <= String(draft.start_time)) { await send(chat, "ساعت پایان باید معتبر و بعد از ساعت شروع باشد.", WIZARD_KEYBOARD); return; }
+    const time = text === "بدون تغییر" ? String(draft.end_time ?? "") : parseTime(text);
+    if (!time || time <= String(draft.start_time ?? "")
+      || (text !== "بدون تغییر" && !buildEndTimeChoices(String(draft.start_time ?? "")).includes(time))) {
+      await showTimePicker(chat, userId, "edit_end", draft as Record<string, unknown>);
+      return;
+    }
     await askFlow(chat, userId, "edit_guests", { ...payload, draft: { ...draft, end_time: time } },
       "مهمانان فعلی: " + (draft.guest_names?.join("، ") || "بدون مهمان")
         + "\nفهرست جدید را با ویرگول جدا کنید؛ «بدون تغییر» برای حفظ و «پاک کردن» برای حذف همه مهمانان.", OPTIONAL_KEYBOARD);
@@ -715,7 +886,7 @@ Deno.serve(async (req: Request) => {
     if (["قطع اتصال", "/disconnect", "/stop"].includes(incoming)) {
       const linkedConnection = await getConnection(chat);
       if (!linkedConnection) {
-        await send(chat, "اتصال فعالی برای این گفت‌وگوی بله پیدا نشد. حساب شما در حال حاضر قطع است.");
+        await send(chat, "اتصال فعالی برای این گفت‌وگوی بله پیدا نشد. برای اتصال، ابتدا دکمه «شروع» را انتخاب کنید.", START_ONLY_KEYBOARD);
         return new Response("ok", { status: 200, headers });
       }
       const { data: disconnected, error: disconnectError } = await admin.rpc("disconnect_bale_connection", {
@@ -725,7 +896,7 @@ Deno.serve(async (req: Request) => {
         await send(chat, "قطع اتصال در سامانه انجام نشد یا اتصال قبلاً قطع شده است. کمی بعد دوباره تلاش کنید.");
       } else {
         await clearFlow(chat);
-        await send(chat, "اتصال حساب شما با موفقیت قطع شد. اعلان‌های سامانه دیگر به این گفت‌وگو ارسال نمی‌شوند.");
+        await send(chat, "اتصال حساب شما با موفقیت قطع شد. اعلان‌های سامانه دیگر به این گفت‌وگو ارسال نمی‌شوند.", START_ONLY_KEYBOARD);
       }
       return new Response("ok", { status: 200, headers });
     }
@@ -740,9 +911,10 @@ Deno.serve(async (req: Request) => {
     if (incoming === "شروع" || incoming === "/start" || incoming.startsWith("/start ")) {
       if (connection) {
         await clearFlow(chat);
-        await send(chat, "به دستیار مدیریت جلسات خوش آمدید. هر سه نقش فعال سامانه امکان مشاهده، ایجاد و ویرایش جلسه را دارند.");
+        await send(chat, "به دستیار مدیریت جلسات خوش آمدید. هر سه نقش فعال سامانه امکان مشاهده، ایجاد و ویرایش جلسه را دارند.", MAIN_KEYBOARD);
       } else {
-        await send(chat, "به ربات سامانه مدیریت جلسات خوش آمدید. برای اتصال، از پروفایل سایت کد شش‌رقمی دریافت کرده و در همین گفت‌وگو ارسال کنید.");
+        await clearFlow(chat);
+        await send(chat, "به ربات سامانه مدیریت جلسات خوش آمدید. برای شروع اتصال، از پروفایل سایت کد شش‌رقمی دریافت کنید و سپس آن را در همین گفت‌وگو ارسال کنید.", REMOVE_KEYBOARD);
       }
       return new Response("ok", { status: 200, headers });
     }
@@ -763,46 +935,46 @@ Deno.serve(async (req: Request) => {
       const { data: linked, error } = await admin.rpc("complete_bale_link", { p_code_hash: hash, p_chat_id: chat });
       if (!error && linked === true) {
         await admin.rpc("reset_bale_webhook_attempts", { p_chat_hash: chatHash });
-        await send(chat, "اتصال حساب شما به ربات بله با موفقیت انجام شد. اکنون می‌توانید جلسات را مشاهده، ثبت و ویرایش کنید.");
+        await send(chat, "اتصال حساب شما به ربات بله با موفقیت انجام شد. اکنون منوی مدیریت جلسات در دسترس شماست.", MAIN_KEYBOARD);
       } else {
-        await send(chat, "کد معتبر نیست، منقضی شده یا قبلاً استفاده شده است. از داخل پروفایل سامانه کد تازه دریافت کنید.");
+        await send(chat, "کد معتبر نیست، منقضی شده یا قبلاً استفاده شده است. از داخل پروفایل سامانه کد تازه دریافت کنید.", REMOVE_KEYBOARD);
       }
       return new Response("ok", { status: 200, headers });
     }
 
     if (!connection) {
-      await send(chat, "برای استفاده از امکانات مدیریت جلسات، ابتدا حساب خود را از بخش پروفایل سایت به ربات بله متصل و تأیید کنید.");
+      await send(chat, "برای استفاده از امکانات مدیریت جلسات، ابتدا دکمه «شروع» را انتخاب کنید و پس از دریافت کد از پروفایل سایت، کد شش‌رقمی را ارسال کنید.", START_ONLY_KEYBOARD);
       return new Response("ok", { status: 200, headers });
     }
 
     if (["منوی اصلی", "بازگشت", "لغو عملیات", "انصراف"].includes(incoming)) {
       await clearFlow(chat);
-      await send(chat, "به منوی اصلی بازگشتید.");
+      await send(chat, "به منوی اصلی بازگشتید.", MAIN_KEYBOARD);
       return new Response("ok", { status: 200, headers });
     }
 
     if (incoming === "جلسات امروز") {
-      await clearFlow(chat); await showMeetings(chat, "today");
+      await clearFlow(chat);
+      await showMeetings(chat, "today");
       return new Response("ok", { status: 200, headers });
     }
     if (incoming === "جلسات این هفته") {
-      await clearFlow(chat); await showMeetings(chat, "week");
-      return new Response("ok", { status: 200, headers });
-    }
-    if (incoming === "جلسات آینده" || incoming === "جلسات پیش‌رو") {
-      await clearFlow(chat); await showMeetings(chat, "future");
+      await clearFlow(chat);
+      await showMeetings(chat, "week");
       return new Response("ok", { status: 200, headers });
     }
     if (incoming === "ثبت جلسه جدید") {
       await beginCreate(chat, connection.user_id);
       return new Response("ok", { status: 200, headers });
     }
-    if (incoming === "مشاهده جلسه" || incoming === "جست‌وجوی جلسه" || incoming === "جستجوی جلسه") {
-      await beginSearch(chat, connection.user_id, "view");
+    if (["مشاهده جلسه", "مشاهده جلسات", "جست‌وجوی جلسه", "جستجوی جلسه"].includes(incoming)) {
+      await clearFlow(chat);
+      await listMeetingChoices(chat, connection.user_id, "all", 0);
       return new Response("ok", { status: 200, headers });
     }
     if (incoming === "ویرایش جلسه") {
-      await beginSearch(chat, connection.user_id, "edit");
+      await clearFlow(chat);
+      await listMeetingChoices(chat, connection.user_id, "scheduled", 0);
       return new Response("ok", { status: 200, headers });
     }
 
