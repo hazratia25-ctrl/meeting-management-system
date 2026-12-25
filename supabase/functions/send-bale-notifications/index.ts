@@ -72,7 +72,7 @@ Deno.serve(async (req: Request) => {
     try {
       // Re-check the recipient's live connection immediately before sending.
       const { data: notification } = await supabase.from("notifications")
-        .select("user_id").eq("id", job.notification_id).maybeSingle();
+        .select("user_id,category,related_meeting_id").eq("id", job.notification_id).maybeSingle();
       const { data: connection } = notification?.user_id
         ? await supabase.from("messenger_connections").select("chat_id,is_verified")
             .eq("user_id", notification.user_id).eq("provider", "bale").maybeSingle()
@@ -87,10 +87,33 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
+      let replyMarkup: Record<string, unknown> | undefined;
+      if (notification?.category === "meeting_created" && notification.related_meeting_id && notification.user_id) {
+        const [{ data: roles }, { data: meeting }] = await Promise.all([
+          supabase.from("user_roles").select("role").eq("user_id", notification.user_id).eq("is_active", true),
+          supabase.from("meetings").select("status").eq("id", notification.related_meeting_id).maybeSingle(),
+        ]);
+        const isResponsibleExpert = (roles ?? []).some((item) => item.role === "responsible_expert");
+        const canReview = meeting && ["pending_approval", "revision_submitted"].includes(meeting.status);
+        if (isResponsibleExpert && canReview) {
+          const meetingId = String(notification.related_meeting_id);
+          replyMarkup = { inline_keyboard: [
+            [
+              { text: "تأیید", callback_data: "mr:approved:" + meetingId },
+              { text: "رد", callback_data: "mr:rejected:" + meetingId },
+            ],
+            [{ text: "برگشت به اصلاح", callback_data: "mr:returned:" + meetingId }],
+          ] };
+        }
+      }
       const response = await fetch(`https://tapi.bale.ai/bot${botToken}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: job.chat_id, text: toPersianCalendarMessage(job.message_text) }),
+        body: JSON.stringify({
+          chat_id: job.chat_id,
+          text: toPersianCalendarMessage(job.message_text),
+          ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+        }),
         signal: AbortSignal.timeout(12000),
       });
       const result = await response.json().catch(() => ({}));
