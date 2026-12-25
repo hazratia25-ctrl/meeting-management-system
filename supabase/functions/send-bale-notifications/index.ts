@@ -88,25 +88,25 @@ Deno.serve(async (req: Request) => {
       }
 
       let replyMarkup: Record<string, unknown> | undefined;
-      if (notification?.category === "meeting_created" && notification.related_meeting_id && notification.user_id) {
-        const [{ data: roles }, { data: meeting }] = await Promise.all([
-          supabase.from("user_roles").select("role").eq("user_id", notification.user_id).eq("is_active", true),
-          supabase.from("meetings").select("status").eq("id", notification.related_meeting_id).maybeSingle(),
-        ]);
-        const isAuthorizedReviewer = (roles ?? []).some((item) =>
-          ["director_general", "responsible_expert"].includes(item.role)
-        );
-        const canReview = meeting && ["pending_approval", "revision_submitted"].includes(meeting.status);
-        if (isAuthorizedReviewer && canReview) {
-          const meetingId = String(notification.related_meeting_id);
-          replyMarkup = { inline_keyboard: [
-            [
-              { text: "تأیید", callback_data: "mr:approved:" + meetingId },
-              { text: "رد", callback_data: "mr:rejected:" + meetingId },
-            ],
-            [{ text: "برگشت به اصلاح", callback_data: "mr:returned:" + meetingId }],
-          ] };
-        }
+      // Meeting-created notifications are generated only for the director and responsible expert.
+      // Always attach the review controls here; the review RPC re-validates the actor and meeting
+      // status when a button is pressed. Avoid silently sending a text-only message if a secondary
+      // role/status lookup temporarily fails.
+      if (notification?.category === "meeting_created" && notification.related_meeting_id) {
+        const meetingId = String(notification.related_meeting_id);
+        replyMarkup = { inline_keyboard: [
+          [
+            { text: "تأیید", callback_data: "mr:approved:" + meetingId },
+            { text: "رد", callback_data: "mr:rejected:" + meetingId },
+          ],
+          [{ text: "برگشت به اصلاح", callback_data: "mr:returned:" + meetingId }],
+        ] };
+      }
+      if (replyMarkup) {
+        console.info("Bale meeting review keyboard attached", JSON.stringify({
+          notification_id: job.notification_id,
+          keyboard_rows: (replyMarkup.inline_keyboard as unknown[])?.length ?? 0,
+        }));
       }
       const response = await fetch(`https://tapi.bale.ai/bot${botToken}/sendMessage`, {
         method: "POST",
