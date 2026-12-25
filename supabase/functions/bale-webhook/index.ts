@@ -575,15 +575,34 @@ async function listActionChoices(chat: string, userId: string, offset = 0) {
   }
   const result = data as { items?: Action[]; total?: number; has_more?: boolean };
   const items = result?.items ?? [];
-  if (!items.length) {
+  const { data: meetingData, error: meetingError } = await admin.rpc("bale_bot_list_meetings", {
+    p_chat_id: chat,
+    p_mode: "all",
+    p_search: null,
+    p_date: null,
+    p_offset: 0,
+    p_limit: 30,
+  });
+  if (meetingError) {
+    console.error("Bale returned-meeting list RPC failed", meetingError.message, meetingError.code);
+  }
+  const meetingResult = meetingData as { items?: Meeting[] } | null;
+  const returnedMeetings = (meetingResult?.items ?? []).filter((meeting) => meeting.status === "returned_for_revision");
+  const actionLabels = buildActionChoiceLabels(items);
+  const meetingLabels = returnedMeetings.map((meeting) =>
+    truncateKeyboardLabel("جلسه: " + meeting.subject + " [برگشت برای اصلاح] | " + formatJalaliDate(meeting.meeting_date))
+  );
+  const labels = [...actionLabels, ...meetingLabels];
+  if (!labels.length) {
     await clearFlow(chat);
-    await send(chat, "در حال حاضر اقدامی برای نمایش در دسترس شما نیست.");
+    await send(chat, "در حال حاضر اقدام یا جلسه برگشت‌خورده برای اصلاحی در دسترس شما نیست.");
     return;
   }
-  const labels = buildActionChoiceLabels(items);
   await saveFlow(chat, userId, "choose_action", {
     action_ids: items.map((action) => action.id),
-    action_labels: labels,
+    action_labels: actionLabels,
+    returned_meeting_ids: returnedMeetings.map((meeting) => meeting.id),
+    returned_meeting_labels: meetingLabels,
     offset,
     has_more: Boolean(result.has_more),
   });
@@ -593,8 +612,12 @@ async function listActionChoices(chat: string, userId: string, offset = 0) {
   footer.push("لغو عملیات", "منوی اصلی");
   await send(
     chat,
-    "فهرست اقدامات\n\nبرای مشاهده جزئیات، عنوان اقدام موردنظر را انتخاب کنید.\n\n"
-      + labels.map((label) => "• " + label).join("\n"),
+    "فهرست اقدامات و جلسات برگشت‌خورده برای اصلاح\n\n"
+      + "اقدامات پیگیری:\n"
+      + (actionLabels.length ? actionLabels.map((label) => "• " + label).join("\n") : "موردی ثبت نشده است.")
+      + "\n\nجلسات برگشت‌خورده برای اصلاح:\n"
+      + (meetingLabels.length ? meetingLabels.map((label) => "• " + label).join("\n") : "موردی وجود ندارد.")
+      + "\n\nبرای مشاهده جزئیات، عنوان موردنظر را انتخاب کنید.",
     makeKeyboard(labels, 1, footer),
   );
 }
@@ -901,21 +924,39 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
       await listActionChoices(chat, userId, nextOffset);
       return;
     }
-    const ids = Array.isArray(payload.action_ids) ? payload.action_ids as string[] : [];
-    const labels = Array.isArray(payload.action_labels) ? payload.action_labels as string[] : [];
-    const index = labels.indexOf(text);
-    if (index < 0 || index >= ids.length) {
-      await listActionChoices(chat, userId, Number(payload.offset ?? 0));
-      return;
-    }
-    const action = await getAction(chat, ids[index]);
-    if (!action) {
+    const actionIds = Array.isArray(payload.action_ids) ? payload.action_ids as string[] : [];
+    const actionLabels = Array.isArray(payload.action_labels) ? payload.action_labels as string[] : [];
+    const meetingIds = Array.isArray(payload.returned_meeting_ids) ? payload.returned_meeting_ids as string[] : [];
+    const meetingLabels = Array.isArray(payload.returned_meeting_labels) ? payload.returned_meeting_labels as string[] : [];
+    const actionIndex = actionLabels.indexOf(text);
+    if (actionIndex >= 0 && actionIndex < actionIds.length) {
+      const action = await getAction(chat, actionIds[actionIndex]);
+      if (!action) {
+        await clearFlow(chat);
+        await send(chat, "اقدام موردنظر دیگر برای این حساب قابل مشاهده نیست.");
+        return;
+      }
       await clearFlow(chat);
-      await send(chat, "اقدام موردنظر دیگر برای این حساب قابل مشاهده نیست.");
+      await send(chat, formatActionDetails(action), MAIN_KEYBOARD);
       return;
     }
-    await clearFlow(chat);
-    await send(chat, formatActionDetails(action), MAIN_KEYBOARD);
+    const meetingIndex = meetingLabels.indexOf(text);
+    if (meetingIndex >= 0 && meetingIndex < meetingIds.length) {
+      const meeting = await getMeeting(chat, meetingIds[meetingIndex]);
+      if (!meeting) {
+        await clearFlow(chat);
+        await send(chat, "جلسه موردنظر دیگر برای این حساب قابل مشاهده نیست.");
+        return;
+      }
+      await clearFlow(chat);
+      await send(chat,
+        "جلسه برگشت‌خورده برای اصلاح\n\n" + formatMeetingLine(meeting)
+          + "\nوضعیت: " + (statusLabels[meeting.status] || meeting.status)
+          + "\n\nبرای مشاهده دلیل و ثبت اصلاحات، از گزینه «ویرایش جلسه» استفاده کنید.",
+        MAIN_KEYBOARD);
+      return;
+    }
+    await listActionChoices(chat, userId, Number(payload.offset ?? 0));
     return;
   }
 
