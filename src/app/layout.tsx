@@ -42,7 +42,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           {`try { if (localStorage.getItem("kara-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (_) {}`}
         </Script>
         <Script id="pwa-service-worker" strategy="afterInteractive">
-          {`if ("serviceWorker" in navigator) { window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {}); }); }`}
+          {`if ("serviceWorker" in navigator) { window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).then((registration) => registration.update().catch(() => {})).catch(() => {}); }); }`}
         </Script>
       </head>
       <body><SystemAlertProvider>{children}</SystemAlertProvider></body>
