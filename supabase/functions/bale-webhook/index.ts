@@ -131,9 +131,18 @@ function parseTime(value: string): string | null {
 
 function formatJalaliDate(value: string): string {
   const date = new Date(value + "T12:00:00.000Z");
-  return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
-    year: "numeric", month: "long", day: "numeric", timeZone: "UTC",
+  const dateParts = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).formatToParts(date);
+  const parts = new Map(dateParts.map((part) => [part.type, part.value]));
+  const weekday = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+    weekday: "long",
+    timeZone: "UTC",
   }).format(date);
+  return [parts.get("day"), parts.get("month"), parts.get("year"), weekday].join(" ");
 }
 
 function tehranToday(): string {
@@ -160,14 +169,7 @@ function buildWeekDateChoices(weekOffset = 0): DateChoice[] {
   const start = addDays(tehranToday(), weekOffset * 7);
   return Array.from({ length: 7 }, (_, index) => {
     const value = addDays(start, index);
-    const label = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: "UTC",
-    }).format(new Date(value + "T12:00:00.000Z"));
-    return { label, value };
+    return { label: formatJalaliDate(value), value };
   });
 }
 
@@ -563,60 +565,69 @@ function buildActionChoiceLabels(items: Action[]): string[] {
 }
 
 async function listActionChoices(chat: string, userId: string, offset = 0) {
-  const { data, error } = await admin.rpc("bale_bot_list_actions", {
-    p_chat_id: chat,
-    p_offset: offset,
-    p_limit: 10,
-  });
+  const [actionResponse, meetingResponse] = await Promise.all([
+    admin.rpc("bale_bot_list_actions", {
+      p_chat_id: chat,
+      p_offset: offset,
+      p_limit: 10,
+    }),
+    admin.rpc("bale_bot_list_returned_meetings", {
+      p_chat_id: chat,
+      p_offset: 0,
+      p_limit: 100,
+    }),
+  ]);
+
+  const { data, error } = actionResponse;
   if (error) {
     console.error("Bale action selection RPC failed", error.message, error.code, error.details);
     await send(chat, "فهرست اقدامات دریافت نشد. لطفاً کمی بعد دوباره تلاش کنید.");
     return;
   }
-  const result = data as { items?: Action[]; total?: number; has_more?: boolean };
-  const items = result?.items ?? [];
-  const { data: meetingData, error: meetingError } = await admin.rpc("bale_bot_list_meetings", {
-    p_chat_id: chat,
-    p_mode: "all",
-    p_search: null,
-    p_date: null,
-    p_offset: 0,
-    p_limit: 30,
-  });
+  const { data: meetingData, error: meetingError } = meetingResponse;
   if (meetingError) {
-    console.error("Bale returned-meeting list RPC failed", meetingError.message, meetingError.code);
-  }
-  const meetingResult = meetingData as { items?: Meeting[] } | null;
-  const returnedMeetings = (meetingResult?.items ?? []).filter((meeting) => meeting.status === "returned_for_revision");
-  const actionLabels = buildActionChoiceLabels(items);
-  const meetingLabels = returnedMeetings.map((meeting) =>
-    truncateKeyboardLabel("جلسه: " + meeting.subject + " [برگشت برای اصلاح] | " + formatJalaliDate(meeting.meeting_date))
-  );
-  const labels = [...actionLabels, ...meetingLabels];
-  if (!labels.length) {
-    await clearFlow(chat);
-    await send(chat, "در حال حاضر اقدام یا جلسه برگشت‌خورده برای اصلاحی در دسترس شما نیست.");
+    console.error("Bale returned-meeting list RPC failed", meetingError.message, meetingError.code, meetingError.details);
+    await send(chat, "فهرست جلسه‌های برگشت‌خورده برای اصلاح دریافت نشد. لطفاً دوباره تلاش کنید.");
     return;
   }
+
+  const result = data as { items?: Action[]; total?: number; has_more?: boolean };
+  const returnedResult = meetingData as { items?: Meeting[]; total?: number; has_more?: boolean } | null;
+  const items = result?.items ?? [];
+  const returnedMeetings = returnedResult?.items ?? [];
+  const actionLabels = buildActionChoiceLabels(items);
+  const meetingLabels = returnedMeetings.map((meeting) =>
+    truncateKeyboardLabel("برگشت برای اصلاح: " + meeting.subject + " | " + formatJalaliDate(meeting.meeting_date))
+  );
+
+  // Put returned meetings first so they remain immediately visible even when many follow-up actions exist.
+  const labels = [...meetingLabels, ...actionLabels];
+  if (!labels.length) {
+    await clearFlow(chat);
+    await send(chat, "در حال حاضر اقدام پیگیری یا جلسه برگشت‌خورده‌ای برای اصلاح در دسترس شما نیست.");
+    return;
+  }
+
   await saveFlow(chat, userId, "choose_action", {
     action_ids: items.map((action) => action.id),
     action_labels: actionLabels,
     returned_meeting_ids: returnedMeetings.map((meeting) => meeting.id),
     returned_meeting_labels: meetingLabels,
     offset,
-    has_more: Boolean(result.has_more),
+    has_more: Boolean(result?.has_more),
   });
+
   const footer: string[] = [];
   if (offset > 0) footer.push("صفحه قبل");
-  if (result.has_more) footer.push("صفحه بعد");
+  if (result?.has_more) footer.push("صفحه بعد");
   footer.push("لغو عملیات", "منوی اصلی");
+
   await send(
     chat,
-    "فهرست اقدامات و جلسات برگشت‌خورده برای اصلاح\n\n"
-      + "اقدامات پیگیری:\n"
-      + (actionLabels.length ? actionLabels.map((label) => "• " + label).join("\n") : "موردی ثبت نشده است.")
-      + "\n\nجلسات برگشت‌خورده برای اصلاح:\n"
+    "جلسات برگشت‌خورده برای اصلاح:\n"
       + (meetingLabels.length ? meetingLabels.map((label) => "• " + label).join("\n") : "موردی وجود ندارد.")
+      + "\n\nاقدامات پیگیری:\n"
+      + (actionLabels.length ? actionLabels.map((label) => "• " + label).join("\n") : "موردی ثبت نشده است.")
       + "\n\nبرای مشاهده جزئیات، عنوان موردنظر را انتخاب کنید.",
     makeKeyboard(labels, 1, footer),
   );
@@ -645,11 +656,20 @@ function formatActionDateTime(value: string | null | undefined): string {
   if (!value) return "تعیین نشده";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
-    dateStyle: "long",
-    timeStyle: "short",
+  const dateParts = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
     timeZone: "Asia/Tehran",
-  }).format(date);
+  }).formatToParts(date);
+  const parts = new Map(dateParts.map((part) => [part.type, part.value]));
+  const dateText = [parts.get("day"), parts.get("month"), parts.get("year"), parts.get("weekday")].join(" ");
+  const timeText = [parts.get("hour"), parts.get("minute")].filter(Boolean).join(":");
+  return dateText + (timeText ? "، " + timeText : "");
 }
 
 function formatActionDetails(action: Action): string {
