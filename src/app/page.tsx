@@ -39,8 +39,10 @@ export default function HomePage() {
       <DotsBackground />
       <div className="relative z-10">
         <header className="mx-auto flex w-full min-w-0 max-w-7xl items-center justify-between gap-2 px-3 py-4 sm:px-6 sm:py-6 lg:px-10">
-          <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-3" aria-label="صفحه اصلی">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl sm:h-11 sm:w-11 bg-[#1A3537] text-lg font-bold text-[#FFFAF0]">ج</span>
+          <Link href="https://myrezerv.ir/" target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-2 sm:gap-3" aria-label="سامانه سامان‌دهی و مدیریت جلسات">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#187A4F] sm:h-11 sm:w-11">
+              <img src="/icon.svg" alt="" width="32" height="32" className="h-8 w-8 object-contain" />
+            </span>
             <span className="min-w-0 text-[11px] font-bold leading-5 sm:text-base">سامانه سامان‌دهی و مدیریت جلسات</span>
           </Link>
           <Link href="/login" className="group inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#187A4F]/15 bg-[#187A4F] px-3 py-2.5 text-xs font-bold sm:gap-2 sm:px-5 sm:py-3 sm:text-sm text-white shadow-[0_8px_20px_rgba(24,122,79,0.16)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#146641] hover:shadow-[0_12px_24px_rgba(24,122,79,0.22)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#187A4F]/20 motion-reduce:transform-none"><span>ورود به سامانه</span><span aria-hidden="true" className="transition-transform group-hover:-translate-x-0.5"><ArrowLeft size={17} aria-hidden="true" /></span></Link>
