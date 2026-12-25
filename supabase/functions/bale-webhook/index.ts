@@ -370,7 +370,7 @@ async function searchMeetings(chat: string, userId: string, searchText: string) 
   const ids = data.map((meeting) => meeting.id);
   await saveFlow(chat, userId, "choose_edit", { meeting_ids: ids });
   const rows = data.map((meeting, index) => formatMeetingLine(meeting as Meeting, index)).join("\n\n");
-  await send(chat, "نتایج جست‌وجو:\n\n" + rows + "\n\nشماره جلسه موردنظر را ارسال کنید.", WIZARD_KEYBOARD);
+  await send(chat, "نتایج جست‌وجو:\n\n" + rows + "\n\nشماره جلسه موردنظر را ارسال کنید.", CANCEL_KEYBOARD);
 }
 
 async function getMeeting(meetingId: string): Promise<Meeting | null> {
@@ -476,7 +476,7 @@ async function createMeeting(chat: string, userId: string, draft: Draft, allowOv
     + "\nوضعیت: " + status + "\nشناسه جلسه: " + result.id.slice(0, 8));
 }
 
-async function updateMeeting(chat: string, userId: string, draft: Draft) {
+async function updateMeeting(chat: string, draft: Draft) {
   const { data, error } = await admin.rpc("bale_bot_update_meeting", {
     p_chat_id: chat,
     p_meeting_id: draft.meeting_id,
@@ -682,7 +682,7 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
   }
   if (state === "edit_confirm") {
     if (text === "تأیید و ثبت" || text === "تایید و ثبت") {
-      await updateMeeting(chat, userId, draft as Draft);
+      await updateMeeting(chat, draft as Draft);
     } else {
       await send(chat, "برای ذخیره تغییرات «تأیید و ثبت» یا برای انصراف «انصراف» را انتخاب کنید.", CONFIRM_KEYBOARD);
     }
