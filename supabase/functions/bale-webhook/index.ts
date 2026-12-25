@@ -42,7 +42,7 @@ type Draft = {
 const MAIN_KEYBOARD = {
   keyboard: [
     [{ text: "جلسات امروز" }, { text: "جلسات این هفته" }],
-    [{ text: "جلسات آینده" }, { text: "جست‌وجوی جلسه" }],
+    [{ text: "جلسات آینده" }, { text: "مشاهده جلسه" }],
     [{ text: "ثبت جلسه جدید" }, { text: "ویرایش جلسه" }],
     [{ text: "بررسی اتصال" }, { text: "قطع اتصال" }],
   ],
@@ -351,7 +351,7 @@ async function showMeetings(chat: string, mode: "today" | "week" | "future") {
   await send(chat, title + "\n\n" + body + "\n\nبرای ویرایش، گزینه «ویرایش جلسه» را انتخاب کنید.");
 }
 
-async function searchMeetings(chat: string, userId: string, searchText: string) {
+async function searchMeetings(chat: string, userId: string, searchText: string, mode: "view" | "edit") {
   const date = parseDate(searchText);
   let query = admin.from("meetings")
     .select("id,meeting_date,start_time,end_time,subject,location,description,status,is_public")
@@ -368,7 +368,7 @@ async function searchMeetings(chat: string, userId: string, searchText: string) 
     return;
   }
   const ids = data.map((meeting) => meeting.id);
-  await saveFlow(chat, userId, "choose_edit", { meeting_ids: ids });
+  await saveFlow(chat, userId, mode === "view" ? "choose_view" : "choose_edit", { meeting_ids: ids });
   const rows = data.map((meeting, index) => formatMeetingLine(meeting as Meeting, index)).join("\n\n");
   await send(chat, "نتایج جست‌وجو:\n\n" + rows + "\n\nشماره جلسه موردنظر را ارسال کنید.", CANCEL_KEYBOARD);
 }
@@ -410,9 +410,10 @@ async function beginCreate(chat: string, userId: string) {
   await send(chat, "ثبت جلسه جدید\n\n۱) موضوع جلسه را وارد کنید. (حداقل ۳ و حداکثر ۳۰۰ نویسه)", CANCEL_KEYBOARD);
 }
 
-async function beginSearch(chat: string, userId: string) {
-  await saveFlow(chat, userId, "search_edit", {});
-  await send(chat, "موضوع جلسه یا تاریخ شمسی را برای جست‌وجو ارسال کنید.\nنمونه تاریخ: ۱۴۰۵/۱۰/۰۵", CANCEL_KEYBOARD);
+async function beginSearch(chat: string, userId: string, mode: "view" | "edit") {
+  await saveFlow(chat, userId, mode === "view" ? "search_view" : "search_edit", {});
+  await send(chat, (mode === "view" ? "برای مشاهده جزئیات، " : "برای ویرایش، ")
+    + "موضوع جلسه یا تاریخ شمسی را ارسال کنید.\nنمونه تاریخ: ۱۴۰۵/۱۰/۰۵", CANCEL_KEYBOARD);
 }
 
 async function beginEdit(chat: string, userId: string, meeting: Meeting) {
@@ -520,11 +521,11 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
   const isClear = text === "پاک کردن" || text === "حذف";
   const draft = (payload.draft ?? {}) as Partial<Draft>;
 
-  if (state === "search_edit") {
-    await searchMeetings(chat, userId, text);
+  if (state === "search_edit" || state === "search_view") {
+    await searchMeetings(chat, userId, text, state === "search_view" ? "view" : "edit");
     return;
   }
-  if (state === "choose_edit") {
+  if (state === "choose_edit" || state === "choose_view") {
     const ids = Array.isArray(payload.meeting_ids) ? payload.meeting_ids as string[] : [];
     const index = Number(normalized) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= ids.length) {
@@ -537,7 +538,19 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
       await send(chat, "جلسه موردنظر دیگر در سامانه وجود ندارد.");
       return;
     }
-    await beginEdit(chat, userId, meeting);
+    if (state === "choose_view") {
+      await clearFlow(chat);
+      const guests = (meeting.meeting_guests ?? []).map((guest) => guest.guest_name).join("، ");
+      await send(chat,
+        "جزئیات جلسه\n\n" + formatMeetingLine(meeting)
+          + "\nمهمانان: " + (guests || "بدون مهمان")
+          + "\nتوضیحات: " + (meeting.description || "ثبت نشده")
+          + "\nنمایش در تقویم عمومی: " + (meeting.is_public ? "بله" : "خیر")
+          + "\n\nبرای تغییر اطلاعات، از منوی اصلی «ویرایش جلسه» را انتخاب کنید."
+      );
+    } else {
+      await beginEdit(chat, userId, meeting);
+    }
     return;
   }
 
@@ -800,8 +813,12 @@ Deno.serve(async (req: Request) => {
       await beginCreate(chat, connection.user_id);
       return new Response("ok", { status: 200, headers });
     }
-    if (incoming === "ویرایش جلسه" || incoming === "جست‌وجوی جلسه" || incoming === "جستجوی جلسه") {
-      await beginSearch(chat, connection.user_id);
+    if (incoming === "مشاهده جلسه" || incoming === "جست‌وجوی جلسه" || incoming === "جستجوی جلسه") {
+      await beginSearch(chat, connection.user_id, "view");
+      return new Response("ok", { status: 200, headers });
+    }
+    if (incoming === "ویرایش جلسه") {
+      await beginSearch(chat, connection.user_id, "edit");
       return new Response("ok", { status: 200, headers });
     }
 
