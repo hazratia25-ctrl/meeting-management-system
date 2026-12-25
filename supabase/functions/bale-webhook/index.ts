@@ -217,12 +217,14 @@ async function showTimePicker(
     : buildStartTimeChoices();
   const isEdit = state.startsWith("edit_");
   const existing = isEnd ? draft.end_time : draft.start_time;
+  const canKeepExisting = isEdit && Boolean(existing)
+    && (!isEnd || String(existing).slice(0, 5) > String(draft.start_time ?? "").slice(0, 5));
   const title = isEnd
     ? "ساعت پایان را انتخاب کنید. فقط ساعت‌های بعد از ساعت شروع نمایش داده شده‌اند."
     : "ساعت شروع جلسه را از فهرست زیر انتخاب کنید.";
   await saveFlow(chat, userId, state, { draft });
-  const keyboard = buildTimeKeyboard(values, isEdit);
-  const currentLine = isEdit && existing
+  const keyboard = buildTimeKeyboard(values, canKeepExisting);
+  const currentLine = canKeepExisting && existing
     ? "\nساعت فعلی: " + persianDigits(String(existing).slice(0, 5)) + "؛ برای حفظ آن «بدون تغییر» را بزنید."
     : "";
   await send(chat, title + currentLine, keyboard);
