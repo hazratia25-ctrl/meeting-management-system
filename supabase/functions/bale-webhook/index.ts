@@ -964,9 +964,14 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
       if (!isClear && text.length > 10000) { await send(chat, "توضیحات حداکثر ۱۰۰۰۰ نویسه است.", OPTIONAL_KEYBOARD); return; }
       nextDraft.description = isClear ? null : text;
     } else {
-      await showEditFieldChoices(chat, userId, currentDraft.meeting_id
-        ? (await getMeeting(chat, currentDraft.meeting_id))!
-        : ({} as Meeting));
+      const meeting = currentDraft.meeting_id
+        ? await getMeeting(chat, currentDraft.meeting_id)
+        : null;
+      if (meeting) await showEditFieldChoices(chat, userId, meeting);
+      else {
+        await clearFlow(chat);
+        await send(chat, "جلسه موردنظر دیگر در سامانه قابل مشاهده نیست.");
+      }
       return;
     }
     await showEditFieldConfirmation(
