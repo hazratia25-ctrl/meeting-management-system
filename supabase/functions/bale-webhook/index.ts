@@ -26,6 +26,9 @@ type Meeting = {
   status: string;
   is_public: boolean;
   meeting_guests?: Guest[];
+  creator_name?: string | null;
+  latest_review_decision?: string | null;
+  latest_review_reason?: string | null;
 };
 type ActionReport = {
   report_text: string;
@@ -328,6 +331,30 @@ async function getConnection(chat: string): Promise<Connection | null> {
     .maybeSingle();
   if (error) throw new Error("Connection lookup failed");
   return data;
+}
+
+async function canReviewMeetings(userId: string): Promise<boolean> {
+  const { data, error } = await admin.from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("is_active", true);
+  if (error) throw new Error("Role lookup failed");
+  return (data ?? []).some((item) => ["director_general", "responsible_expert"].includes(item.role));
+}
+
+async function mainKeyboardForChat(chat: string) {
+  const connection = await getConnection(chat);
+  if (!connection || !await canReviewMeetings(connection.user_id)) return BASE_MAIN_KEYBOARD;
+  return {
+    keyboard: [
+      [{ text: "جلسات امروز" }, { text: "جلسات این هفته" }],
+      [{ text: "بررسی درخواست‌ها" }],
+      [{ text: "مشاهده جزئیات جلسه" }, { text: "ویرایش جلسه" }],
+      [{ text: "اقدامات" }, { text: "ثبت جلسه جدید" }],
+      [{ text: "بررسی اتصال" }, { text: "قطع اتصال" }],
+    ],
+    resize_keyboard: true,
+  };
 }
 
 async function getAuthorizedConnection(chat: string): Promise<Connection | null> {
@@ -635,6 +662,101 @@ async function listActionChoices(chat: string, userId: string, offset = 0) {
   );
 }
 
+function meetingReviewKeyboard(meetingId: string) {
+  return {
+    inline_keyboard: [
+      [
+        { text: "تأیید", callback_data: "mr:approved:" + meetingId },
+        { text: "رد", callback_data: "mr:rejected:" + meetingId },
+      ],
+      [{ text: "برگشت به اصلاح", callback_data: "mr:returned:" + meetingId }],
+    ],
+  };
+}
+
+function reviewRequestLabel(meeting: Meeting, index: number): string {
+  const stateLabel = meeting.status === "revision_submitted" ? "اصلاح‌شده؛ آماده بررسی" : "در انتظار تأیید";
+  const suffix = " · " + persianDigits(String(index + 1));
+  return truncateKeyboardLabel(
+    meeting.subject + " | " + formatJalaliDate(meeting.meeting_date)
+      + " | " + persianDigits(String(meeting.start_time).slice(0, 5))
+      + " [" + stateLabel + "]",
+    64 - Array.from(suffix).length,
+  ) + suffix;
+}
+
+async function listReviewRequests(chat: string, userId: string, offset = 0) {
+  if (!await canReviewMeetings(userId)) {
+    await send(chat, "بخش بررسی درخواست‌ها فقط برای مدیرکل و کارشناس مسئول فعال است.");
+    return;
+  }
+  const { data, error } = await admin.rpc("bale_bot_list_review_requests", {
+    p_chat_id: chat,
+    p_offset: offset,
+    p_limit: 20,
+  });
+  if (error) {
+    console.error("Bale review request list failed", error.message, error.code, error.details);
+    await send(chat, "دریافت درخواست‌های در انتظار بررسی انجام نشد. لطفاً دوباره تلاش کنید.");
+    return;
+  }
+  const result = data as { items?: Meeting[]; total?: number; has_more?: boolean };
+  const items = result?.items ?? [];
+  if (!items.length) {
+    await clearFlow(chat);
+    await send(chat, "در حال حاضر درخواست جلسه‌ای در انتظار بررسی وجود ندارد.");
+    return;
+  }
+  const labels = items.map(reviewRequestLabel);
+  await saveFlow(chat, userId, "choose_review_request", {
+    review_request_ids: items.map((item) => item.id),
+    review_request_labels: labels,
+    review_request_creators: items.map((item) => item.creator_name ?? null),
+    offset,
+    has_more: Boolean(result.has_more),
+  });
+  const footer: string[] = [];
+  if (offset > 0) footer.push("صفحه قبل");
+  if (result.has_more) footer.push("صفحه بعد");
+  footer.push("لغو عملیات", "منوی اصلی");
+  await send(
+    chat,
+    "درخواست‌های جلسه در انتظار بررسی\n\n"
+      + items.map((item, index) =>
+        (index + 1) + ") " + item.subject
+          + "\nتاریخ: " + formatJalaliDate(item.meeting_date)
+          + " | ساعت: " + persianDigits(String(item.start_time).slice(0, 5))
+          + "\nثبت‌کننده: " + (item.creator_name || "نامشخص")
+          + "\nوضعیت: " + (statusLabels[item.status] || item.status)
+      ).join("\n\n")
+      + "\n\nبرای بررسی، عنوان درخواست را انتخاب کنید.",
+    makeKeyboard(labels, 1, footer),
+  );
+}
+
+async function showReviewRequestDetails(chat: string, meetingId: string, creatorName?: string | null) {
+  const meeting = await getMeeting(chat, meetingId);
+  if (!meeting) {
+    await send(chat, "درخواست جلسه دیگر در سامانه قابل مشاهده نیست.");
+    return;
+  }
+  if (!["pending_approval", "revision_submitted"].includes(meeting.status)) {
+    await send(chat, "این درخواست قبلاً بررسی شده یا در وضعیت قابل بررسی نیست. فهرست درخواست‌ها را تازه‌سازی کنید.");
+    return;
+  }
+  const latestReason = meeting.latest_review_reason
+    ? "\nدلیل بازبینی قبلی: " + meeting.latest_review_reason
+    : "";
+  await send(
+    chat,
+    "بررسی درخواست جلسه\n\n" + formatMeetingLine(meeting)
+      + "\nثبت‌کننده: " + (creatorName || "نامشخص")
+      + latestReason
+      + "\n\nیکی از سه تصمیم زیر را انتخاب کنید.",
+    meetingReviewKeyboard(meeting.id),
+  );
+}
+
 const actionPriorityLabels: Record<string, string> = {
   urgent: "فوری",
   high: "بالا",
@@ -938,6 +1060,28 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
   const isSkip = ["بدون تغییر", "رد شدن", "ردشدن", "رد"].includes(text);
   const isClear = text === "پاک کردن" || text === "حذف";
   const draft = (payload.draft ?? {}) as Partial<Draft>;
+
+  if (state === "choose_review_request") {
+    if (text === "صفحه بعد" || text === "صفحه قبل") {
+      const offset = Number(payload.offset ?? 0);
+      const nextOffset = Math.max(0, offset + (text === "صفحه بعد" ? 20 : -20));
+      await listReviewRequests(chat, userId, nextOffset);
+      return;
+    }
+    const ids = Array.isArray(payload.review_request_ids) ? payload.review_request_ids as string[] : [];
+    const labels = Array.isArray(payload.review_request_labels) ? payload.review_request_labels as string[] : [];
+    const creators = Array.isArray(payload.review_request_creators) ? payload.review_request_creators as Array<string | null> : [];
+    const index = labels.indexOf(text);
+    if (index >= 0 && index < ids.length) {
+      await clearFlow(chat);
+      await showReviewRequestDetails(chat, ids[index], creators[index] ?? null);
+      return;
+    }
+    await listReviewRequests(chat, userId, Number(payload.offset ?? 0));
+    return;
+  }
+
+
 
   if (state === "choose_action") {
     if (text === "صفحه بعد" || text === "صفحه قبل") {
@@ -1350,6 +1494,89 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
 
   await clearFlow(chat);
   await send(chat, "مرحله قبلی قابل ادامه نیست. از منوی اصلی دوباره شروع کنید.");
+}
+
+async function answerBaleCallback(callbackId: string | number, text: string, showAlert = false) {
+  try {
+    await fetch("https://tapi.bale.ai/bot" + botToken + "/answerCallbackQuery", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ callback_query_id: callbackId, text, show_alert: showAlert }),
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (error) {
+    console.error("Bale callback acknowledgement failed", error instanceof Error ? error.message : "unknown");
+  }
+}
+
+async function removeBaleInlineKeyboard(chatId: string, messageId: string | number) {
+  try {
+    await fetch("https://tapi.bale.ai/bot" + botToken + "/editMessageReplyMarkup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, message_id: messageId, reply_markup: { inline_keyboard: [] } }),
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (error) {
+    console.error("Bale inline keyboard cleanup failed", error instanceof Error ? error.message : "unknown");
+  }
+}
+
+async function handleMeetingReviewCallback(callback: Record<string, unknown>) {
+  const callbackId = callback.id as string | number | undefined;
+  const callbackMessage = callback.message as Record<string, unknown> | undefined;
+  const callbackChat = callbackMessage?.chat as Record<string, unknown> | undefined;
+  const chatValue = callbackChat?.id;
+  const chat = chatValue === undefined ? "" : String(chatValue);
+  const callbackData = typeof callback.data === "string" ? callback.data : "";
+  const parsed = callbackData.match(/^mr:(approved|returned|rejected):([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
+
+  if (!callbackId || !chat || callbackChat?.type !== "private" || !parsed) {
+    if (callbackId) await answerBaleCallback(callbackId, "این دکمه معتبر نیست یا فقط در گفت‌وگوی خصوصی قابل استفاده است.", true);
+    return;
+  }
+
+  const connection = await getAuthorizedConnection(chat);
+  if (!connection || !await canReviewMeetings(connection.user_id)) {
+    await answerBaleCallback(callbackId, "این عملیات فقط برای مدیرکل و کارشناس مسئول مجاز است.", true);
+    return;
+  }
+
+  const decision = parsed[1];
+  const meetingId = parsed[2];
+  const { data, error } = await admin.rpc("bale_bot_review_meeting_request", {
+    p_chat_id: chat,
+    p_meeting_id: meetingId,
+    p_decision: decision,
+  });
+
+  if (error || !data) {
+    console.error("Bale inline meeting review failed", error?.message, error?.code);
+    await answerBaleCallback(callbackId, "تصمیم ثبت نشد؛ ممکن است درخواست قبلاً بررسی شده باشد.", true);
+    await send(chat, "اعمال تصمیم انجام نشد. وضعیت فعلی درخواست را از بخش «بررسی درخواست‌ها» بررسی کنید.");
+    return;
+  }
+
+  const decisionLabels: Record<string, string> = {
+    approved: "تأیید",
+    rejected: "رد",
+    returned: "برگشت به اصلاح",
+  };
+  await answerBaleCallback(callbackId, "تصمیم «" + decisionLabels[decision] + "» ثبت شد.");
+  const messageId = callbackMessage?.message_id as string | number | undefined;
+  if (messageId !== undefined) await removeBaleInlineKeyboard(chat, messageId);
+  await clearFlow(chat);
+
+  let meetingSubject = "درخواست جلسه";
+  try {
+    const meeting = await getMeeting(chat, meetingId);
+    if (meeting?.subject) meetingSubject = meeting.subject;
+  } catch {
+    // The database workflow has already committed the decision.
+  }
+  const status = decision === "approved" ? "برنامه‌ریزی‌شده"
+    : decision === "returned" ? "برگشت برای اصلاح" : "ردشده";
+  await send(chat, "تصمیم شما درباره جلسه «" + meetingSubject + "» ثبت شد.\nوضعیت جدید: " + status + ".");
 }
 
 Deno.serve(async (req: Request) => {
