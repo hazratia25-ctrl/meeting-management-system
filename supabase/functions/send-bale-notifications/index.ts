@@ -93,9 +93,11 @@ Deno.serve(async (req: Request) => {
           supabase.from("user_roles").select("role").eq("user_id", notification.user_id).eq("is_active", true),
           supabase.from("meetings").select("status").eq("id", notification.related_meeting_id).maybeSingle(),
         ]);
-        const isResponsibleExpert = (roles ?? []).some((item) => item.role === "responsible_expert");
+        const isAuthorizedReviewer = (roles ?? []).some((item) =>
+          ["director_general", "responsible_expert"].includes(item.role)
+        );
         const canReview = meeting && ["pending_approval", "revision_submitted"].includes(meeting.status);
-        if (isResponsibleExpert && canReview) {
+        if (isAuthorizedReviewer && canReview) {
           const meetingId = String(notification.related_meeting_id);
           replyMarkup = { inline_keyboard: [
             [
