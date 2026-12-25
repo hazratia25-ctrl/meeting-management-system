@@ -17,8 +17,8 @@ export const metadata: Metadata = {
   applicationName: "سامانه سامان‌دهی و مدیریت جلسات",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
-    shortcut: ["/icon.svg"],
+    icon: [{ url: "/icon.svg?v=20261225-3", type: "image/svg+xml" }],
+    shortcut: ["/icon.svg?v=20261225-3"],
   },
   appleWebApp: {
     capable: true,
