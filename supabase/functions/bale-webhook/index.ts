@@ -49,6 +49,21 @@ const MAIN_KEYBOARD = {
   resize_keyboard: true,
   is_persistent: true,
 };
+const CANCEL_KEYBOARD = {
+  keyboard: [[{ text: "لغو عملیات" }], [{ text: "منوی اصلی" }]],
+  resize_keyboard: true,
+  is_persistent: true,
+};
+const PUBLIC_KEYBOARD = {
+  keyboard: [[{ text: "بله" }, { text: "خیر" }], [{ text: "لغو عملیات" }, { text: "منوی اصلی" }]],
+  resize_keyboard: true,
+  is_persistent: true,
+};
+const EDIT_PUBLIC_KEYBOARD = {
+  keyboard: [[{ text: "بله" }, { text: "خیر" }, { text: "بدون تغییر" }], [{ text: "لغو عملیات" }, { text: "منوی اصلی" }]],
+  resize_keyboard: true,
+  is_persistent: true,
+};
 const WIZARD_KEYBOARD = {
   keyboard: [[{ text: "بدون تغییر" }, { text: "لغو عملیات" }], [{ text: "منوی اصلی" }]],
   resize_keyboard: true,
@@ -392,12 +407,12 @@ function draftFromMeeting(meeting: Meeting): Draft {
 async function beginCreate(chat: string, userId: string) {
   const draft: Partial<Draft> = { is_public: true, guest_names: [], location: null, description: null };
   await saveFlow(chat, userId, "create_subject", { draft });
-  await send(chat, "ثبت جلسه جدید\n\n۱) موضوع جلسه را وارد کنید. (حداقل ۳ و حداکثر ۳۰۰ نویسه)", WIZARD_KEYBOARD);
+  await send(chat, "ثبت جلسه جدید\n\n۱) موضوع جلسه را وارد کنید. (حداقل ۳ و حداکثر ۳۰۰ نویسه)", CANCEL_KEYBOARD);
 }
 
 async function beginSearch(chat: string, userId: string) {
   await saveFlow(chat, userId, "search_edit", {});
-  await send(chat, "موضوع جلسه یا تاریخ شمسی را برای جست‌وجو ارسال کنید.\nنمونه تاریخ: ۱۴۰۵/۱۰/۰۵", WIZARD_KEYBOARD);
+  await send(chat, "موضوع جلسه یا تاریخ شمسی را برای جست‌وجو ارسال کنید.\nنمونه تاریخ: ۱۴۰۵/۱۰/۰۵", CANCEL_KEYBOARD);
 }
 
 async function beginEdit(chat: string, userId: string, meeting: Meeting) {
@@ -513,7 +528,7 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
     const ids = Array.isArray(payload.meeting_ids) ? payload.meeting_ids as string[] : [];
     const index = Number(normalized) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= ids.length) {
-      await send(chat, "شماره معتبر نیست. یکی از شماره‌های فهرست را ارسال کنید یا عملیات را لغو کنید.", WIZARD_KEYBOARD);
+      await send(chat, "شماره معتبر نیست. یکی از شماره‌های فهرست را ارسال کنید یا عملیات را لغو کنید.", CANCEL_KEYBOARD);
       return;
     }
     const meeting = await getMeeting(ids[index]);
@@ -528,7 +543,7 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
 
   if (state === "create_subject") {
     if (text.length < 3 || text.length > 300) {
-      await send(chat, "موضوع باید حداقل ۳ و حداکثر ۳۰۰ نویسه باشد. دوباره وارد کنید.", WIZARD_KEYBOARD);
+      await send(chat, "موضوع باید حداقل ۳ و حداکثر ۳۰۰ نویسه باشد. دوباره وارد کنید.", CANCEL_KEYBOARD);
       return;
     }
     const next = { ...payload, draft: { ...draft, subject: text } };
@@ -538,25 +553,25 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
   if (state === "create_location") {
     if (text.length > 300) { await send(chat, "مکان حداکثر ۳۰۰ نویسه است.", OPTIONAL_KEYBOARD); return; }
     const next = { ...payload, draft: { ...draft, location: isSkip || isClear ? null : (text || null) } };
-    await askFlow(chat, userId, "create_date", next, "تاریخ جلسه را به شمسی وارد کنید. نمونه: ۱۴۰۵/۱۰/۰۵", WIZARD_KEYBOARD);
+    await askFlow(chat, userId, "create_date", next, "تاریخ جلسه را به شمسی وارد کنید. نمونه: ۱۴۰۵/۱۰/۰۵", CANCEL_KEYBOARD);
     return;
   }
   if (state === "create_date") {
     const date = parseDate(text);
-    if (!date) { await send(chat, "تاریخ معتبر نیست. تاریخ شمسی را با قالب سال/ماه/روز وارد کنید؛ نمونه: ۱۴۰۵/۱۰/۰۵", WIZARD_KEYBOARD); return; }
-    await askFlow(chat, userId, "create_start", { ...payload, draft: { ...draft, meeting_date: date } }, "ساعت شروع جلسه را وارد کنید. نمونه: ۱۰:۳۰", WIZARD_KEYBOARD);
+    if (!date) { await send(chat, "تاریخ معتبر نیست. تاریخ شمسی را با قالب سال/ماه/روز وارد کنید؛ نمونه: ۱۴۰۵/۱۰/۰۵", CANCEL_KEYBOARD); return; }
+    await askFlow(chat, userId, "create_start", { ...payload, draft: { ...draft, meeting_date: date } }, "ساعت شروع جلسه را وارد کنید. نمونه: ۱۰:۳۰", CANCEL_KEYBOARD);
     return;
   }
   if (state === "create_start") {
     const time = parseTime(text);
-    if (!time) { await send(chat, "ساعت معتبر نیست. از قالب ۲۴ ساعته ساعت:دقیقه استفاده کنید؛ نمونه: ۱۰:۳۰", WIZARD_KEYBOARD); return; }
-    await askFlow(chat, userId, "create_end", { ...payload, draft: { ...draft, start_time: time } }, "ساعت پایان جلسه را وارد کنید. نمونه: ۱۲:۰۰", WIZARD_KEYBOARD);
+    if (!time) { await send(chat, "ساعت معتبر نیست. از قالب ۲۴ ساعته ساعت:دقیقه استفاده کنید؛ نمونه: ۱۰:۳۰", CANCEL_KEYBOARD); return; }
+    await askFlow(chat, userId, "create_end", { ...payload, draft: { ...draft, start_time: time } }, "ساعت پایان جلسه را وارد کنید. نمونه: ۱۲:۰۰", CANCEL_KEYBOARD);
     return;
   }
   if (state === "create_end") {
     const time = parseTime(text);
     if (!time || time <= String(draft.start_time ?? "")) {
-      await send(chat, "ساعت پایان باید معتبر و بعد از ساعت شروع باشد.", WIZARD_KEYBOARD);
+      await send(chat, "ساعت پایان باید معتبر و بعد از ساعت شروع باشد.", CANCEL_KEYBOARD);
       return;
     }
     await askFlow(chat, userId, "create_guests", { ...payload, draft: { ...draft, end_time: time } },
@@ -576,16 +591,13 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
   if (state === "create_description") {
     if (text.length > 10000) { await send(chat, "توضیحات بیش از حد طولانی است؛ حداکثر ۱۰۰۰۰ نویسه.", OPTIONAL_KEYBOARD); return; }
     await askFlow(chat, userId, "create_public", { ...payload, draft: { ...draft, description: isSkip || isClear ? null : (text || null) } },
-      "آیا جلسه در تقویم عمومی سایت نمایش داده شود؟ پاسخ «بله» یا «خیر» است. پیش‌فرض سایت: بله.", {
-        keyboard: [[{ text: "بله" }, { text: "خیر" }], [{ text: "لغو عملیات" }, { text: "منوی اصلی" }]],
-        resize_keyboard: true, is_persistent: true,
-      });
+      "آیا جلسه در تقویم عمومی سایت نمایش داده شود؟ پاسخ «بله» یا «خیر» است. پیش‌فرض سایت: بله.", PUBLIC_KEYBOARD);
     return;
   }
   if (state === "create_public") {
     const value = text === "بله" || normalized.toLowerCase() === "yes" ? true
       : text === "خیر" || normalized.toLowerCase() === "no" ? false : null;
-    if (value === null) { await send(chat, "لطفاً فقط «بله» یا «خیر» را انتخاب کنید.", MAIN_KEYBOARD); return; }
+    if (value === null) { await send(chat, "لطفاً فقط «بله» یا «خیر» را انتخاب کنید.", PUBLIC_KEYBOARD); return; }
     const complete = { ...draft, is_public: value } as Draft;
     await showCreateConfirmation(chat, userId, complete);
     return;
@@ -659,15 +671,12 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
     const description = isSkip ? (draft.description ?? null) : isClear ? null : text;
     if ((description ?? "").length > 10000) { await send(chat, "توضیحات حداکثر ۱۰۰۰۰ نویسه است.", OPTIONAL_KEYBOARD); return; }
     await askFlow(chat, userId, "edit_public", { ...payload, draft: { ...draft, description } },
-      "وضعیت انتشار فعلی: " + (draft.is_public ? "عمومی" : "خصوصی") + "\nجلسه در تقویم عمومی نمایش داده شود؟ بله یا خیر؛ برای حفظ وضعیت «بدون تغییر».", {
-        keyboard: [[{ text: "بله" }, { text: "خیر" }, { text: "بدون تغییر" }], [{ text: "لغو عملیات" }, { text: "منوی اصلی" }]],
-        resize_keyboard: true, is_persistent: true,
-      });
+      "وضعیت انتشار فعلی: " + (draft.is_public ? "عمومی" : "خصوصی") + "\nجلسه در تقویم عمومی نمایش داده شود؟ بله یا خیر؛ برای حفظ وضعیت «بدون تغییر».", EDIT_PUBLIC_KEYBOARD);
     return;
   }
   if (state === "edit_public") {
     const value = isSkip ? Boolean(draft.is_public) : text === "بله" ? true : text === "خیر" ? false : null;
-    if (value === null) { await send(chat, "لطفاً «بله»، «خیر» یا «بدون تغییر» را انتخاب کنید.", WIZARD_KEYBOARD); return; }
+    if (value === null) { await send(chat, "لطفاً «بله»، «خیر» یا «بدون تغییر» را انتخاب کنید.", EDIT_PUBLIC_KEYBOARD); return; }
     await showEditConfirmation(chat, userId, { ...draft, is_public: value } as Draft);
     return;
   }
