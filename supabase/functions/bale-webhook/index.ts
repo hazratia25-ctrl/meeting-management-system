@@ -211,7 +211,7 @@ function buildTimeKeyboard(values: string[], allowUnchanged = false) {
 async function showDatePicker(
   chat: string,
   userId: string,
-  state: "create_date" | "edit_date",
+  state: "create_date" | "edit_date" | "edit_field_date",
   draft: Record<string, unknown>,
   weekOffset = 0,
 ) {
@@ -221,6 +221,7 @@ async function showDatePicker(
   if (weekOffset > 0) footer.push("هفته قبل");
   footer.push("هفته بعد");
   if (state === "edit_date") footer.unshift("بدون تغییر");
+  if (state === "edit_field_date") footer.push("بازگشت به انتخاب بخش");
   footer.push("لغو عملیات", "منوی اصلی");
   await saveFlow(chat, userId, state, {
     draft,
@@ -229,6 +230,8 @@ async function showDatePicker(
   });
   const prompt = state === "create_date"
     ? "تاریخ جلسه را از فهرست هفت‌روزه زیر انتخاب کنید."
+    : state === "edit_field_date"
+    ? "تاریخ جدید جلسه را انتخاب کنید."
     : "تاریخ جدید جلسه را از فهرست زیر انتخاب کنید؛ برای حفظ تاریخ فعلی «بدون تغییر» را بزنید.";
   await send(chat, prompt, makeKeyboard(labels, 2, footer));
 }
@@ -236,10 +239,10 @@ async function showDatePicker(
 async function showTimePicker(
   chat: string,
   userId: string,
-  state: "create_start" | "create_end" | "edit_start" | "edit_end",
+  state: "create_start" | "create_end" | "edit_start" | "edit_end" | "edit_field_start" | "edit_field_end",
   draft: Record<string, unknown>,
 ) {
-  const isEnd = state === "create_end" || state === "edit_end";
+  const isEnd = state === "create_end" || state === "edit_end" || state === "edit_field_end";
   const values = isEnd
     ? buildEndTimeChoices(String(draft.start_time ?? ""))
     : buildStartTimeChoices();
@@ -252,6 +255,9 @@ async function showTimePicker(
     : "ساعت شروع جلسه را از فهرست زیر انتخاب کنید.";
   await saveFlow(chat, userId, state, { draft });
   const keyboard = buildTimeKeyboard(values, canKeepExisting);
+  if (state === "edit_field_start" || state === "edit_field_end") {
+    keyboard.keyboard.push([{ text: "بازگشت به انتخاب بخش" }]);
+  }
   const currentLine = canKeepExisting && existing
     ? "\nساعت فعلی: " + persianDigits(String(existing).slice(0, 5)) + "؛ برای حفظ آن «بدون تغییر» را بزنید."
     : "";
@@ -535,18 +541,22 @@ function buildActionChoiceLabels(items: Action[]): string[] {
   const used = new Set<string>();
   return items.map((action, index) => {
     const title = action.title.trim() || "اقدام بدون عنوان";
-    let label = counts.get(title)! > 1
+    const status = actionStatusLabels[action.status] || action.status || "وضعیت نامشخص";
+    const reportStatus = action.latest_review_status
+      ? reportReviewLabels[action.latest_review_status] || action.latest_review_status
+      : "";
+    const statusSuffix = " [" + status + (reportStatus ? "؛ گزارش: " + reportStatus : "") + "]";
+    let identity = counts.get(title)! > 1
       ? title + " | " + (action.meeting_subject || "جلسه مرتبط")
       : title;
-    if (used.has(truncateKeyboardLabel(label))) {
-      label = title + " | " + (action.meeting_subject || "جلسه مرتبط")
+    if (used.has(truncateKeyboardLabel(identity, Math.max(1, 64 - Array.from(statusSuffix).length)) + statusSuffix)) {
+      identity = title + " | " + (action.meeting_subject || "جلسه مرتبط")
         + (action.meeting_date ? " | " + formatJalaliDate(action.meeting_date) : "");
     }
-    label = truncateKeyboardLabel(label);
-    if (used.has(label)) {
-      const suffix = " · " + persianDigits(String(index + 1));
-      label = truncateKeyboardLabel(label, 64 - Array.from(suffix).length) + suffix;
-    }
+    const suffix = " · " + persianDigits(String(index + 1));
+    let label = truncateKeyboardLabel(identity, Math.max(1, 64 - Array.from(statusSuffix + suffix).length))
+      + statusSuffix;
+    if (used.has(label)) label = truncateKeyboardLabel(identity, Math.max(1, 64 - Array.from(statusSuffix + suffix).length)) + statusSuffix + suffix;
     used.add(label);
     return label;
   });
@@ -640,7 +650,10 @@ function formatActionDetails(action: Action): string {
     + "\nمسئول پیگیری: " + (action.assignee_name || "تعیین نشده")
     + "\nمهلت انجام: " + formatActionDateTime(action.due_at)
     + "\nاولویت: " + (actionPriorityLabels[action.priority] || action.priority)
-    + "\nوضعیت: " + (actionStatusLabels[action.status] || action.status)
+    + "\nوضعیت اقدام: " + (actionStatusLabels[action.status] || action.status)
+    + "\nوضعیت آخرین گزارش: " + (action.latest_review_status
+      ? (reportReviewLabels[action.latest_review_status] || action.latest_review_status)
+      : "گزارشی ثبت نشده")
     + "\n\n" + reportText;
 }
 
@@ -669,11 +682,104 @@ async function beginCreate(chat: string, userId: string) {
   await send(chat, "ثبت جلسه جدید\n\n۱) موضوع جلسه را وارد کنید. (حداکثر ۳۰۰ نویسه)", CANCEL_KEYBOARD);
 }
 
-async function beginEdit(chat: string, userId: string, meeting: Meeting) {
+const EDIT_FIELD_OPTIONS = [
+  { key: "subject", label: "موضوع جلسه" },
+  { key: "location", label: "مکان جلسه" },
+  { key: "date", label: "تاریخ جلسه" },
+  { key: "start", label: "ساعت شروع" },
+  { key: "end", label: "ساعت پایان" },
+  { key: "guests", label: "مهمانان" },
+  { key: "description", label: "توضیحات" },
+  { key: "public", label: "نمایش در تقویم عمومی" },
+] as const;
+
+function formatEditFieldValue(field: string, draft: Draft): string {
+  switch (field) {
+    case "subject": return draft.subject || "ثبت نشده";
+    case "location": return draft.location || "ثبت نشده";
+    case "date": return formatJalaliDate(draft.meeting_date);
+    case "start": return persianDigits(draft.start_time);
+    case "end": return persianDigits(draft.end_time);
+    case "guests": return draft.guest_names.length ? draft.guest_names.join("، ") : "بدون مهمان";
+    case "description": return draft.description || "ثبت نشده";
+    case "public": return draft.is_public ? "بله، عمومی" : "خیر، خصوصی";
+    default: return "ثبت نشده";
+  }
+}
+
+async function showEditFieldChoices(chat: string, userId: string, meeting: Meeting, notice = "") {
+  await saveFlow(chat, userId, "choose_edit_field", { meeting_id: meeting.id });
+  const heading = notice ? notice + "\n\n" : "";
+  await send(
+    chat,
+    heading + "ویرایش جلسه: " + meeting.subject
+      + "\n\nکدام بخش را می‌خواهید ویرایش کنید؟ فقط همان بخش تغییر خواهد کرد.",
+    makeKeyboard(EDIT_FIELD_OPTIONS.map((field) => field.label), 2, ["منوی اصلی"]),
+  );
+}
+
+async function beginEditField(chat: string, userId: string, meeting: Meeting, field: string) {
   const draft = draftFromMeeting(meeting);
-  await saveFlow(chat, userId, "edit_subject", { draft });
-  await send(chat, "ویرایش جلسه\n\n" + formatMeetingLine(meeting)
-    + "\n\nموضوع فعلی: " + draft.subject + "\nموضوع جدید را وارد کنید یا «بدون تغییر» را بزنید.", WIZARD_KEYBOARD);
+  const label = EDIT_FIELD_OPTIONS.find((item) => item.key === field)?.label ?? "بخش انتخاب‌شده";
+  if (field === "date") {
+    const todayMs = Date.parse(tehranToday() + "T12:00:00.000Z");
+    const selectedMs = Date.parse(draft.meeting_date + "T12:00:00.000Z");
+    const weekOffset = Math.max(0, Math.floor((selectedMs - todayMs) / (7 * 86400000)));
+    await showDatePicker(chat, userId, "edit_field_date", draft as unknown as Record<string, unknown>, weekOffset);
+    return;
+  }
+  if (field === "start") {
+    await showTimePicker(chat, userId, "edit_field_start", draft as unknown as Record<string, unknown>);
+    return;
+  }
+  if (field === "end") {
+    await showTimePicker(chat, userId, "edit_field_end", draft as unknown as Record<string, unknown>);
+    return;
+  }
+  if (field === "public") {
+    await askFlow(
+      chat, userId, "edit_field_public", { draft, field },
+      "وضعیت فعلی انتشار: " + (draft.is_public ? "عمومی" : "خصوصی")
+        + "\nوضعیت جدید را انتخاب کنید.",
+      makeKeyboard(["بله", "خیر"], 2, ["بازگشت به انتخاب بخش", "لغو عملیات", "منوی اصلی"]),
+    );
+    return;
+  }
+  const currentValue = formatEditFieldValue(field, draft);
+  const keyboard = field === "subject"
+    ? makeKeyboard(["بدون تغییر"], 1, ["بازگشت به انتخاب بخش", "لغو عملیات", "منوی اصلی"])
+    : makeKeyboard(["بدون تغییر", "پاک کردن"], 2, ["بازگشت به انتخاب بخش", "لغو عملیات", "منوی اصلی"]);
+  const prompts: Record<string, string> = {
+    subject: "موضوع فعلی: " + currentValue + "\nموضوع جدید را وارد کنید.",
+    location: "مکان فعلی: " + currentValue + "\nمکان جدید را وارد کنید. برای حذف مکان «پاک کردن» را بزنید.",
+    guests: "مهمانان فعلی: " + currentValue + "\nنام مهمانان جدید را با ویرگول جدا کنید؛ برای حذف همه مهمانان «پاک کردن» را بزنید.",
+    description: "توضیحات فعلی: " + currentValue + "\nتوضیحات جدید را وارد کنید؛ برای حذف توضیحات «پاک کردن» را بزنید.",
+  };
+  await askFlow(chat, userId, "edit_field_value", { draft, field }, prompts[field] || ("مقدار جدید " + label + " را وارد کنید."), keyboard);
+}
+
+async function showEditFieldConfirmation(
+  chat: string,
+  userId: string,
+  draft: Draft,
+  field: string,
+  oldValue: string,
+  newValue: string,
+) {
+  const label = EDIT_FIELD_OPTIONS.find((item) => item.key === field)?.label ?? "بخش انتخاب‌شده";
+  await saveFlow(chat, userId, "edit_field_confirm", { draft, field_label: label });
+  await send(
+    chat,
+    "پیش‌نمایش ویرایش جلسه\n\nبخش: " + label
+      + "\nمقدار قبلی: " + oldValue
+      + "\nمقدار جدید: " + newValue
+      + "\n\nبرای ثبت همین تغییر، «تأیید و ثبت» را انتخاب کنید.",
+    makeKeyboard(["تأیید و ثبت"], 1, ["بازگشت به انتخاب بخش", "منوی اصلی"]),
+  );
+}
+
+async function beginEdit(chat: string, userId: string, meeting: Meeting) {
+  await showEditFieldChoices(chat, userId, meeting);
 }
 
 async function showCreateConfirmation(chat: string, userId: string, draft: Draft) {
@@ -730,7 +836,7 @@ async function createMeeting(chat: string, userId: string, draft: Draft, allowOv
     + "\nوضعیت: " + status + "\nشناسه جلسه: " + result.id.slice(0, 8));
 }
 
-async function updateMeeting(chat: string, draft: Draft) {
+async function updateMeeting(chat: string, draft: Draft, userId?: string, editedField?: string) {
   const { data, error } = await admin.rpc("bale_bot_update_meeting", {
     p_chat_id: chat,
     p_meeting_id: draft.meeting_id,
@@ -757,6 +863,20 @@ async function updateMeeting(chat: string, draft: Draft) {
   if (!data) {
     await send(chat, "سامانه شناسه به‌روزرسانی را تأیید نکرد.");
     return;
+  }
+  if (userId && draft.meeting_id) {
+    try {
+      const updatedMeeting = await getMeeting(chat, draft.meeting_id);
+      if (updatedMeeting) {
+        const notice = editedField
+          ? "بخش «" + editedField + "» با موفقیت ویرایش شد. تاریخچه تغییرات و اعلان افراد مرتبط ثبت شده است."
+          : "تغییرات جلسه با موفقیت ذخیره شد.";
+        await showEditFieldChoices(chat, userId, updatedMeeting, notice);
+        return;
+      }
+    } catch (refreshError) {
+      console.error("Bale updated meeting refresh failed", refreshError instanceof Error ? refreshError.message : "unknown");
+    }
   }
   await clearFlow(chat);
   await send(chat, "تغییرات جلسه با موفقیت ذخیره شد. تاریخچه تغییرات و اعلان افراد مرتبط در سامانه ثبت شده است.");
@@ -796,6 +916,151 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
     }
     await clearFlow(chat);
     await send(chat, formatActionDetails(action), MAIN_KEYBOARD);
+    return;
+  }
+
+  if (state === "choose_edit_field") {
+    const selected = EDIT_FIELD_OPTIONS.find((item) => item.label === text);
+    if (!selected) {
+      const meeting = await getMeeting(chat, String(payload.meeting_id ?? ""));
+      if (meeting) await showEditFieldChoices(chat, userId, meeting);
+      else { await clearFlow(chat); await send(chat, "جلسه موردنظر دیگر در سامانه قابل مشاهده نیست."); }
+      return;
+    }
+    const meeting = await getMeeting(chat, String(payload.meeting_id ?? ""));
+    if (!meeting) {
+      await clearFlow(chat);
+      await send(chat, "جلسه موردنظر دیگر در سامانه قابل مشاهده نیست.");
+      return;
+    }
+    await beginEditField(chat, userId, meeting, selected.key);
+    return;
+  }
+
+  if (state === "edit_field_value") {
+    const field = String(payload.field ?? "");
+    const currentDraft = draft as Draft;
+    if (text === "بازگشت به انتخاب بخش" || isSkip) {
+      const meeting = await getMeeting(chat, currentDraft.meeting_id ?? "");
+      if (meeting) await showEditFieldChoices(chat, userId, meeting);
+      else { await clearFlow(chat); await send(chat, "جلسه موردنظر دیگر در سامانه قابل مشاهده نیست."); }
+      return;
+    }
+    let nextDraft: Draft = { ...currentDraft };
+    if (field === "subject") {
+      if (!text || text.length > 300) { await send(chat, "موضوع نمی‌تواند خالی باشد و حداکثر ۳۰۰ نویسه است.", WIZARD_KEYBOARD); return; }
+      nextDraft.subject = text;
+    } else if (field === "location") {
+      if (!isClear && text.length > 300) { await send(chat, "مکان حداکثر ۳۰۰ نویسه است.", OPTIONAL_KEYBOARD); return; }
+      nextDraft.location = isClear ? null : text;
+    } else if (field === "guests") {
+      const names = isClear ? [] : parseGuestNames(text);
+      if (names.length > 30 || names.some((name) => name.length > 200)) {
+        await send(chat, "حداکثر ۳۰ مهمان مجاز است و نام هر مهمان باید حداکثر ۲۰۰ نویسه باشد.", OPTIONAL_KEYBOARD);
+        return;
+      }
+      nextDraft.guest_names = names;
+    } else if (field === "description") {
+      if (!isClear && text.length > 10000) { await send(chat, "توضیحات حداکثر ۱۰۰۰۰ نویسه است.", OPTIONAL_KEYBOARD); return; }
+      nextDraft.description = isClear ? null : text;
+    } else {
+      await showEditFieldChoices(chat, userId, currentDraft.meeting_id
+        ? (await getMeeting(chat, currentDraft.meeting_id))!
+        : ({} as Meeting));
+      return;
+    }
+    await showEditFieldConfirmation(
+      chat, userId, nextDraft, field,
+      formatEditFieldValue(field, currentDraft),
+      formatEditFieldValue(field, nextDraft),
+    );
+    return;
+  }
+
+  if (state === "edit_field_public") {
+    if (text === "بازگشت به انتخاب بخش") {
+      const meeting = await getMeeting(chat, String(draft.meeting_id ?? ""));
+      if (meeting) await showEditFieldChoices(chat, userId, meeting);
+      else { await clearFlow(chat); await send(chat, "جلسه موردنظر دیگر در سامانه قابل مشاهده نیست."); }
+      return;
+    }
+    const value = text === "بله" ? true : text === "خیر" ? false : null;
+    if (value === null) {
+      await send(chat, "لطفاً فقط «بله» یا «خیر» را انتخاب کنید.", makeKeyboard(["بله", "خیر"], 2, ["بازگشت به انتخاب بخش", "لغو عملیات", "منوی اصلی"]));
+      return;
+    }
+    const nextDraft = { ...(draft as Draft), is_public: value };
+    await showEditFieldConfirmation(chat, userId, nextDraft, "public",
+      formatEditFieldValue("public", draft as Draft), formatEditFieldValue("public", nextDraft));
+    return;
+  }
+
+  if (state === "edit_field_date") {
+    if (text === "بازگشت به انتخاب بخش") {
+      const meeting = await getMeeting(chat, String(draft.meeting_id ?? ""));
+      if (meeting) await showEditFieldChoices(chat, userId, meeting);
+      else { await clearFlow(chat); await send(chat, "جلسه موردنظر دیگر در سامانه قابل مشاهده نیست."); }
+      return;
+    }
+    if (text === "هفته بعد" || text === "هفته قبل") {
+      const nextOffset = Math.max(0, Number(payload.week_offset ?? 0) + (text === "هفته بعد" ? 1 : -1));
+      await showDatePicker(chat, userId, "edit_field_date", draft as Record<string, unknown>, nextOffset);
+      return;
+    }
+    const choices = Array.isArray(payload.date_options) ? payload.date_options as DateChoice[] : [];
+    const selectedDate = choices.find((choice) => choice.label === text);
+    if (!selectedDate) {
+      await showDatePicker(chat, userId, "edit_field_date", draft as Record<string, unknown>, Number(payload.week_offset ?? 0));
+      return;
+    }
+    const nextDraft = { ...(draft as Draft), meeting_date: selectedDate.value };
+    await showEditFieldConfirmation(chat, userId, nextDraft, "date",
+      formatEditFieldValue("date", draft as Draft), formatEditFieldValue("date", nextDraft));
+    return;
+  }
+
+  if (state === "edit_field_start" || state === "edit_field_end") {
+    if (text === "بازگشت به انتخاب بخش" || text === "بدون تغییر") {
+      const meeting = await getMeeting(chat, String(draft.meeting_id ?? ""));
+      if (meeting) await showEditFieldChoices(chat, userId, meeting);
+      else { await clearFlow(chat); await send(chat, "جلسه موردنظر دیگر در سامانه قابل مشاهده نیست."); }
+      return;
+    }
+    const field = state === "edit_field_start" ? "start" : "end";
+    const time = parseTime(text);
+    const valid = Boolean(time)
+      && (field === "start"
+        ? time! < String(draft.end_time ?? "")
+        : time! > String(draft.start_time ?? ""));
+    const allowed = field === "start"
+      ? buildStartTimeChoices().includes(time ?? "")
+      : buildEndTimeChoices(String(draft.start_time ?? "")).includes(time ?? "");
+    if (!valid || !allowed) {
+      await send(chat, field === "start"
+        ? "ساعت شروع باید قبل از ساعت پایان باشد. ساعت دیگری انتخاب کنید."
+        : "ساعت پایان باید بعد از ساعت شروع باشد. ساعت دیگری انتخاب کنید.");
+      await showTimePicker(chat, userId, state, draft as Record<string, unknown>);
+      return;
+    }
+    const nextDraft = { ...(draft as Draft), [field === "start" ? "start_time" : "end_time"]: time! };
+    await showEditFieldConfirmation(chat, userId, nextDraft, field,
+      formatEditFieldValue(field, draft as Draft), formatEditFieldValue(field, nextDraft));
+    return;
+  }
+
+  if (state === "edit_field_confirm") {
+    if (text === "بازگشت به انتخاب بخش") {
+      const meeting = await getMeeting(chat, String(draft.meeting_id ?? ""));
+      if (meeting) await showEditFieldChoices(chat, userId, meeting);
+      else { await clearFlow(chat); await send(chat, "جلسه موردنظر دیگر در سامانه قابل مشاهده نیست."); }
+      return;
+    }
+    if (text === "تأیید و ثبت" || text === "تایید و ثبت") {
+      await updateMeeting(chat, draft as Draft, userId, String(payload.field_label ?? ""));
+    } else {
+      await send(chat, "برای ذخیره همین تغییر «تأیید و ثبت» یا برای بازگشت «بازگشت به انتخاب بخش» را انتخاب کنید.",
+        makeKeyboard(["تأیید و ثبت"], 1, ["بازگشت به انتخاب بخش", "منوی اصلی"]));
+    }
     return;
   }
 
