@@ -47,42 +47,34 @@ const MAIN_KEYBOARD = {
     [{ text: "بررسی اتصال" }, { text: "قطع اتصال" }],
   ],
   resize_keyboard: true,
-  is_persistent: true,
 };
 const CANCEL_KEYBOARD = {
   keyboard: [[{ text: "لغو عملیات" }], [{ text: "منوی اصلی" }]],
   resize_keyboard: true,
-  is_persistent: true,
 };
 const PUBLIC_KEYBOARD = {
   keyboard: [[{ text: "بله" }, { text: "خیر" }], [{ text: "لغو عملیات" }, { text: "منوی اصلی" }]],
   resize_keyboard: true,
-  is_persistent: true,
 };
 const EDIT_PUBLIC_KEYBOARD = {
   keyboard: [[{ text: "بله" }, { text: "خیر" }, { text: "بدون تغییر" }], [{ text: "لغو عملیات" }, { text: "منوی اصلی" }]],
   resize_keyboard: true,
-  is_persistent: true,
 };
 const WIZARD_KEYBOARD = {
   keyboard: [[{ text: "بدون تغییر" }, { text: "لغو عملیات" }], [{ text: "منوی اصلی" }]],
   resize_keyboard: true,
-  is_persistent: true,
 };
 const OPTIONAL_KEYBOARD = {
   keyboard: [[{ text: "رد شدن" }, { text: "پاک کردن" }], [{ text: "لغو عملیات" }, { text: "منوی اصلی" }]],
   resize_keyboard: true,
-  is_persistent: true,
 };
 const CONFIRM_KEYBOARD = {
   keyboard: [[{ text: "تأیید و ثبت" }, { text: "انصراف" }], [{ text: "منوی اصلی" }]],
   resize_keyboard: true,
-  is_persistent: true,
 };
 const OVERLAP_KEYBOARD = {
   keyboard: [[{ text: "ثبت با وجود تداخل" }, { text: "لغو ثبت" }], [{ text: "منوی اصلی" }]],
   resize_keyboard: true,
-  is_persistent: true,
 };
 
 async function sha256(value: string): Promise<string> {
