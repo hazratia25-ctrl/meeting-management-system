@@ -1007,7 +1007,7 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
       else { await clearFlow(chat); await send(chat, "جلسه موردنظر دیگر در سامانه قابل مشاهده نیست."); }
       return;
     }
-    let nextDraft: Draft = { ...currentDraft };
+    const nextDraft: Draft = { ...currentDraft };
     if (field === "subject") {
       if (!text || text.length > 300) { await send(chat, "موضوع نمی‌تواند خالی باشد و حداکثر ۳۰۰ نویسه است.", WIZARD_KEYBOARD); return; }
       nextDraft.subject = text;
