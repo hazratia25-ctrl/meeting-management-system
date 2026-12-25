@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Vazirmatn } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
@@ -14,6 +14,24 @@ const vazirmatn = Vazirmatn({
 export const metadata: Metadata = {
   title: "سامانه سامان‌دهی و مدیریت جلسات",
   description: "سامانه یکپارچه ثبت، برنامه‌ریزی و پیگیری جلسات و مصوبات",
+  applicationName: "سامانه سامان‌دهی و مدیریت جلسات",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: ["/icon.svg"],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "مدیریت جلسات",
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#187A4F",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -22,6 +40,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <Script id="kara-theme-init" strategy="beforeInteractive">
           {`try { if (localStorage.getItem("kara-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (_) {}`}
+        </Script>
+        <Script id="pwa-service-worker" strategy="afterInteractive">
+          {`if ("serviceWorker" in navigator) { window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {}); }); }`}
         </Script>
       </head>
       <body><SystemAlertProvider>{children}</SystemAlertProvider></body>
