@@ -217,7 +217,7 @@ function makeKeyboard(labels: string[], columns = 3, footer: string[] = []): { k
 
 function buildStartTimeChoices(): string[] {
   const result: string[] = [];
-  for (let minutes = 8 * 60; minutes <= 21 * 60; minutes += 30) {
+  for (let minutes = 0; minutes <= 23 * 60 + 30; minutes += 30) {
     result.push(String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0"));
   }
   return result;
@@ -912,13 +912,22 @@ Deno.serve(async (req: Request) => {
 
     const connection = await getAuthorizedConnection(chat);
 
-    if (incoming === "شروع" || incoming === "/start" || incoming.startsWith("/start ")) {
+    if (incoming === "/start" || incoming.startsWith("/start ")) {
+      await clearFlow(chat);
       if (connection) {
-        await clearFlow(chat);
-        await send(chat, "به دستیار مدیریت جلسات خوش آمدید. هر سه نقش فعال سامانه امکان مشاهده، ایجاد و ویرایش جلسه را دارند.", MAIN_KEYBOARD);
+        await send(chat, "به دستیار مدیریت جلسات خوش آمدید.", MAIN_KEYBOARD);
       } else {
-        await clearFlow(chat);
-        await send(chat, "به ربات سامانه مدیریت جلسات خوش آمدید. برای شروع اتصال، از پروفایل سایت کد شش‌رقمی دریافت کنید و سپس آن را در همین گفت‌وگو ارسال کنید.", REMOVE_KEYBOARD);
+        await send(chat, "به ربات سامانه مدیریت جلسات خوش آمدید. برای آغاز اتصال، دکمه «شروع» را انتخاب کنید.", START_ONLY_KEYBOARD);
+      }
+      return new Response("ok", { status: 200, headers });
+    }
+
+    if (incoming === "شروع") {
+      await clearFlow(chat);
+      if (connection) {
+        await send(chat, "حساب شما به ربات متصل است. از منوی زیر استفاده کنید.", MAIN_KEYBOARD);
+      } else {
+        await send(chat, "برای اتصال حساب، ابتدا در پروفایل سامانه درخواست اتصال بله را ثبت کنید و سپس کد شش‌رقمی را در همین گفت‌وگو ارسال کنید.", REMOVE_KEYBOARD);
       }
       return new Response("ok", { status: 200, headers });
     }
