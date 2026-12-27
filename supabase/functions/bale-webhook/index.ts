@@ -72,7 +72,7 @@ type Draft = {
 
 const BASE_MAIN_KEYBOARD = {
   keyboard: [
-    [{ text: "جلسات امروز" }, { text: "جلسات این هفته" }],
+    [{ text: "جلسات امروز" }, { text: "جلسات آینده" }],
     [{ text: "مشاهده جزئیات جلسه" }, { text: "ویرایش جلسه" }],
     [{ text: "اقدامات" }, { text: "ثبت جلسه جدید" }],
     [{ text: "بررسی اتصال" }, { text: "قطع اتصال" }],
@@ -347,7 +347,7 @@ async function mainKeyboardForChat(chat: string) {
   if (!connection || !await canReviewMeetings(connection.user_id)) return BASE_MAIN_KEYBOARD;
   return {
     keyboard: [
-      [{ text: "جلسات امروز" }, { text: "جلسات این هفته" }],
+      [{ text: "جلسات امروز" }, { text: "جلسات آینده" }],
       [{ text: "بررسی درخواست‌ها" }],
       [{ text: "مشاهده جزئیات جلسه" }, { text: "ویرایش جلسه" }],
       [{ text: "اقدامات" }, { text: "ثبت جلسه جدید" }],
@@ -456,6 +456,62 @@ async function showMeetings(chat: string, mode: "today" | "week") {
   const body = items.map((meeting, index) => formatMeetingLine(meeting, index)).join("\n\n");
   const more = Number(result.total ?? 0) > items.length ? "\n\nبرای مشاهده همه موارد، «مشاهده جلسات» را انتخاب کنید." : "";
   await send(chat, title + "\n\n" + body + more);
+}
+
+
+
+async function showMeetingsForDate(chat: string, date: string, title: string) {
+  const { data, error } = await admin.rpc("bale_bot_list_meetings", {
+    p_chat_id: chat,
+    p_mode: "search",
+    p_search: null,
+    p_date: date,
+    p_offset: 0,
+    p_limit: 15,
+  });
+  if (error) {
+    console.error("Bale meeting date list RPC failed", error.message, error.code, error.details);
+    await send(chat, "دریافت جلسات این تاریخ انجام نشد. لطفاً کمی بعد دوباره تلاش کنید.");
+    return;
+  }
+  const result = data as { items?: Meeting[]; total?: number };
+  const items = result?.items ?? [];
+  const heading = title + " (" + formatJalaliDate(date) + ")";
+  if (!items.length) {
+    await send(chat, heading + ": برای این روز جلسه‌ای ثبت نشده است.");
+    return;
+  }
+  const body = items.map((meeting, index) => formatMeetingLine(meeting, index)).join("\\n\\n");
+  const more = Number(result.total ?? 0) > items.length
+    ? "\\n\\nبرای مشاهده همه موارد، از گزینه «مشاهده جزئیات جلسه» استفاده کنید."
+    : "";
+  await send(chat, heading + "\\n\\n" + body + more);
+}
+
+async function showUpcomingMeetingsMenu(chat: string, userId: string) {
+  await saveFlow(chat, userId, "upcoming_menu", {});
+  await send(
+    chat,
+    "بازه موردنظر را برای مشاهده جلسات انتخاب کنید:",
+    makeKeyboard(["جلسات فردا", "جلسات این هفته", "تاریخ انتخابی"], 1, ["منوی اصلی"]),
+  );
+}
+
+async function showUpcomingDatePicker(chat: string, userId: string, weekOffset = 0) {
+  const safeOffset = Math.max(0, weekOffset);
+  const choices = buildWeekDateChoices(safeOffset);
+  const footer: string[] = [];
+  if (safeOffset > 0) footer.push("هفته قبل");
+  footer.push("هفته بعد", "بازگشت به گزینه‌ها", "منوی اصلی");
+  await saveFlow(chat, userId, "upcoming_pick_date", {
+    date_options: choices,
+    week_offset: safeOffset,
+  });
+  await send(
+    chat,
+    "یکی از روزهای این فهرست هفت‌روزه را انتخاب کنید تا جلسات همان روز نمایش داده شود:",
+    makeKeyboard(choices.map((choice) => choice.label), 2, footer),
+  );
 }
 
 function truncateKeyboardLabel(value: string, maxLength = 64): string {
@@ -1060,6 +1116,47 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
   const isSkip = ["بدون تغییر", "رد شدن", "ردشدن", "رد"].includes(text);
   const isClear = text === "پاک کردن" || text === "حذف";
   const draft = (payload.draft ?? {}) as Partial<Draft>;
+
+  if (state === "upcoming_menu") {
+    if (text === "جلسات فردا") {
+      await clearFlow(chat);
+      await showMeetingsForDate(chat, addDays(tehranToday(), 1), "جلسات فردا");
+      return;
+    }
+    if (text === "جلسات این هفته") {
+      await clearFlow(chat);
+      await showMeetings(chat, "week");
+      return;
+    }
+    if (text === "تاریخ انتخابی") {
+      await showUpcomingDatePicker(chat, userId, 0);
+      return;
+    }
+    await showUpcomingMeetingsMenu(chat, userId);
+    return;
+  }
+
+  if (state === "upcoming_pick_date") {
+    const currentOffset = Math.max(0, Number(payload.week_offset ?? 0));
+    if (text === "هفته بعد" || (text === "هفته قبل" && currentOffset > 0)) {
+      const nextOffset = Math.max(0, currentOffset + (text === "هفته بعد" ? 1 : -1));
+      await showUpcomingDatePicker(chat, userId, nextOffset);
+      return;
+    }
+    if (text === "بازگشت به گزینه‌ها") {
+      await showUpcomingMeetingsMenu(chat, userId);
+      return;
+    }
+    const choices = Array.isArray(payload.date_options) ? payload.date_options as DateChoice[] : [];
+    const selected = choices.find((choice) => choice.label === text);
+    if (!selected) {
+      await showUpcomingDatePicker(chat, userId, currentOffset);
+      return;
+    }
+    await clearFlow(chat);
+    await showMeetingsForDate(chat, selected.value, "جلسات تاریخ انتخابی");
+    return;
+  }
 
   if (state === "review_return_reason") {
     if (text.length < 5 || text.length > 1000) {
@@ -1725,6 +1822,11 @@ Deno.serve(async (req: Request) => {
       return new Response("ok", { status: 200, headers });
     }
 
+    if (incoming === "جلسات آینده") {
+      await clearFlow(chat);
+      await showUpcomingMeetingsMenu(chat, connection.user_id);
+      return new Response("ok", { status: 200, headers });
+    }
     if (incoming === "جلسات امروز") {
       await clearFlow(chat);
       await showMeetings(chat, "today");
