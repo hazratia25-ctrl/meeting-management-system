@@ -295,11 +295,15 @@ function formatMeetingLine(meeting: Meeting, index?: number): string {
 function formatMeetingListLine(meeting: Meeting, index?: number): string {
   const prefix = typeof index === "number" ? (index + 1) + ") " : "";
   const safeSubject = meeting.subject.replace(/\\/g, "\\\\").replace(/\*/g, "\\*").replace(/_/g, "\\_");
+  const guests = (meeting.meeting_guests ?? []).map((guest) =>
+    guest.guest_name.replace(/\\/g, "\\\\").replace(/\*/g, "\\*").replace(/_/g, "\\_")
+  ).join("، ");
   return prefix + "*" + safeSubject + "*\n"
-    + "تاریخ: " + formatJalaliDate(meeting.meeting_date) + "\n"
-    + "ساعت: " + String(meeting.start_time).slice(0, 5) + " تا " + String(meeting.end_time ?? "—").slice(0, 5) + "\n"
-    + "مکان: " + (meeting.location || "ثبت نشده") + "\n"
-    + "وضعیت: " + (statusLabels[meeting.status] || meeting.status);
+    + "*تاریخ:* " + formatJalaliDate(meeting.meeting_date) + "\n"
+    + "*ساعت:* " + String(meeting.start_time).slice(0, 5) + " تا " + String(meeting.end_time ?? "—").slice(0, 5) + "\n"
+    + "*مکان:* " + (meeting.location || "ثبت نشده") + "\n"
+    + "*مهمانان:* " + (guests || "بدون مهمان") + "\n"
+    + "*وضعیت:* " + (statusLabels[meeting.status] || meeting.status);
 }
 
 function formatDraft(draft: Draft): string {
