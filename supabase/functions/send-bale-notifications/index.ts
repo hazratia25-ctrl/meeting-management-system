@@ -116,6 +116,9 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({
           chat_id: job.chat_id,
           text: toPersianCalendarMessage(job.message_text),
+          ...(notification && ["meeting_created", "meeting_update"].includes(notification.category)
+            ? { parse_mode: "Markdown" }
+            : {}),
           ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
         }),
         signal: AbortSignal.timeout(12000),
