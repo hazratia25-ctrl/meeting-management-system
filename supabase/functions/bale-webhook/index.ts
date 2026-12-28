@@ -286,10 +286,10 @@ const statusLabels: Record<string, string> = {
 function formatMeetingLine(meeting: Meeting, index?: number): string {
   const prefix = typeof index === "number" ? (index + 1) + ") " : "";
   return prefix + meeting.subject + "\n"
-    + "تاریخ: " + formatJalaliDate(meeting.meeting_date) + "\n"
-    + "ساعت: " + String(meeting.start_time).slice(0, 5) + " تا " + String(meeting.end_time ?? "—").slice(0, 5) + "\n"
-    + "مکان: " + (meeting.location || "ثبت نشده") + "\n"
-    + "وضعیت: " + (statusLabels[meeting.status] || meeting.status);
+    + "*تاریخ:* " + formatJalaliDate(meeting.meeting_date) + "\n"
+    + "*ساعت:* " + String(meeting.start_time).slice(0, 5) + " تا " + String(meeting.end_time ?? "—").slice(0, 5) + "\n"
+    + "*مکان:* " + (meeting.location || "ثبت نشده") + "\n"
+    + "*وضعیت:* " + (statusLabels[meeting.status] || meeting.status);
 }
 
 function formatMeetingListLine(meeting: Meeting, index?: number): string {
@@ -1439,7 +1439,7 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
       await send(chat,
         "جزئیات جلسه\n\n" + formatMeetingLine(meeting)
           + "\nمهمانان: " + (guests || "بدون مهمان")
-          + "\nتوضیحات: " + (meeting.description || "ثبت نشده")
+          + "\n*توضیحات:* " + (meeting.description || "ثبت نشده")
           + "\nنمایش در تقویم عمومی: " + (meeting.is_public ? "بله" : "خیر")
           + "\n\nبرای تغییر اطلاعات، از منوی اصلی «ویرایش جلسه» را انتخاب کنید."
       , await mainKeyboardForChat(chat));
