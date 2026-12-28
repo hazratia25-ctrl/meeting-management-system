@@ -534,21 +534,16 @@ function truncateKeyboardLabel(value: string, maxLength = 64): string {
 }
 
 function buildMeetingChoiceLabels(items: Meeting[]): string[] {
-  const counts = new Map<string, number>();
-  for (const meeting of items) {
-    const subject = meeting.subject.trim() || "جلسه بدون عنوان";
-    counts.set(subject, (counts.get(subject) ?? 0) + 1);
-  }
   const used = new Set<string>();
   return items.map((meeting, index) => {
     const subject = meeting.subject.trim() || "جلسه بدون عنوان";
-    let label = counts.get(subject)! > 1
-      ? subject + " | " + formatJalaliDate(meeting.meeting_date) + " " + String(meeting.start_time).slice(0, 5)
-      : subject;
-    label = truncateKeyboardLabel(label);
+    const date = formatJalaliDate(meeting.meeting_date);
+    const time = persianDigits(String(meeting.start_time).slice(0, 5));
+    const identity = subject + " | " + date + " | " + time;
+    let label = truncateKeyboardLabel(identity);
     if (used.has(label)) {
       const suffix = " · " + persianDigits(String(index + 1));
-      label = truncateKeyboardLabel(label, 64 - Array.from(suffix).length) + suffix;
+      label = truncateKeyboardLabel(identity, 64 - Array.from(suffix).length) + suffix;
     }
     used.add(label);
     return label;
@@ -1439,13 +1434,20 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
     }
     if (state === "choose_view") {
       await clearFlow(chat);
-      const guests = (meeting.meeting_guests ?? []).map((guest) => guest.guest_name).join("، ");
+      const escapeMarkdown = (value: string) => value.replace(/\\/g, "\\\\").replace(/\*/g, "\\*").replace(/_/g, "\\_");
+      const subject = escapeMarkdown(meeting.subject || "جلسه بدون عنوان");
+      const guests = (meeting.meeting_guests ?? []).map((guest) => escapeMarkdown(guest.guest_name)).join("، ");
+      const description = escapeMarkdown(meeting.description || "ثبت نشده");
       await send(chat,
-        "جزئیات جلسه\n\n" + formatMeetingLine(meeting)
-          + "\nمهمانان: " + (guests || "بدون مهمان")
-          + "\n*توضیحات:* " + (meeting.description || "ثبت نشده")
-          + "\nنمایش در تقویم عمومی: " + (meeting.is_public ? "بله" : "خیر")
-          + "\n\nبرای تغییر اطلاعات، از منوی اصلی «ویرایش جلسه» را انتخاب کنید."
+        "جزئیات جلسه\n\n*" + subject + "*"
+          + "\n*تاریخ:* " + formatJalaliDate(meeting.meeting_date)
+          + "\n*ساعت:* " + persianDigits(String(meeting.start_time).slice(0, 5)) + " تا " + persianDigits(String(meeting.end_time ?? "—").slice(0, 5))
+          + "\n*مکان:* " + escapeMarkdown(meeting.location || "ثبت نشده")
+          + "\n*وضعیت:* " + (statusLabels[meeting.status] || meeting.status)
+          + "\n*مهمانان:* " + (guests || "بدون مهمان")
+          + "\n*توضیحات:* " + description
+          + "\n*نمایش در تقویم عمومی:* " + (meeting.is_public ? "بله" : "خیر")
+          + "\n\nبرای تغییر اطلاعات، از منوی اصلی «*ویرایش جلسه*» را انتخاب کنید."
       , await mainKeyboardForChat(chat));
     } else {
       await beginEdit(chat, userId, meeting);
