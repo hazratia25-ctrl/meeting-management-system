@@ -476,16 +476,16 @@ async function showMeetingsForDate(chat: string, date: string, title: string) {
   }
   const result = data as { items?: Meeting[]; total?: number };
   const items = result?.items ?? [];
-  const heading = title + " (" + formatJalaliDate(date) + ")";
+  const heading = title;
   if (!items.length) {
     await send(chat, heading + ": برای این روز جلسه‌ای ثبت نشده است.");
     return;
   }
-  const body = items.map((meeting, index) => formatMeetingLine(meeting, index)).join("\\n\\n");
+  const body = items.map((meeting, index) => formatMeetingLine(meeting, index)).join("\n\n");
   const more = Number(result.total ?? 0) > items.length
-    ? "\\n\\nبرای مشاهده همه موارد، از گزینه «مشاهده جزئیات جلسه» استفاده کنید."
+    ? "\n\nبرای مشاهده همه موارد، از گزینه «مشاهده جزئیات جلسه» استفاده کنید."
     : "";
-  await send(chat, heading + "\\n\\n" + body + more);
+  await send(chat, heading + "\n\n" + body + more);
 }
 
 async function showUpcomingMeetingsMenu(chat: string, userId: string) {
