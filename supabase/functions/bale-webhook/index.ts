@@ -292,6 +292,16 @@ function formatMeetingLine(meeting: Meeting, index?: number): string {
     + "وضعیت: " + (statusLabels[meeting.status] || meeting.status);
 }
 
+function formatMeetingListLine(meeting: Meeting, index?: number): string {
+  const prefix = typeof index === "number" ? (index + 1) + ") " : "";
+  const safeSubject = meeting.subject.replace(/\\/g, "\\\\").replace(/\\*/g, "\\\\*").replace(/_/g, "\\_");
+  return prefix + "*" + safeSubject + "*\\n"
+    + "تاریخ: " + formatJalaliDate(meeting.meeting_date) + "\\n"
+    + "ساعت: " + String(meeting.start_time).slice(0, 5) + " تا " + String(meeting.end_time ?? "—").slice(0, 5) + "\\n"
+    + "مکان: " + (meeting.location || "ثبت نشده") + "\\n"
+    + "وضعیت: " + (statusLabels[meeting.status] || meeting.status);
+}
+
 function formatDraft(draft: Draft): string {
   return "موضوع: " + draft.subject
     + "\nتاریخ: " + formatJalaliDate(draft.meeting_date)
@@ -453,7 +463,7 @@ async function showMeetings(chat: string, mode: "today" | "week") {
     await send(chat, title + ": در این بازه جلسه‌ای ثبت نشده است.");
     return;
   }
-  const body = items.map((meeting, index) => formatMeetingLine(meeting, index)).join("\n\n");
+  const body = items.map((meeting, index) => formatMeetingListLine(meeting, index)).join("\n\n");
   const more = Number(result.total ?? 0) > items.length ? "\n\nبرای مشاهده همه موارد، «مشاهده جلسات» را انتخاب کنید." : "";
   await send(chat, title + "\n\n" + body + more);
 }
@@ -481,7 +491,7 @@ async function showMeetingsForDate(chat: string, date: string, title: string) {
     await send(chat, heading + ": برای این روز جلسه‌ای ثبت نشده است.");
     return;
   }
-  const body = items.map((meeting, index) => formatMeetingLine(meeting, index)).join("\n\n");
+  const body = items.map((meeting, index) => formatMeetingListLine(meeting, index)).join("\n\n");
   const more = Number(result.total ?? 0) > items.length
     ? "\n\nبرای مشاهده همه موارد، از گزینه «مشاهده جزئیات جلسه» استفاده کنید."
     : "";
