@@ -283,6 +283,8 @@ const statusLabels: Record<string, string> = {
   closed: "خاتمه‌یافته",
 };
 
+const MEETING_SEPARATOR = "ـــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــ";
+
 function formatMeetingLine(meeting: Meeting, index?: number): string {
   const prefix = typeof index === "number" ? (index + 1) + ") " : "";
   return prefix + meeting.subject + "\n"
@@ -467,7 +469,7 @@ async function showMeetings(chat: string, mode: "today" | "week") {
     await send(chat, title + ": در این بازه جلسه‌ای ثبت نشده است.");
     return;
   }
-  const body = items.map((meeting, index) => formatMeetingListLine(meeting, index)).join("\n\n");
+  const body = items.map((meeting, index) => formatMeetingListLine(meeting, index)).join("\n" + MEETING_SEPARATOR + "\n");
   const more = Number(result.total ?? 0) > items.length ? "\n\nبرای مشاهده همه موارد، «مشاهده جلسات» را انتخاب کنید." : "";
   await send(chat, title + "\n\n" + body + more);
 }
@@ -495,7 +497,7 @@ async function showMeetingsForDate(chat: string, date: string, title: string) {
     await send(chat, heading + ": برای این روز جلسه‌ای ثبت نشده است.");
     return;
   }
-  const body = items.map((meeting, index) => formatMeetingListLine(meeting, index)).join("\n\n");
+  const body = items.map((meeting, index) => formatMeetingListLine(meeting, index)).join("\n" + MEETING_SEPARATOR + "\n");
   const more = Number(result.total ?? 0) > items.length
     ? "\n\nبرای مشاهده همه موارد، از گزینه «مشاهده جزئیات جلسه» استفاده کنید."
     : "";
@@ -599,7 +601,7 @@ async function listMeetingChoices(
   const instruction = mode === "upcoming"
     ? "همه جلساتی که تاریخ آن‌ها امروز یا بعد از امروز است در این فهرست قرار دارند."
     : "برای مشاهده جزئیات، عنوان جلسه موردنظر را انتخاب کنید.";
-  const body = labels.map((label) => "• " + label).join("\n");
+  const body = labels.map((label) => "• " + label).join("\n" + MEETING_SEPARATOR + "\n");
   await send(chat, title + "\n\n" + instruction + "\n\n" + body,
     meetingSelectionKeyboard(labels, Boolean(result.has_more), offset));
 }
@@ -1447,6 +1449,7 @@ async function handleFlow(chat: string, userId: string, state: string, payload: 
           + "\n*مهمانان:* " + (guests || "بدون مهمان")
           + "\n*توضیحات:* " + description
           + "\n*نمایش در تقویم عمومی:* " + (meeting.is_public ? "بله" : "خیر")
+          + "\n" + MEETING_SEPARATOR
           + "\n\nبرای تغییر اطلاعات، از منوی اصلی «*ویرایش جلسه*» را انتخاب کنید."
       , await mainKeyboardForChat(chat));
     } else {
