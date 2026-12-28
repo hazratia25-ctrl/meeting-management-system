@@ -294,11 +294,11 @@ function formatMeetingLine(meeting: Meeting, index?: number): string {
 
 function formatMeetingListLine(meeting: Meeting, index?: number): string {
   const prefix = typeof index === "number" ? (index + 1) + ") " : "";
-  const safeSubject = meeting.subject.replace(/\\/g, "\\\\").replace(/\\*/g, "\\\\*").replace(/_/g, "\\_");
-  return prefix + "*" + safeSubject + "*\\n"
-    + "تاریخ: " + formatJalaliDate(meeting.meeting_date) + "\\n"
-    + "ساعت: " + String(meeting.start_time).slice(0, 5) + " تا " + String(meeting.end_time ?? "—").slice(0, 5) + "\\n"
-    + "مکان: " + (meeting.location || "ثبت نشده") + "\\n"
+  const safeSubject = meeting.subject.replace(/\\/g, "\\\\").replace(/\*/g, "\\*").replace(/_/g, "\\_");
+  return prefix + "*" + safeSubject + "*\n"
+    + "تاریخ: " + formatJalaliDate(meeting.meeting_date) + "\n"
+    + "ساعت: " + String(meeting.start_time).slice(0, 5) + " تا " + String(meeting.end_time ?? "—").slice(0, 5) + "\n"
+    + "مکان: " + (meeting.location || "ثبت نشده") + "\n"
     + "وضعیت: " + (statusLabels[meeting.status] || meeting.status);
 }
 
